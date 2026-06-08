@@ -115,8 +115,8 @@ export const BuildingScreen = ({ navigation, route }: Props) => {
             <MarkersLayer
               selectedPoiId={buildingId}
               places={places}
-              selectedId={selectedId}
-              setSelectedId={setSelectedId}
+              //selectedId={selectedId}
+              //setSelectedId={setSelectedId}
             />
             {building?.geoJson != null && (
               <ShapeSource
