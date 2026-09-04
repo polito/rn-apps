@@ -5,95 +5,65 @@ import type { Theme } from '@polito/lib/ui';
 
 export const LegendItem = ({
   bulletColor,
-  bulletBorderColor,
   text,
   trailingText,
-  trailingPercent,
+  indented = false,
 }: {
-  bulletColor: string;
-  bulletBorderColor?: string;
+  bulletColor?: string;
   text: string;
   trailingText?: string;
-  trailingPercent?: string;
+  indented?: boolean;
 }) => {
   const styles = useStylesheet(createStyles);
   return (
-    <Row gap={2} style={{ alignItems: 'center' }}>
-      <View
-        style={{
-          ...styles.chartLegendBullet,
-          backgroundColor: bulletColor,
-          borderColor: bulletBorderColor,
-          borderWidth: bulletBorderColor ? 2 : undefined,
-        }}
-      />
-      <Text
-        variant="prose"
-        style={styles.chartLegendText}
-        accessibilityLabel={text}
-      >
+    <Row
+      gap={2.5}
+      style={[styles.chartLegendRow, indented && styles.chartLegendRowIndented]}
+      accessible={true}
+      accessibilityRole="text"
+      accessibilityLabel={[text, trailingText].filter(Boolean).join(', ')}
+    >
+      {bulletColor && (
+        <View
+          style={{
+            ...styles.chartLegendBullet,
+            backgroundColor: bulletColor,
+          }}
+        />
+      )}
+      <Text variant="prose" style={styles.chartLegendText}>
         {text}
       </Text>
-      {trailingPercent ? (
-        <Row gap={1} align="baseline" style={styles.chartLegendTrailingGroup}>
-          {trailingText && (
-            <Text
-              variant="prose"
-              style={styles.chartLegendTrailingText}
-              accessibilityLabel={trailingText}
-            >
-              {trailingText}
-            </Text>
-          )}
-          <Text
-            variant="secondaryText"
-            style={styles.chartLegendPercent}
-            accessibilityLabel={trailingPercent}
-          >
-            {trailingPercent}
-          </Text>
-        </Row>
-      ) : (
-        trailingText && (
-          <Text
-            variant="prose"
-            style={[
-              styles.chartLegendTrailingText,
-              styles.chartLegendTrailingEnd,
-            ]}
-            accessibilityLabel={trailingText}
-          >
-            {trailingText}
-          </Text>
-        )
+      {trailingText && (
+        <Text variant="prose" style={styles.chartLegendTrailingText}>
+          {trailingText}
+        </Text>
       )}
     </Row>
   );
 };
 
-const createStyles = ({ fontSizes, fontWeights, colors }: Theme) =>
+const createStyles = ({ spacing, fontSizes, fontWeights }: Theme) =>
   StyleSheet.create({
+    chartLegendRow: {
+      alignItems: 'center',
+      minHeight: 25,
+    },
+    chartLegendRowIndented: {
+      paddingLeft: spacing[9],
+    },
     chartLegendBullet: {
-      height: 8,
-      width: 8,
-      borderRadius: 8,
+      height: spacing[3],
+      width: spacing[3],
+      borderRadius: spacing[3],
     },
     chartLegendText: {
-      fontSize: fontSizes.xs,
-    },
-    chartLegendTrailingGroup: {
-      marginLeft: 'auto',
-    },
-    chartLegendTrailingEnd: {
-      marginLeft: 'auto',
+      flex: 1,
+      fontSize: fontSizes.sm,
     },
     chartLegendTrailingText: {
-      fontSize: fontSizes.sm,
+      marginLeft: 'auto',
+      fontSize: fontSizes.md,
       fontWeight: fontWeights.medium,
-    },
-    chartLegendPercent: {
-      color: colors.secondaryText,
-      fontSize: fontSizes.xs,
-      lineHeight: fontSizes.xs * 1.5,
     },
   });
