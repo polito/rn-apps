@@ -1,4 +1,5 @@
-import { StyleSheet } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
 
 import { faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import { NewsItemOverview } from '@polito/student-api-client';
@@ -8,6 +9,7 @@ import {
   getHtmlTextContent,
   useAccessibility,
 } from '../../../core';
+import { hideFromScreenReader } from '../../../core/accessibility/hideFromScreenReader';
 import { Icon, ListItem, Theme, useStylesheet, useTheme } from '../../../ui';
 
 interface Props {
@@ -23,12 +25,12 @@ export const NewsListItem = ({
   totalData,
   unread = false,
 }: Props) => {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useStylesheet(createStyles);
 
-  const { accessibilityListLabel } = useAccessibility();
+  const { buildCompositeListLabel } = useAccessibility();
 
-  const accessibilityLabel = accessibilityListLabel(index, totalData);
   const title = getHtmlTextContent(newsItem?.title);
   const shortDescription = getHtmlTextContent(newsItem?.shortDescription);
   const createdAt = formatDate(newsItem.createdAt);
@@ -45,15 +47,22 @@ export const NewsListItem = ({
         },
       }}
       accessibilityRole="button"
-      accessibilityLabel={[accessibilityLabel, title, subTitle].join(', ')}
+      accessibilityLabel={buildCompositeListLabel(
+        [title, unread ? t('common.unread') : '', subTitle],
+        index,
+        totalData,
+      )}
+      accessibilityHint={t('common.tapToNavigate')}
       subtitle={subTitle}
       subtitleStyle={styles.subtitle}
       trailingItem={
-        <Icon
-          icon={faChevronRight}
-          color={colors.secondaryText}
-          style={styles.icon}
-        />
+        <View {...hideFromScreenReader}>
+          <Icon
+            icon={faChevronRight}
+            color={colors.secondaryText}
+            style={styles.icon}
+          />
+        </View>
       }
       unread={unread}
     />
