@@ -25,7 +25,7 @@ export const NewsListItem = ({
   totalData,
   unread = false,
 }: Props) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const styles = useStylesheet(createStyles);
 
@@ -53,6 +53,7 @@ export const NewsListItem = ({
         totalData,
       )}
       accessibilityHint={t('common.tapToNavigate')}
+      accessibilityLanguage={i18n.language}
       subtitle={subTitle}
       subtitleStyle={styles.subtitle}
       trailingItem={
