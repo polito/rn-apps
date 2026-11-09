@@ -2,6 +2,11 @@ import { useTranslation } from 'react-i18next';
 import { Platform } from 'react-native';
 
 import {
+  type EmergenciesStackParamList,
+  EmergencyDetails,
+  EmergencyScreen,
+} from '@polito/lib/features/emergencies';
+import {
   NewsScreen as LibNewsScreen,
   NewsItemScreen,
   NewsStackParamList,
@@ -62,7 +67,8 @@ export type OfferingStackParamList = SharedScreensParamList & {
 };
 
 export type ServiceStackParamList = OfferingStackParamList &
-  NewsStackParamList & {
+  NewsStackParamList &
+  EmergenciesStackParamList & {
     Services: undefined;
     Tickets: undefined;
     Ticket: { id: number };
@@ -378,6 +384,24 @@ export const ServicesNavigator = () => {
         options={{
           headerTitle: t('guidesScreen.title'),
           headerLargeTitle: false,
+        }}
+      />
+      <Stack.Screen
+        name="Emergency"
+        component={EmergencyScreen}
+        options={{
+          headerTitle: t('emergenciesScreen.title'),
+          headerLargeTitle: false,
+          headerBackButtonDisplayMode: 'minimal',
+        }}
+      />
+      <Stack.Screen
+        name="EmergencyDetails"
+        component={EmergencyDetails}
+        options={{
+          headerTitle: '',
+          headerLargeTitle: false,
+          headerBackButtonDisplayMode: 'minimal',
         }}
       />
       <Stack.Screen
