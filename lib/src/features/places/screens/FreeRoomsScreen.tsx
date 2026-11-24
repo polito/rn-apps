@@ -30,6 +30,7 @@ import {
   ActivityIndicator,
   BottomSheet,
   EmptyState,
+  ErrorState,
   Icon,
   IconButton,
   IndentedDivider,
@@ -190,7 +191,12 @@ export const FreeRoomsScreen = ({ navigation }: Props) => {
 
   const { data: sitePlaces } = useSearchPlaces({ siteId: campus?.id });
 
-  const { data: freeRooms, isLoading: isLoadingRooms } = useGetFreeRooms({
+  const {
+    data: freeRooms,
+    isLoading: isLoadingRooms,
+    error: freeRoomsError,
+    refetch: refetchFreeRooms,
+  } = useGetFreeRooms({
     siteId: campus?.id,
     date: startDateTime.toISO()!.split('T')[0],
     timeFrom: startDateTime.toISOTime()!,
@@ -324,6 +330,8 @@ export const FreeRoomsScreen = ({ navigation }: Props) => {
           ListEmptyComponent={
             isLoadingRooms ? (
               <ActivityIndicator style={{ marginVertical: spacing[8] }} />
+            ) : freeRoomsError && !freeRooms ? (
+              <ErrorState error={freeRoomsError} onRetry={refetchFreeRooms} />
             ) : (
               <EmptyState
                 message={t('freeRoomsScreen.noFreeRooms')}

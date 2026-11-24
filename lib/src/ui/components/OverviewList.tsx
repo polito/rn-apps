@@ -7,6 +7,7 @@ import { useTheme } from '../hooks/useTheme';
 import { ActivityIndicator } from './ActivityIndicator';
 import { Card } from './Card';
 import { EmptyState } from './EmptyState';
+import { ErrorState } from './ErrorState';
 import { List } from './List';
 
 type Props = PropsWithChildren<
@@ -16,6 +17,9 @@ type Props = PropsWithChildren<
     loading?: boolean;
     indented?: boolean;
     emptyStateText?: string;
+    /** Error of the query feeding the list: shown instead of the empty state */
+    error?: unknown;
+    onRetry?: () => void;
     rounded?: boolean;
     translucent?: boolean;
   }
@@ -32,6 +36,8 @@ export const OverviewList = ({
   dividers,
   translucent = false,
   emptyStateText,
+  error,
+  onRetry,
   style,
   rounded,
   ...rest
@@ -67,6 +73,8 @@ export const OverviewList = ({
         <List dividers={dividers} indented={indented}>
           {children}
         </List>
+      ) : error ? (
+        <ErrorState error={error} onRetry={onRetry} />
       ) : (
         emptyStateText && <EmptyState message={emptyStateText} />
       )}

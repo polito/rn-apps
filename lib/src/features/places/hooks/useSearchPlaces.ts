@@ -17,7 +17,13 @@ export const useSearchPlaces = ({
   floorId,
   categoryId,
   subCategoryId,
-}: UseSearchPlacesOptions): { data: SearchPlace[]; isLoading: boolean } => {
+}: UseSearchPlacesOptions): {
+  data: SearchPlace[];
+  isLoading: boolean;
+  /** Set when a search failed and there is nothing to show */
+  error: Error | null;
+  refetch: () => void;
+} => {
   const buildingsQuery = useGetBuildings({
     siteId,
     search,
@@ -40,5 +46,11 @@ export const useSearchPlaces = ({
   return {
     data,
     isLoading: buildingsQuery.isLoading || placesQuery.isLoading,
+    error:
+      data.length === 0 ? (placesQuery.error ?? buildingsQuery.error) : null,
+    refetch: () => {
+      if (placesQuery.error) placesQuery.refetch();
+      if (buildingsQuery.error) buildingsQuery.refetch();
+    },
   };
 };

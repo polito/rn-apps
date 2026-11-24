@@ -44,6 +44,7 @@ import { useScreenTitle } from '../../../core/hooks/useScreenTitle';
 import {
   Divider,
   EmptyState,
+  ErrorState,
   Icon,
   IconButton,
   PillButton,
@@ -105,7 +106,12 @@ export const PlacesScreen = ({ navigation, route }: Props) => {
     Dimensions.get('window').height,
   );
 
-  const { data: places, isLoading: isLoadingPlaces } = useSearchPlaces({
+  const {
+    data: places,
+    isLoading: isLoadingPlaces,
+    error: placesError,
+    refetch: refetchPlaces,
+  } = useSearchPlaces({
     siteId: campus?.id,
     search: debouncedSearch,
     floorId,
@@ -543,7 +549,9 @@ export const PlacesScreen = ({ navigation, route }: Props) => {
           isLoading={isLoadingPlaces}
           listProps={{
             data: listItems,
-            ListEmptyComponent: (
+            ListEmptyComponent: placesError ? (
+              <ErrorState error={placesError} onRetry={refetchPlaces} />
+            ) : (
               <EmptyState
                 message={t('placesScreen.noPlacesFound')}
                 icon={faMagnifyingGlassLocation}
