@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { open } from 'react-native-file-viewer';
 
 import {
+  ignoreError,
   useApiContext,
   useFeedbackContext,
   usePreferencesContext,
@@ -208,7 +209,7 @@ export const DownloadsProvider = ({ children }: PropsWithChildren) => {
         });
         dispatchProgress({ type: 'REMOVE_PROGRESS', key });
         dispatch({ type: 'SET_FAILURE' });
-        deleteAsync(dest).catch(() => {});
+        deleteAsync(dest).catch(ignoreError('downloads.cleanup'));
       } finally {
         dispatch({ type: 'REMOVE_ACTIVE_ID', id: file.id });
       }
@@ -218,7 +219,8 @@ export const DownloadsProvider = ({ children }: PropsWithChildren) => {
 
   const stopDownload = useCallback((jobId: number) => {
     const resumable = activeDownloadResumables.get(jobId);
-    if (resumable) resumable.cancelAsync().catch(() => {});
+    if (resumable)
+      resumable.cancelAsync().catch(ignoreError('downloads.cleanup'));
     activeDownloadResumables.delete(jobId);
   }, []);
 

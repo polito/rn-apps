@@ -22,6 +22,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import {
   PreferencesContextBase,
+  ignoreError,
   useFeedbackContext,
   useOfflineDisabled,
   usePolitoAppMfaPrivateKeyKeychain,
@@ -118,10 +119,16 @@ const CleanCacheListItem = () => {
           try {
             const allFiles = await fileDatabaseRef.current.getAllFiles();
             await Promise.all(
-              allFiles.map(f => removeFileFromStorage(f.path).catch(() => {})),
+              allFiles.map(f =>
+                removeFileFromStorage(f.path).catch(
+                  ignoreError('settings.removeFiles'),
+                ),
+              ),
             );
             await fileDatabaseRef.current.deleteAllFiles();
-            await deleteLocalPath(filesCache).catch(() => {});
+            await deleteLocalPath(filesCache).catch(
+              ignoreError('settings.removeFiles'),
+            );
             refreshCacheVersion();
             setFeedback({
               text: t('coursePreferencesScreen.cleanCacheFeedback'),
@@ -380,7 +387,11 @@ const StorageLocationListItem = () => {
         const fileDatabase = getFileDatabase();
         const allFiles = await fileDatabase.getAllFiles();
         await Promise.all(
-          allFiles.map(f => removeFileFromStorage(f.path).catch(() => {})),
+          allFiles.map(f =>
+            removeFileFromStorage(f.path).catch(
+              ignoreError('settings.removeFiles'),
+            ),
+          ),
         );
         await fileDatabase.deleteAllFiles();
       } catch (deleteError) {
@@ -422,7 +433,11 @@ const StorageLocationListItem = () => {
       const fileDatabase = getFileDatabase();
       const allFiles = await fileDatabase.getAllFiles();
       await Promise.all(
-        allFiles.map(f => removeFileFromStorage(f.path).catch(() => {})),
+        allFiles.map(f =>
+          removeFileFromStorage(f.path).catch(
+            ignoreError('settings.removeFiles'),
+          ),
+        ),
       );
       await fileDatabase.deleteAllFiles();
     } catch (deleteError) {

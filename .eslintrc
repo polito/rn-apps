@@ -50,7 +50,25 @@
           "allow": ["warn", "error", "debug"]
         }],
         "react/jsx-curly-brace-presence": "error",
-        "react/jsx-no-useless-fragment": "error"
+        "react/jsx-no-useless-fragment": "error",
+        "no-empty": ["error", { "allowEmptyCatch": false }],
+        "no-restricted-syntax": [
+          "error",
+          {
+            "selector": "CallExpression[callee.property.name='catch'] > ArrowFunctionExpression[body.type='BlockStatement'][body.body.length=0]",
+            "message": "Do not swallow errors: use .catch(ignoreError('<context>')) from @polito/lib/core"
+          }
+        ],
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "name": "@polito/api-client", "importNames": ["ResponseError", "FetchError"], "message": "Errors are AppError: use isAppError and error.kind" },
+              { "name": "@polito/student-api-client", "importNames": ["ResponseError", "FetchError"], "message": "Errors are AppError: use isAppError and error.kind" },
+              { "name": "@polito/auth-api-client", "importNames": ["ResponseError", "FetchError"], "message": "Errors are AppError: use isAppError and error.kind" }
+            ]
+          }
+        ]
       }
     }
   ],

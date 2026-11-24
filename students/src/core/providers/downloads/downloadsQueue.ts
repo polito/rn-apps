@@ -5,7 +5,11 @@
 import { Dispatch, useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { MAX_CONCURRENT_DOWNLOADS, useFeedbackContext } from '@polito/lib/core';
+import {
+  MAX_CONCURRENT_DOWNLOADS,
+  ignoreError,
+  useFeedbackContext,
+} from '@polito/lib/core';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import {
@@ -263,9 +267,11 @@ export const stopActiveDownload = (
   const key = getFileKey(file);
   const download = downloads[key];
   if (download?.jobId !== undefined) {
-    Promise.resolve(fsStopDownload(download.jobId)).catch(() => {});
+    Promise.resolve(fsStopDownload(download.jobId)).catch(
+      ignoreError('downloads.queue'),
+    );
   }
-  deleteAsync(file.request.destination).catch(() => {});
+  deleteAsync(file.request.destination).catch(ignoreError('downloads.queue'));
   dispatch({ type: 'REMOVE_ACTIVE_ID', id: file.id });
   dispatchProgress({ type: 'REMOVE_PROGRESS', key });
 };
@@ -387,7 +393,9 @@ export const useQueueManagement = ({
               : t('common.downloadCompletedShort'),
           isPersistent: false,
         });
-        AsyncStorage.removeItem(QUEUE_STORAGE_KEY).catch(() => {});
+        AsyncStorage.removeItem(QUEUE_STORAGE_KEY).catch(
+          ignoreError('downloads.queue'),
+        );
       } else if (
         pending.length > 0 &&
         state.activeIds.size >= MAX_CONCURRENT_DOWNLOADS &&

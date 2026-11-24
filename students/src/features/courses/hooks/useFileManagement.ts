@@ -8,6 +8,7 @@ import {
   faTrash,
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
+import { ignoreError } from '@polito/lib/core';
 import { CtaButton, CtaButtonContainer, useTheme } from '@polito/lib/ui';
 import {
   CourseDirectory,
@@ -164,7 +165,7 @@ export const useFileManagement = ({
             setActiveSort(sortOptions[idx].title);
             sortStorageCache.set(SORT_STORAGE_KEY, sortKeyToUse);
             AsyncStorage.setItem(SORT_STORAGE_KEY, sortKeyToUse).catch(
-              () => {},
+              ignoreError('courses.files'),
             );
           }
           return;
@@ -175,7 +176,7 @@ export const useFileManagement = ({
           setActiveSort(sortOptions[idx].title);
         }
       })
-      .catch(() => {});
+      .catch(ignoreError('courses.files'));
   }, [isDirectoryView, sortKeys, sortOptions, SORT_STORAGE_KEY]);
 
   const allFilesSelected = useMemo(() => {
@@ -480,7 +481,9 @@ export const useFileManagement = ({
       if (opt) {
         const sortKey = opt.sortKey as string;
         sortStorageCache.set(SORT_STORAGE_KEY, sortKey);
-        AsyncStorage.setItem(SORT_STORAGE_KEY, sortKey).catch(() => {});
+        AsyncStorage.setItem(SORT_STORAGE_KEY, sortKey).catch(
+          ignoreError('courses.files'),
+        );
       }
       applySortToData(event, data);
     },

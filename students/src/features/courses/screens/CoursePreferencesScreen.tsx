@@ -13,7 +13,11 @@ import {
   faIcons,
   faVideoCamera,
 } from '@fortawesome/free-solid-svg-icons';
-import { useFeedbackContext, usePreferencesContext } from '@polito/lib/core';
+import {
+  ignoreError,
+  useFeedbackContext,
+  usePreferencesContext,
+} from '@polito/lib/core';
 import { courseColors, courseIcons } from '@polito/lib/features/courses';
 import {
   BottomBarSpacer,
@@ -112,11 +116,17 @@ const CleanCourseFilesListItem = () => {
 
       const files = await fileDatabaseRef.current.getFilesByContext(ctx, ctxId);
       await Promise.all(
-        files.map(f => removeFileFromStorage(f.path).catch(() => {})),
+        files.map(f =>
+          removeFileFromStorage(f.path).catch(
+            ignoreError('courses.removeFiles'),
+          ),
+        ),
       );
 
       await fileDatabaseRef.current.deleteFilesByContext(ctx, ctxId);
-      await deleteLocalPath(courseFilesCache).catch(() => {});
+      await deleteLocalPath(courseFilesCache).catch(
+        ignoreError('courses.removeFiles'),
+      );
       refreshCacheVersion();
       setFeedback({
         text: t('coursePreferencesScreen.cleanCacheFeedback'),

@@ -10,7 +10,11 @@ import {
   faCompass,
   faUser,
 } from '@fortawesome/free-solid-svg-icons';
-import { useApiContext, usePreferencesContext } from '@polito/lib/core';
+import {
+  ignoreError,
+  useApiContext,
+  usePreferencesContext,
+} from '@polito/lib/core';
 import {
   PlacesNavigator,
   useGetCurrentCampus,
@@ -74,7 +78,7 @@ export const RootNavigator = ({
   useEffect(() => {
     if (username && !hasSyncedFiles.current) {
       hasSyncedFiles.current = true;
-      syncLocalFilesToDb().catch(() => {});
+      syncLocalFilesToDb().catch(ignoreError('files.syncLocalFiles'));
     }
   }, [username, syncLocalFilesToDb]);
 

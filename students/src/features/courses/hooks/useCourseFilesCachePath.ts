@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
+import { ignoreError } from '@polito/lib/core';
+
 import { useDownloadsContext } from '../../../core/contexts/DownloadsContext';
 import { useGetCourse } from '../../../core/queries/courseHooks';
 import { readDirectoryWithInfo } from '../../../core/storage/fileSystem';
@@ -39,9 +41,7 @@ export const useCourseFilesCachePath = () => {
       .then(alternativeCaches => {
         setAlternativeCachePaths(alternativeCaches.map(i => i.path) ?? []);
       })
-      .catch(() => {
-        // noop
-      });
+      .catch(ignoreError('courses.filesCache'));
   }, [cacheFolderName, courseId, coursesFilesCachePath]);
 
   return [principalCachePath, alternativeCachePaths] as const;

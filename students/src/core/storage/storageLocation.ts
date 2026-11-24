@@ -5,7 +5,7 @@
 import { Platform } from 'react-native';
 import { lookup } from 'react-native-mime-types';
 
-import { PUBLIC_APP_DIRECTORY_PATH } from '@polito/lib/core';
+import { PUBLIC_APP_DIRECTORY_PATH, ignoreError } from '@polito/lib/core';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { dirname, mkdirRecursive } from '../../utils/files';
@@ -309,7 +309,9 @@ export const ensureFileLocal = async (filePath: string): Promise<string> => {
   const internalPath = buildInternalPath(relativePath, filename);
   const cached = await pathExists(internalPath);
   if (cached) return internalPath;
-  await mkdirRecursive(dirname(internalPath)).catch(() => {});
+  await mkdirRecursive(dirname(internalPath)).catch(
+    ignoreError('files.storage'),
+  );
   const ok = await copyFileFromSafDirectory(
     prefs.uri,
     relativePath,
@@ -365,7 +367,7 @@ export const removeFileFromStorage = async (
     basePath,
   );
   await deleteFileFromSafDirectory(prefs.uri, relativePath, filename).catch(
-    () => {},
+    ignoreError('files.storage'),
   );
 };
 

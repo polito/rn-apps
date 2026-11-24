@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TouchableHighlightProps } from 'react-native';
 
+import { ignoreError } from '@polito/lib/core';
 import { DirectoryListItem } from '@polito/lib/ui';
 import {
   CourseDirectory,
@@ -266,7 +267,8 @@ export const CourseDirectoryListItem = ({
           const existsOnDisk = await fileExistsInStorage(file.filePath);
           if (existsOnDisk) downloadedFileIds.add(file.id);
         }
-      } catch {
+      } catch (e) {
+        ignoreError('courses.directorySize')(e);
       } finally {
         if (!cancelled) {
           setIsCheckingDownloaded(false);
