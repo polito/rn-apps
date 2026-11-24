@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, StyleSheet, View, ViewProps } from 'react-native';
 
 import { faBan, faInfoCircle } from '@fortawesome/free-solid-svg-icons';
-import { useDeviceOrientation } from '@polito/lib/core';
+import { isAppError, useDeviceOrientation } from '@polito/lib/core';
 import {
   Card,
   Col,
@@ -56,18 +56,18 @@ export const EscInfoBottomModal = ({ onClose, scrollTo, ...rest }: Props) => {
           handleBackCloseModal();
           scrollTo(0, 100);
         })
-        .catch(async e => {
-          if (e.response && e.response.status === 500) {
-            const { message } = (await e.response.json()) as {
-              message?: string;
-            };
-            Alert.alert(
-              t('common.error'),
-              message && e.response.careerId
-                ? message + ' on ' + e.response.careerId
-                : t('common.somethingWentWrong'),
-            );
-          }
+        .catch(e => {
+          // EscError extends the error body with the career id
+          const message = isAppError(e) ? e.serverMessage : undefined;
+          const careerId = isAppError(e) ? e.details.body?.careerId : undefined;
+          Alert.alert(
+            t('common.error'),
+            message
+              ? careerId
+                ? `${message} on ${careerId}`
+                : message
+              : t('common.somethingWentWrong'),
+          );
         });
     }
   };

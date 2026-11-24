@@ -2,16 +2,13 @@ import { useMemo } from 'react';
 
 import {
   APP_TIMEZONE,
+  isAppError,
   isCurrentMonth,
   pluckData,
   toOASTruncable,
   usePreferencesContext,
 } from '@polito/lib/core';
-import {
-  Lecture as ApiLecture,
-  LecturesApi,
-  ResponseError,
-} from '@polito/student-api-client';
+import { Lecture as ApiLecture, LecturesApi } from '@polito/student-api-client';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { AppPreferences, CoursesPreferences } from '~/core/types/preferences';
@@ -223,7 +220,7 @@ export const useGetNextLecture = (courseId: number) => {
         }
         return lecture;
       } catch (e) {
-        if (e instanceof ResponseError && e.response.status === 404) {
+        if (isAppError(e) && e.kind === 'notFound') {
           return null;
         }
         throw e;

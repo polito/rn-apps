@@ -6,7 +6,6 @@ import uuid from 'react-native-uuid';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
-  ApiError,
   AppInfoRequest,
   CredentialsKeychainService,
   EnrolMfaRequest,
@@ -17,8 +16,8 @@ import {
   clearPersistedQueryCache,
   getPolitoChpassUrl,
   getPolitoSsoLoginUrl,
+  nullIfNotFound,
   pluckData,
-  rethrowApiError,
   useApiContext,
   useAuthApiContext,
   useOpenInAppLink,
@@ -59,6 +58,8 @@ export const useLogin = () => {
   const { credentials: credentialsKeychain } = usePolitoAppKeychainServices();
 
   return useMutation({
+    // Errors are shown by useAuth
+    meta: { silent: true },
     mutationFn: (dto: LoginRequest) =>
       Promise.all([
         getClientId(credentialsKeychain),
@@ -107,8 +108,7 @@ export const useLogin = () => {
           await validateIdentity?.(res);
           queryClient.invalidateQueries({ queryKey: MFA_STATUS_QUERY_KEY });
           return res;
-        })
-        .catch(rethrowApiError),
+        }),
     onSuccess: async data => {
       const { token, clientId, username } = data;
       refreshContext({ username, token });
@@ -189,11 +189,10 @@ export const useMfaEnrol = () => {
   const { client: authClient } = useAuthApiContext();
 
   return useMutation({
+    // Errors are shown by MfaEnrollContent
+    meta: { silent: true },
     mutationFn: (dto: EnrolMfaRequest) =>
-      authClient
-        .enrolMfa({ enrolMfaRequest: dto })
-        .then(pluckData)
-        .catch(rethrowApiError),
+      authClient.enrolMfa({ enrolMfaRequest: dto }).then(pluckData),
   });
 };
 
@@ -201,12 +200,13 @@ export const useMfaAuth = () => {
   const { client: authClient } = useAuthApiContext();
 
   return useMutation({
+    // Errors are shown by MfaAuthContent
+    meta: { silent: true },
     mutationFn: async (dto: ValidateMfaRequest) =>
       authClient
         .validateMfa({ validateMfaRequest: dto })
         .then(pluckData)
-        .then(({ success }) => success)
-        .catch(rethrowApiError),
+        .then(({ success }) => success),
   });
 };
 
@@ -218,6 +218,7 @@ export const useMfaChallenge = (
 
   return useQuery({
     queryKey: MFA_CHALLENGE_QUERY_KEY,
+    meta: { silent: true },
     enabled: false,
     refetchOnWindowFocus: false,
     queryFn: () =>
@@ -230,13 +231,8 @@ export const useMfaChallenge = (
           }
           return data;
         })
-        .catch(rethrowApiError)
-        .catch(e => {
-          if (e instanceof ApiError && e.responseCode === 404) {
-            return null;
-          }
-          throw e;
-        }),
+        // No pending challenge
+        .catch(nullIfNotFound),
   });
 };
 

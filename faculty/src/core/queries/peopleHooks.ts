@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { ignoreNotFound, pluckData } from '@polito/lib/core';
+import { nullIfNotFound, pluckData } from '@polito/lib/core';
 import { PeopleApi } from '@polito/student-api-client';
 import { useQueries } from '@tanstack/react-query';
 
@@ -20,7 +20,7 @@ export const useGetPersons = (personIds: number[] | undefined) => {
         peopleClient
           .getPerson({ personId })
           .then(pluckData)
-          .catch(ignoreNotFound),
+          .catch(nullIfNotFound),
       staleTime: Infinity,
     })),
   });

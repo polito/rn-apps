@@ -7,7 +7,6 @@ import {
   faSignsPost,
 } from '@fortawesome/free-solid-svg-icons';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
-import { ResponseError } from '@polito/api-client';
 import { useHeaderHeight } from '@react-navigation/elements';
 import {
   CameraBounds,
@@ -19,6 +18,7 @@ import {
 
 import { Polygon } from 'geojson';
 
+import { isAppError } from '../../../core/errors';
 import { useScreenTitle } from '../../../core/hooks/useScreenTitle';
 import {
   ActivityIndicator,
@@ -70,6 +70,8 @@ export const BuildingScreen = ({ navigation, route }: Props) => {
     floorId: floorId,
   });
   const isLoading = isLoadingBuilding || isLoadingPlaces;
+  const isNotFound =
+    isAppError(getBuildingError) && getBuildingError.kind === 'notFound';
   const placeName = building?.name ?? t('common.untitled');
 
   useEffect(() => {
@@ -77,9 +79,7 @@ export const BuildingScreen = ({ navigation, route }: Props) => {
   }, [setFloorId]);
 
   useScreenTitle(
-    (getBuildingError as ResponseError)?.response?.status === 404
-      ? t('common.notFound')
-      : t('placeScreen.placeDetail'),
+    isNotFound ? t('common.notFound') : t('placeScreen.placeDetail'),
   );
 
   useLayoutEffect(() => {
@@ -169,7 +169,7 @@ export const BuildingScreen = ({ navigation, route }: Props) => {
     );
   }
 
-  if ((getBuildingError as ResponseError | null)?.response?.status === 404) {
+  if (isNotFound) {
     return (
       <View style={GlobalStyles.grow} pointerEvents="box-none">
         <BottomSheet

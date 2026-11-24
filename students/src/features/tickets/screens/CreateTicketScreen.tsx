@@ -4,7 +4,7 @@ import { Alert } from 'react-native';
 import { StyleSheet } from 'react-native';
 
 import { faPaperPlane } from '@fortawesome/free-regular-svg-icons';
-import { ApiError } from '@polito/lib/core';
+import { isAppError } from '@polito/lib/core';
 import {
   ChatBubble,
   CtaButton,
@@ -151,11 +151,7 @@ export const CreateTicketScreen = ({ navigation, route }: Props) => {
   }, [t, topicId]);
 
   const handleCreateError = (err: unknown) => {
-    if (
-      err instanceof ApiError &&
-      err.code === -33 &&
-      err.responseCode === 400
-    ) {
+    if (isAppError(err) && err.code === -33 && err.status === 400) {
       Alert.alert(
         t('createTicketScreen.duplicateTitle'),
         t('createTicketScreen.duplicateMessage'),
@@ -164,9 +160,7 @@ export const CreateTicketScreen = ({ navigation, route }: Props) => {
     }
     Alert.alert(
       t('common.error'),
-      err instanceof ApiError && err.error
-        ? err.error
-        : t('common.somethingWentWrong'),
+      (isAppError(err) && err.serverMessage) || t('common.somethingWentWrong'),
     );
   };
 

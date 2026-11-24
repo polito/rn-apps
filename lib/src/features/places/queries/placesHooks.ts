@@ -7,10 +7,10 @@ import {
   GetFreeRoomsRequest,
   GetPlacesRequest,
   PlacesApi,
-  ResponseError,
 } from '@polito/api-client';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
+import { isAppError } from '../../../core/errors';
 import { pluckData } from '../../../core/utils/queries';
 
 /**
@@ -168,11 +168,7 @@ export const useGetPlace = (placeId?: string, fallbackLocation = false) => {
           .getPlace({ placeId: placeId! })
           .then(pluckData);
       } catch (e) {
-        if (
-          fallbackLocation &&
-          e instanceof ResponseError &&
-          e.response.status === 404
-        ) {
+        if (fallbackLocation && isAppError(e) && e.kind === 'notFound') {
           return null;
         }
         throw e;

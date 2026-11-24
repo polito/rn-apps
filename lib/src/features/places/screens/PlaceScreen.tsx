@@ -13,7 +13,6 @@ import {
   faSignsPost,
 } from '@fortawesome/free-solid-svg-icons';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
-import { ResponseError } from '@polito/api-client';
 import { useHeaderHeight } from '@react-navigation/elements';
 import {
   CameraBounds,
@@ -27,6 +26,7 @@ import { Polygon } from 'geojson';
 
 import { MAX_RECENT_SEARCHES } from '../../../core/constants';
 import { usePreferencesContext } from '../../../core/contexts/PreferencesContext';
+import { isAppError } from '../../../core/errors';
 import { useScreenTitle } from '../../../core/hooks/useScreenTitle';
 import {
   ActivityIndicator,
@@ -71,6 +71,8 @@ export const PlaceScreen = ({ navigation, route }: Props) => {
     isLoading: isLoadingPlace,
     error: getPlaceError,
   } = useGetPlace(placeId, fallbackLocation);
+  const isNotFound =
+    isAppError(getPlaceError) && getPlaceError.kind === 'notFound';
   const [updatedRecentPlaces, setUpdatedRecentPlaces] = useState(false);
   const placeSiteId = place?.site.id;
   const placeFloorId = place?.floor.id;
@@ -143,9 +145,7 @@ export const PlaceScreen = ({ navigation, route }: Props) => {
     t('common.untitled');
 
   useScreenTitle(
-    (getPlaceError as ResponseError)?.response?.status === 404 && !name
-      ? t('common.notFound')
-      : t('placeScreen.placeDetail'),
+    isNotFound && !name ? t('common.notFound') : t('placeScreen.placeDetail'),
   );
 
   useEffect(() => {
@@ -352,12 +352,7 @@ export const PlaceScreen = ({ navigation, route }: Props) => {
     );
   }
 
-  if (
-    (!place ||
-      (getPlaceError &&
-        (getPlaceError as ResponseError)?.response?.status === 404)) &&
-    !name
-  ) {
+  if ((!place || isNotFound) && !name) {
     return (
       <View style={GlobalStyles.grow} pointerEvents="box-none">
         <BottomSheet

@@ -1,4 +1,4 @@
-import { pluckData, rethrowApiError } from '@polito/lib/core';
+import { pluckData } from '@polito/lib/core';
 import {
   CreateTicketRequest,
   GetTicketAttachmentRequest,
@@ -75,14 +75,10 @@ export const useCreateTicket = () => {
   const ticketsClient = useTicketsClient();
 
   return useMutation({
-    mutationFn: async (dto: CreateTicketRequest) => {
-      try {
-        const res = await ticketsClient.createTicket(dto);
-        return pluckData(res);
-      } catch (err) {
-        await rethrowApiError(err as Error);
-      }
-    },
+    // Errors are shown by CreateTicketScreen
+    meta: { silent: true },
+    mutationFn: (dto: CreateTicketRequest) =>
+      ticketsClient.createTicket(dto).then(pluckData),
     onSuccess() {
       return client.invalidateQueries({ queryKey: TICKETS_QUERY_KEY });
     },

@@ -1,0 +1,55 @@
+import type { Middleware } from '@polito/auth-api-client';
+
+import { AppError, ErrorBody, isAppError, kindFromStatus } from './AppError';
+
+const TIMEOUT_MS = 15_000;
+
+/**
+ * fetch with a timeout for reads: React Native does not apply any on the JS
+ * side. Writes and uploads are left alone, because aborting a request does
+ * not stop the server: the user would retry an action that may have
+ * succeeded. The caller's AbortSignal (e.g. React Query cancellation) is
+ * still honoured.
+ */
+export const fetchWithTimeout: typeof fetch = async (input, init = {}) => {
+  if ((init.method ?? 'GET').toUpperCase() !== 'GET') return fetch(input, init);
+
+  const controller = new AbortController();
+  const onAbort = () => controller.abort();
+  init.signal?.addEventListener('abort', onAbort);
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, TIMEOUT_MS);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } catch (e) {
+    throw timedOut ? new AppError('timeout', { cause: e }) : e;
+  } finally {
+    clearTimeout(timer);
+    init.signal?.removeEventListener('abort', onAbort);
+  }
+};
+
+export const errorMiddleware: Middleware = {
+  // Non 2xx response: the runtime passes a clone, so reading the body is safe
+  async post({ response, url }) {
+    if (response.ok) return undefined;
+    const body = (await response.json().catch(() => undefined)) as
+      | ErrorBody
+      | undefined;
+    throw new AppError(kindFromStatus(response.status), {
+      status: response.status,
+      body,
+      url,
+    });
+  },
+  // No response at all
+  async onError({ error, url }) {
+    if (isAppError(error)) throw error;
+    // Cancellation requested by the caller: not an error to report
+    if ((error as Error | undefined)?.name === 'AbortError') throw error;
+    throw new AppError('network', { url, cause: error });
+  },
+};

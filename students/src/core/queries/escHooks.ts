@@ -40,6 +40,8 @@ export const useDeleteEsc = () => {
   const client = useQueryClient();
 
   return useMutation({
+    // Errors are shown by EscInfoBottomModal
+    meta: { silent: true },
     mutationFn: () => escClient.escDelete(),
     onSuccess: () => {
       return Promise.all([

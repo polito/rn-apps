@@ -13,6 +13,7 @@ import NetInfo from '@react-native-community/netinfo';
 import * as Sentry from '@sentry/react-native';
 import { experimental_createQueryPersister } from '@tanstack/query-persist-client-core';
 import {
+  MutationCache,
   QueryCache,
   QueryClient,
   QueryClientProvider,
@@ -33,6 +34,7 @@ import { useFeedbackContext } from '../contexts/FeedbackContext';
 import { PolitoAppContext } from '../contexts/PolitoAppContext';
 import { usePreferencesContext } from '../contexts/PreferencesContext';
 import { useSplashContext } from '../contexts/SplashContext';
+import { AppError, toAppError } from '../errors';
 import {
   AuthApiClient,
   AuthIdentityValidator,
@@ -40,27 +42,10 @@ import {
 } from '../types/auth';
 import { isEnvProduction } from '../utils/env';
 import { createPolitoAppKeychainServices } from '../utils/keychain';
-import { ApiError, isResponseError } from '../utils/queries';
 
 const DATA_MAX_AGE = 1000 * 3600 * 24 * 7;
 
 const queryStorage = new SQLiteStorage('queryClient');
-
-/** 4xx responses won't change on retry, except timeouts and rate limits */
-const isClientError = (error: unknown) => {
-  const status = isResponseError(error)
-    ? error.response.status
-    : error instanceof ApiError
-      ? error.responseCode
-      : undefined;
-  return (
-    status !== undefined &&
-    status >= 400 &&
-    status < 500 &&
-    status !== 408 &&
-    status !== 429
-  );
-};
 
 const queryPersister = experimental_createQueryPersister({
   storage: queryStorage,
@@ -118,7 +103,15 @@ export const ApiProvider = <Prefs extends object = {}>({
     usePreferencesContext<Prefs>();
   const splashContext = useSplashContext();
   const authApiContext = useMemo(
-    () => ({ client: createAuthClient(), getPushToken, validateIdentity }),
+    () => ({
+      // A client keeps the middleware of the configuration it is created with:
+      // create it on use, after updateApiConfiguration
+      get client() {
+        return createAuthClient();
+      },
+      getPushToken,
+      validateIdentity,
+    }),
     [createAuthClient, getPushToken, validateIdentity],
   );
   const keychainServices = useMemo(
@@ -141,9 +134,11 @@ export const ApiProvider = <Prefs extends object = {}>({
   }, [apiContext.isLogged]);
 
   const globalQueryErrorHandler = useCallback(
-    async (error: unknown, client: QueryClient) => {
-      if (isResponseError(error)) {
-        if (error.response.status === 401) {
+    async (error: AppError, client: QueryClient) => {
+      // Network errors and bugs keep today's behaviour (no global alert) until
+      // the error policy lands: only errors with an HTTP response are shown
+      if (error.status !== undefined) {
+        if (error.kind === 'unauthorized') {
           if (isExpiringSessionRef.current) return;
           if (isLoggedRef.current) isExpiringSessionRef.current = true;
           await resetCredentials();
@@ -161,17 +156,10 @@ export const ApiProvider = <Prefs extends object = {}>({
           await client.cancelQueries();
           client.clear();
         }
-        let message: string | undefined;
-        try {
-          ({ message } = (await error.response.json()) as {
-            message?: string;
-          });
-        } catch {
-          // Non-JSON body (e.g. a proxy 502 page) or body already read
-        }
+        const message = error.serverMessage;
 
         // The login alert is handled in the login screen
-        if (!error.response.url?.includes('/login'))
+        if (!error.details.url?.includes('/login'))
           Alert.alert(
             t('common.error'),
             message ?? t('common.somethingWentWrong'),
@@ -189,10 +177,17 @@ export const ApiProvider = <Prefs extends object = {}>({
   const queryClient = useMemo(() => {
     const client = new QueryClient({
       queryCache: new QueryCache({
-        onError: error => {
-          if (isResponseError(error)) {
-            globalQueryErrorHandler(error, client);
-          }
+        onError: (error, query) => {
+          if (query.meta?.silent) return;
+          globalQueryErrorHandler(toAppError(error), client);
+        },
+      }),
+      // Unlike defaultOptions.mutations.onError, this also runs when a
+      // mutation declares its own onError
+      mutationCache: new MutationCache({
+        onError: (error, _variables, _context, mutation) => {
+          if (mutation.meta?.silent) return;
+          globalQueryErrorHandler(toAppError(error), client);
         },
       }),
       defaultOptions: {
@@ -201,18 +196,14 @@ export const ApiProvider = <Prefs extends object = {}>({
           staleTime: 300000, // 5 minutes
           networkMode: 'online',
           retry: (failureCount, error) =>
-            !isClientError(error) && failureCount < (isEnvProduction ? 2 : 1),
+            toAppError(error).retryable &&
+            failureCount < (isEnvProduction ? 2 : 1),
           refetchOnWindowFocus: isEnvProduction,
           persister: queryPersister.persisterFn,
         },
         mutations: {
           retry: (failureCount, error) =>
-            !isClientError(error) && failureCount < 1,
-          onError(error) {
-            if (isResponseError(error)) {
-              globalQueryErrorHandler(error, client);
-            }
-          },
+            toAppError(error).retryable && failureCount < 1,
         },
       },
     });

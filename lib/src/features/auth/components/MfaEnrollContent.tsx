@@ -12,7 +12,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import useLatestCallback from 'use-latest-callback';
 
 import {
-  ApiError,
+  isAppError,
   useFeedbackContext,
   usePolitoAppMfaPrivateKeyKeychain,
   usePreferencesContext,
@@ -110,8 +110,8 @@ export const MfaEnrollContent = ({
       }
     } catch (e) {
       console.error(e);
-      if (e instanceof ApiError) {
-        if (e.error === 'secureSessionExpired') {
+      if (isAppError(e)) {
+        if (e.serverMessage === 'secureSessionExpired') {
           Alert.alert(t('common.warning'), t('mfaScreen.enroll.expired'), [
             {
               text: t('common.ok'),
