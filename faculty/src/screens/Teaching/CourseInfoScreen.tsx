@@ -8,6 +8,7 @@ import {
   BottomBarSpacer,
   Card,
   DisclosureIndicator,
+  ErrorState,
   GlobalStyles,
   IndentedDivider,
   ListItem,
@@ -54,7 +55,12 @@ const ApiCourseInfo = ({ courseId }: { courseId: number }) => {
   }
 
   if (!course) {
-    return null;
+    return courseQuery.error ? (
+      <ErrorState
+        error={courseQuery.error}
+        onRetry={() => courseQuery.refetch()}
+      />
+    ) : null;
   }
 
   return (

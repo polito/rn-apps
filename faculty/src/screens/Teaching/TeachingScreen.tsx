@@ -34,6 +34,7 @@ export const TeachingScreen = () => {
         <SectionHeader title={t('other.myCourses')} linkTo="MyCourses" />
         <OverviewList
           loading={coursesQuery.isLoading && !isOffline}
+          query={coursesQuery}
           indented
           emptyStateText={
             isOffline ? t('common.cacheMiss') : t('coursesScreen.emptyState')
