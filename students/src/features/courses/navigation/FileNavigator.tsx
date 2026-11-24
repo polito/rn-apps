@@ -1,5 +1,5 @@
 import { FileNavigatorID, usePreferencesContext } from '@polito/lib/core';
-import { useTheme, useTitlesStyles } from '@polito/lib/ui';
+import { screenErrorLayout, useTheme, useTitlesStyles } from '@polito/lib/ui';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { AppPreferences } from '~/core/types/preferences';
@@ -34,6 +34,7 @@ export const FileNavigator = () => {
 
   return (
     <Stack.Navigator
+      screenLayout={screenErrorLayout}
       id={FileNavigatorID}
       screenOptions={{
         animation: 'none',

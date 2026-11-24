@@ -214,9 +214,9 @@ export const ProvisionalGradeScreen = ({ navigation, route }: Props) => {
               action={() =>
                 confirmAcceptance().then(ok => {
                   if (ok) {
-                    acceptGradeQuery
-                      .mutateAsync(grade.id)
-                      .then(() => provideFeedback(true));
+                    acceptGradeQuery.mutate(grade.id, {
+                      onSuccess: () => provideFeedback(true),
+                    });
                   }
                 })
               }
@@ -238,9 +238,9 @@ export const ProvisionalGradeScreen = ({ navigation, route }: Props) => {
               action={() =>
                 confirmRejection().then(ok => {
                   if (ok) {
-                    rejectGradeQuery
-                      .mutateAsync(grade.id)
-                      .then(() => provideFeedback(false));
+                    rejectGradeQuery.mutate(grade.id, {
+                      onSuccess: () => provideFeedback(false),
+                    });
                   }
                 })
               }

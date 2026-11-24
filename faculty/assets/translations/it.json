@@ -456,6 +456,7 @@
     "network": "Connessione non riuscita, controlla la rete e riprova",
     "notFound": "Contenuto non trovato",
     "offline": "Sei offline, alcune funzionalità potrebbero non essere disponibili",
+    "screenGeneric": "Ops, qualcosa è andato storto",
     "server": "Servizio non disponibile, riprova più tardi",
     "staleData": "Impossibile aggiornare i dati, stai vedendo l'ultima versione salvata",
     "timeout": "Il server non risponde, riprova tra poco",

@@ -84,12 +84,10 @@ export const BookingSeatScreen = ({ route, navigation }: Props) => {
     if (await confirmCancel()) {
       navigation.goBack();
       navigation.goBack();
-      return deleteBookingMutation
-        .mutateAsync()
-        .then(() => {
-          setFeedback({ text: t('bookingScreen.cancelFeedback') });
-        })
-        .then(() => setFeedback({ text: t('bookingScreen.cancelFeedback') }));
+      deleteBookingMutation.mutate(undefined, {
+        onSuccess: () =>
+          setFeedback({ text: t('bookingScreen.cancelFeedback') }),
+      });
     }
   };
 

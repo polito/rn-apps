@@ -636,6 +636,7 @@
     "network": "Connection failed, check your network and try again",
     "notFound": "Content not found",
     "offline": "You are offline, some features may be unavailable",
+    "screenGeneric": "Oops, something went wrong",
     "server": "Service unavailable, try again later",
     "staleData": "Could not update the data, you are seeing the last saved version",
     "timeout": "The server is not responding, try again shortly",

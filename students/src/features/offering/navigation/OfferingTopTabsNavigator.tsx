@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { TopTabBar } from '@polito/lib/ui';
+import { TopTabBar, screenErrorLayout } from '@polito/lib/ui';
 import { createMaterialTopTabNavigator } from '@react-navigation/material-top-tabs';
 import { ParamListBase } from '@react-navigation/native';
 
@@ -20,7 +20,10 @@ export const OfferingTopTabsNavigator = () => {
   const { t } = useTranslation();
 
   return (
-    <TopTabs.Navigator tabBar={props => <TopTabBar {...props} />}>
+    <TopTabs.Navigator
+      screenLayout={screenErrorLayout}
+      tabBar={props => <TopTabBar {...props} />}
+    >
       <TopTabs.Screen
         name="OfferingBachelorScreen"
         component={OfferingBachelorScreen}

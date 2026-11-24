@@ -7,6 +7,7 @@ import {
   IconButton,
   Text,
   TopTabBar,
+  screenErrorLayout,
   useTheme,
   useTitlesStyles,
 } from '@polito/lib/ui';
@@ -139,7 +140,10 @@ export const CourseNavigator = ({ route, navigation }: Props) => {
   ]);
   return (
     <CourseContext.Provider value={id}>
-      <TopTabs.Navigator tabBar={props => <TopTabBar {...props} />}>
+      <TopTabs.Navigator
+        screenLayout={screenErrorLayout}
+        tabBar={props => <TopTabBar {...props} />}
+      >
         <TopTabs.Screen
           name="CourseInfoScreen"
           component={CourseInfoScreen}

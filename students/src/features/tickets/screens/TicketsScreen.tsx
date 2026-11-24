@@ -18,6 +18,7 @@ import {
   CtaButton,
   CtaButtonSpacer,
   OverviewList,
+  QueryView,
   RefreshControl,
   Section,
   SectionHeader,
@@ -155,8 +156,12 @@ export const TicketsScreen = ({ navigation }: Props) => {
               accessibilityLabel={sectionHeaderAccessibilityLabel}
               title={t('ticketsScreen.myTickets')}
             />
-            {!ticketsQuery.isLoading &&
-              (tickets.length > 0 ? (
+            <QueryView
+              query={ticketsQuery}
+              emptyMessage={t('ticketsScreen.emptyState')}
+              loading={null}
+            >
+              {() => (
                 <OverviewList indented>
                   {tickets.map((ticket, index) => (
                     <ListItem
@@ -167,9 +172,8 @@ export const TicketsScreen = ({ navigation }: Props) => {
                     />
                   ))}
                 </OverviewList>
-              ) : (
-                <OverviewList emptyStateText={t('ticketsScreen.emptyState')} />
-              ))}
+              )}
+            </QueryView>
           </Section>
           <CtaButtonSpacer />
           <BottomBarSpacer />

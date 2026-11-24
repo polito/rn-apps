@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { TopTabBar } from '@polito/lib/ui';
+import { TopTabBar, screenErrorLayout } from '@polito/lib/ui';
 import {
   MaterialTopTabBarProps,
   createMaterialTopTabNavigator,
@@ -27,7 +27,7 @@ export const TranscriptTopTabsNavigator = () => {
   );
 
   return (
-    <TopTabs.Navigator tabBar={tabBar}>
+    <TopTabs.Navigator screenLayout={screenErrorLayout} tabBar={tabBar}>
       <TopTabs.Screen
         name="TranscriptGrades"
         component={GradesScreen}

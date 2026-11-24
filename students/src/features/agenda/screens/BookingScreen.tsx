@@ -176,10 +176,12 @@ export const BookingScreen = ({ navigation, route }: Props) => {
 
   const onPressDelete = async () => {
     if (await confirmCancel()) {
-      return deleteBookingMutation
-        .mutateAsync()
-        .then(() => navigation.goBack())
-        .then(() => setFeedback({ text: t('bookingScreen.cancelFeedback') }));
+      deleteBookingMutation.mutate(undefined, {
+        onSuccess: () => {
+          navigation.goBack();
+          setFeedback({ text: t('bookingScreen.cancelFeedback') });
+        },
+      });
     }
   };
 

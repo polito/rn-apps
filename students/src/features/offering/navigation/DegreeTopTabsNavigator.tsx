@@ -10,6 +10,7 @@ import {
   StatefulMenuView,
   Text,
   TopTabBar,
+  screenErrorLayout,
   useTheme,
 } from '@polito/lib/ui';
 import { createMaterialTopTabNavigator } from '@react-navigation/material-top-tabs';
@@ -120,7 +121,10 @@ export const DegreeTopTabsNavigator = ({ route, navigation }: Props) => {
 
   return (
     <DegreeContext.Provider value={{ degreeId, year: displayYear }}>
-      <TopTabs.Navigator tabBar={props => <TopTabBar {...props} />}>
+      <TopTabs.Navigator
+        screenLayout={screenErrorLayout}
+        tabBar={props => <TopTabBar {...props} />}
+      >
         <TopTabs.Screen
           name="DegreeInfoScreen"
           component={DegreeInfoScreen}

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { View, useWindowDimensions } from 'react-native';
 
 import { faSliders } from '@fortawesome/free-solid-svg-icons';
-import { IconButton, Text, TopTabBar } from '@polito/lib/ui';
+import { IconButton, Text, TopTabBar, screenErrorLayout } from '@polito/lib/ui';
 import { useTheme, useTitlesStyles } from '@polito/lib/ui';
 import { createMaterialTopTabNavigator } from '@react-navigation/material-top-tabs';
 import { ParamListBase } from '@react-navigation/native';
@@ -100,7 +100,10 @@ export const CourseNavigator = ({ navigation, route }: Props) => {
   ]);
 
   return (
-    <TopTabs.Navigator tabBar={props => <TopTabBar {...props} />}>
+    <TopTabs.Navigator
+      screenLayout={screenErrorLayout}
+      tabBar={props => <TopTabBar {...props} />}
+    >
       <TopTabs.Screen
         name="CourseInfoScreen"
         component={CourseInfoScreen}
