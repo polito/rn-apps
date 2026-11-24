@@ -147,6 +147,8 @@ export const useUpdateAppInfo = () => {
   const { client: authClient, getPushToken } = useAuthApiContext();
 
   return useMutation({
+    // Runs at startup: the user did not ask for it
+    meta: { silent: true },
     mutationFn: async (fcmToken: string | void | null) => {
       const [buildNumber, appVersion, fcmRegistrationToken] = await Promise.all(
         [

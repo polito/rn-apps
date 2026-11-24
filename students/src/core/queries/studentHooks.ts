@@ -418,6 +418,8 @@ export const useMarkNotificationAsRead = (invalidate: boolean = true) => {
   const client = useQueryClient();
 
   return useMutation({
+    // Background action: a failure must not interrupt the user
+    meta: { silent: true },
     mutationFn: (notificationId: number) =>
       studentClient.markNotificationAsRead({ notificationId }),
     onSuccess() {

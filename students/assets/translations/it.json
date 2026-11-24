@@ -645,6 +645,19 @@
     "title": "Corso di laurea",
     "tracks": "Piano studi"
   },
+  "errors": {
+    "conflict": "L'operazione non è più valida, aggiorna e riprova",
+    "forbidden": "Non hai i permessi per questa operazione",
+    "network": "Connessione non riuscita, controlla la rete e riprova",
+    "notFound": "Contenuto non trovato",
+    "offline": "Sei offline, alcune funzionalità potrebbero non essere disponibili",
+    "server": "Servizio non disponibile, riprova più tardi",
+    "staleData": "Impossibile aggiornare i dati, stai vedendo l'ultima versione salvata",
+    "timeout": "Il server non risponde, riprova tra poco",
+    "unauthorized": "Sessione scaduta, accedi di nuovo",
+    "unknown": "Qualcosa è andato storto, riprova più tardi",
+    "validation": "Dati non validi, controlla e riprova"
+  },
   "escRequestScreen": {
     "title": "European Student Card",
     "firstTitle": "Che cos'è la Carta europea dello studente?",

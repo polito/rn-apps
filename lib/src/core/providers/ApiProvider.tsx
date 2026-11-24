@@ -34,7 +34,13 @@ import { useFeedbackContext } from '../contexts/FeedbackContext';
 import { PolitoAppContext } from '../contexts/PolitoAppContext';
 import { usePreferencesContext } from '../contexts/PreferencesContext';
 import { useSplashContext } from '../contexts/SplashContext';
-import { AppError, toAppError } from '../errors';
+import {
+  ErrorContext,
+  ErrorPolicyDeps,
+  ReportError,
+  createErrorPolicy,
+  toAppError,
+} from '../errors';
 import {
   AuthApiClient,
   AuthIdentityValidator,
@@ -98,7 +104,7 @@ export const ApiProvider = <Prefs extends object = {}>({
   });
   const [hasResolvedInitialCredentials, setHasResolvedInitialCredentials] =
     useState(false);
-  const { setFeedback } = useFeedbackContext();
+  const { queue } = useFeedbackContext();
   const { language, username, updatePreference } =
     usePreferencesContext<Prefs>();
   const splashContext = useSplashContext();
@@ -123,92 +129,110 @@ export const ApiProvider = <Prefs extends object = {}>({
     await keychainServices.mfaPrivateKey.resetPrivateKeyMFA();
   }, [keychainServices]);
 
-  // Several queries can fail with 401 at the same time: only the first one
-  // expires the session, the others are ignored until the next login
-  // (a ref, so the QueryClient is not recreated when the login state changes)
+  // Refs keep the QueryClient and the policy stable across renders: they are
+  // created once and always read the latest values
   const isLoggedRef = useRef(apiContext.isLogged);
-  const isExpiringSessionRef = useRef(false);
   useEffect(() => {
     isLoggedRef.current = apiContext.isLogged;
-    if (apiContext.isLogged) isExpiringSessionRef.current = false;
   }, [apiContext.isLogged]);
 
-  const globalQueryErrorHandler = useCallback(
-    async (error: AppError, client: QueryClient) => {
-      // Network errors and bugs keep today's behaviour (no global alert) until
-      // the error policy lands: only errors with an HTTP response are shown
-      if (error.status !== undefined) {
-        if (error.kind === 'unauthorized') {
-          if (isExpiringSessionRef.current) return;
-          if (isLoggedRef.current) isExpiringSessionRef.current = true;
-          await resetCredentials();
-          updatePreference('politoAuthnEnrolmentStatus', {});
-          Sentry.setUser(null);
-          updateApiConfiguration({ language });
-          setApiContext(c => ({
-            ...c,
-            isLogged: false,
-            username: '',
-            token: '',
-          }));
-          await clearPersistedQueryCache();
-          // Refetching without a token would only produce more 401s
-          await client.cancelQueries();
-          client.clear();
-        }
-        const message = error.serverMessage;
-
-        // The login alert is handled in the login screen
-        if (!error.details.url?.includes('/login'))
-          Alert.alert(
-            t('common.error'),
-            message ?? t('common.somethingWentWrong'),
-          );
-
-        if (!isEnvProduction) {
-          console.error(message);
-          console.error(JSON.stringify(error));
-        }
-      }
-    },
-    [language, resetCredentials, t, updateApiConfiguration, updatePreference],
+  const policyDepsRef = useRef<ErrorPolicyDeps | null>(null);
+  const [policy] = useState(() =>
+    createErrorPolicy(() => policyDepsRef.current!),
   );
 
-  const queryClient = useMemo(() => {
-    const client = new QueryClient({
-      queryCache: new QueryCache({
-        onError: (error, query) => {
-          if (query.meta?.silent) return;
-          globalQueryErrorHandler(toAppError(error), client);
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        queryCache: new QueryCache({
+          onError: (error, query) =>
+            policy.handle(toAppError(error), {
+              source: 'query',
+              scope: query.meta?.scope ?? String(query.queryKey[0]),
+              hasData: query.state.data !== undefined,
+              observed: query.getObserversCount() > 0,
+              silent: query.meta?.silent,
+              messages: query.meta?.errorMessages,
+            }),
+        }),
+        // Unlike defaultOptions.mutations.onError, this also runs when a
+        // mutation declares its own onError
+        mutationCache: new MutationCache({
+          onError: (error, _variables, _context, mutation) =>
+            policy.handle(toAppError(error), {
+              source: 'mutation',
+              scope:
+                mutation.meta?.scope ?? mutation.options.mutationKey?.join('.'),
+              silent: mutation.meta?.silent,
+              display: mutation.meta?.display,
+              messages: mutation.meta?.errorMessages,
+            }),
+        }),
+        defaultOptions: {
+          queries: {
+            gcTime: DATA_MAX_AGE,
+            staleTime: 300000, // 5 minutes
+            networkMode: 'online',
+            retry: (failureCount, error) =>
+              toAppError(error).retryable &&
+              failureCount < (isEnvProduction ? 2 : 1),
+            refetchOnWindowFocus: isEnvProduction,
+            persister: queryPersister.persisterFn,
+          },
+          mutations: {
+            // A booking must never be sent twice: the user retries explicitly
+            retry: false,
+            // Offline, actions fail at once instead of waiting with a spinner
+            networkMode: 'always',
+          },
         },
       }),
-      // Unlike defaultOptions.mutations.onError, this also runs when a
-      // mutation declares its own onError
-      mutationCache: new MutationCache({
-        onError: (error, _variables, _context, mutation) => {
-          if (mutation.meta?.silent) return;
-          globalQueryErrorHandler(toAppError(error), client);
-        },
-      }),
-      defaultOptions: {
-        queries: {
-          gcTime: DATA_MAX_AGE,
-          staleTime: 300000, // 5 minutes
-          networkMode: 'online',
-          retry: (failureCount, error) =>
-            toAppError(error).retryable &&
-            failureCount < (isEnvProduction ? 2 : 1),
-          refetchOnWindowFocus: isEnvProduction,
-          persister: queryPersister.persisterFn,
-        },
-        mutations: {
-          retry: (failureCount, error) =>
-            toAppError(error).retryable && failureCount < 1,
-        },
-      },
-    });
-    return client;
-  }, [globalQueryErrorHandler]);
+  );
+
+  const expireSession = useCallback(async () => {
+    isLoggedRef.current = false;
+    await resetCredentials();
+    updatePreference('politoAuthnEnrolmentStatus', {});
+    Sentry.setUser(null);
+    updateApiConfiguration({ language });
+    setApiContext(c => ({
+      ...c,
+      isLogged: false,
+      username: '',
+      token: '',
+    }));
+    await clearPersistedQueryCache();
+    // Refetching without a token would only produce more 401s
+    await queryClient.cancelQueries();
+    queryClient.clear();
+  }, [
+    language,
+    queryClient,
+    resetCredentials,
+    updateApiConfiguration,
+    updatePreference,
+  ]);
+
+  policyDepsRef.current = {
+    t,
+    queue,
+    isLogged: () => isLoggedRef.current,
+    expireSession,
+    showAlert: (title, message, onClose) =>
+      Alert.alert(title, message, [{ text: t('common.ok'), onPress: onClose }]),
+  };
+
+  const reportError = useCallback<ReportError>(
+    (error, ctx) => policy.handle(toAppError(error), { source: 'app', ...ctx }),
+    [policy],
+  );
+
+  const previousLanguageRef = useRef(language);
+  useEffect(() => {
+    if (previousLanguageRef.current === language) return;
+    previousLanguageRef.current = language;
+    queryClient.invalidateQueries();
+  }, [language, queryClient]);
 
   useEffect(() => {
     // Update ApiContext based on the provided token and selected language
@@ -264,19 +288,22 @@ export const ApiProvider = <Prefs extends object = {}>({
         if (wasOnline && !isConnected) {
           // Phone just went offline
           setOnline(false);
-          setFeedback({
-            text: t('common.noInternet'),
+          queue.push({
+            key: 'offline',
+            text: t('errors.offline'),
             isError: true,
             isPersistent: true,
           });
         } else if (!wasOnline && isConnected) {
           // Phone is back online
           setOnline(true);
-          setFeedback(null);
+          queue.remove(
+            item => item.key === 'offline' || item.key === 'network',
+          );
         }
       });
     });
-  }, [setFeedback, t]);
+  }, [queue, t]);
 
   // Initialization completed, splash can be hidden
   useEffect(() => {
@@ -291,7 +318,9 @@ export const ApiProvider = <Prefs extends object = {}>({
         <ApiContext.Provider value={apiContext}>
           {splashContext.isAppLoaded && (
             <QueryClientProvider client={queryClient}>
-              {children}
+              <ErrorContext.Provider value={reportError}>
+                {children}
+              </ErrorContext.Provider>
             </QueryClientProvider>
           )}
         </ApiContext.Provider>

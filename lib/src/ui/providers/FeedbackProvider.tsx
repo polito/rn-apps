@@ -1,71 +1,53 @@
-import { PropsWithChildren, useState } from 'react';
+import {
+  PropsWithChildren,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 
 import { FeedbackContext } from '../../core/contexts/FeedbackContext';
+import { createFeedbackQueue } from '../../core/feedback/feedbackQueue';
 import { Feedback } from '../../core/types/Feedback';
 import { Snackbar } from '../../ui/components/Snackbar';
 
 export const FeedbackProvider = ({ children }: PropsWithChildren) => {
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [isSnackbarVisible, setIsSnackbarVisible] = useState(false);
+  const [queue] = useState(() => createFeedbackQueue());
+  const current = useSyncExternalStore(queue.subscribe, queue.current);
 
-  const setNextFeedback = (nextFeedback: Feedback | null) => {
-    if (
-      isSnackbarVisible &&
-      feedback &&
-      nextFeedback?.id &&
-      nextFeedback.id === feedback.id
-    ) {
-      setFeedback({
-        ...feedback,
-        ...nextFeedback,
-      });
-      return;
-    }
-    if (isSnackbarVisible) {
-      // A snackbar is already visible, so we need to hide it and then show the new one
-      setIsSnackbarVisible(false);
-      setTimeout(() => {
-        if (nextFeedback === null) {
-          setFeedback(null);
-        } else {
-          setFeedback({
-            isPersistent: false,
-            isError: false,
-            ...nextFeedback,
-          });
-          setIsSnackbarVisible(true);
+  const value = useMemo(
+    () => ({
+      queue,
+      feedback: current,
+      isFeedbackVisible: current !== null,
+      // The newest message replaces a persistent one shown through
+      // setFeedback, a known id updates it in place
+      setFeedback: (f: Feedback | null) => {
+        if (f) {
+          const key = f.id ?? f.text;
+          queue.remove(item => !!item.replaceable && item.key !== key);
+          queue.push({ key, replaceable: f.isPersistent, ...f });
+          return;
         }
-      }, Snackbar.ANIMATION);
-    } else {
-      if (nextFeedback === null) {
-        setFeedback(null);
-      } else {
-        setFeedback({
-          isPersistent: false,
-          isError: false,
-          ...nextFeedback,
-        });
-        setIsSnackbarVisible(true);
-      }
-    }
-  };
+        const shown = queue.current();
+        if (shown) queue.dismiss(shown.key);
+      },
+    }),
+    [queue, current],
+  );
 
   return (
-    <FeedbackContext.Provider
-      value={{
-        feedback,
-        setFeedback: setNextFeedback,
-        isFeedbackVisible: isSnackbarVisible,
-      }}
-    >
+    <FeedbackContext.Provider value={value}>
       {children}
-      {feedback && (
+      {current && (
         <Snackbar
-          {...feedback}
-          visible={isSnackbarVisible}
-          onDismiss={() => {
-            setIsSnackbarVisible(false);
-          }}
+          // A new key mounts a new Snackbar: animation and timer restart
+          key={current.key}
+          text={current.text}
+          isError={current.isError}
+          isPersistent={current.isPersistent}
+          action={current.action}
+          visible
+          onDismiss={() => queue.dismiss(current.key)}
         />
       )}
     </FeedbackContext.Provider>

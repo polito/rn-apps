@@ -630,6 +630,19 @@
     "title": "Degree",
     "tracks": "Tracks"
   },
+  "errors": {
+    "conflict": "This operation is no longer valid, refresh and try again",
+    "forbidden": "You are not allowed to do this",
+    "network": "Connection failed, check your network and try again",
+    "notFound": "Content not found",
+    "offline": "You are offline, some features may be unavailable",
+    "server": "Service unavailable, try again later",
+    "staleData": "Could not update the data, you are seeing the last saved version",
+    "timeout": "The server is not responding, try again shortly",
+    "unauthorized": "Session expired, please log in again",
+    "unknown": "Something went wrong, try again later",
+    "validation": "Invalid data, check and try again"
+  },
   "escRequestScreen": {
     "title": "European Student Card",
     "firstTitle": "What is the European Student Card?",
