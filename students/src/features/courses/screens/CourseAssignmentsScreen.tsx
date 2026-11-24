@@ -58,6 +58,9 @@ export const CourseAssignmentsScreen = ({ navigation }: Props) => {
                 emptyStateText={t('courseAssignmentsTab.emptyState')}
               />
             ))}
+          {assignmentsQuery.data === undefined && assignmentsQuery.error && (
+            <OverviewList query={assignmentsQuery} />
+          )}
           {isCacheMissing && (
             <OverviewList emptyStateText={t('common.cacheMiss')} />
           )}

@@ -121,7 +121,10 @@ export const CourseLecturesScreen = () => {
       ListEmptyComponent={() => {
         if (!courseLecturesQuery.isLoading) {
           return (
-            <OverviewList emptyStateText={t('courseLecturesTab.emptyState')} />
+            <OverviewList
+              query={courseLecturesQuery}
+              emptyStateText={t('courseLecturesTab.emptyState')}
+            />
           );
         } else if (isCacheMissing) {
           return <OverviewList emptyStateText={t('common.cacheMiss')} />;

@@ -49,6 +49,7 @@ export const BookingsScreen = ({ navigation }: Props) => {
             <SectionHeader title={t('bookingsScreen.sectionTitle')} />
             <OverviewList
               loading={bookingsQuery.isLoading}
+              query={bookingsQuery}
               emptyStateText={t('bookingsScreen.emptyState')}
             >
               {bookingsQuery?.data?.map((booking, index) => (

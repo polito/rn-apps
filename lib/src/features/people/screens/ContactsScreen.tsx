@@ -111,8 +111,7 @@ export const ContactsScreen = ({
                 loading={peopleQuery.isLoading}
                 style={{ marginTop: spacing[4] }}
                 emptyStateText={t('contactsScreen.emptyState')}
-                error={peopleQuery.error}
-                onRetry={peopleQuery.refetch}
+                query={peopleQuery}
                 indented
               >
                 {peopleQuery.data?.map((item, index) => (

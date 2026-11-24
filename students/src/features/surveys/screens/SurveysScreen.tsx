@@ -47,6 +47,7 @@ export const SurveysScreen = (_: Props) => {
             </OverviewList>
           ) : (
             <OverviewList
+              query={surveysQuery}
               emptyStateText={t('surveysScreen.toBeCompiledEmptyState')}
             />
           ))}

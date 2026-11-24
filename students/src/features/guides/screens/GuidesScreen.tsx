@@ -51,6 +51,7 @@ export const GuidesScreen = (_props: Props) => {
             }
             indented
             loading={guidesQuery.isLoading}
+            query={guidesQuery}
           >
             {guidesQuery.data?.map((guide, index) => (
               <ListItem

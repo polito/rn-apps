@@ -102,6 +102,7 @@ export const WhatsNewScreen = ({ route }: Props) => {
               indented={false}
               style={styles.list}
               loading={announcementsQuery.isLoading}
+              query={announcementsQuery}
               emptyStateText={t(config.emptyKey)}
             >
               {announcements.map((announcement, index) => (

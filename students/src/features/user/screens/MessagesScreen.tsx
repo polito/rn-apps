@@ -42,6 +42,7 @@ export const MessagesScreen = () => {
             <Section style={{ marginTop: spacing['2'] }}>
               <OverviewList
                 loading={isLoading}
+                query={messagesQuery}
                 emptyStateText={t('messagesScreen.empty')}
               >
                 {messages?.map((message, index) => (

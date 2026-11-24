@@ -60,6 +60,7 @@ export const CpdSurveysScreen = ({ route }: Props) => {
             }
             indented
             loading={surveysQuery.isLoading}
+            query={surveysQuery}
           >
             {surveys?.map((survey, index) => (
               <SurveyListItem

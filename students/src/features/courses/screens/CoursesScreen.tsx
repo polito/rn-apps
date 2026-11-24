@@ -74,6 +74,9 @@ export const CoursesScreen = () => {
           ) : (
             <OverviewList emptyStateText={t('coursesScreen.emptyState')} />
           ))}
+        {coursesQuery.data === undefined && coursesQuery.error && (
+          <OverviewList query={coursesQuery} />
+        )}
         <BottomBarSpacer />
       </SafeAreaView>
     </ScrollView>

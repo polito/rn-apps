@@ -36,6 +36,7 @@ export const ExamsScreen = () => {
             }
             indented
             loading={examsQuery.isLoading}
+            query={examsQuery}
           >
             {examsQuery.data?.map((exam, index) => (
               <ExamListItem

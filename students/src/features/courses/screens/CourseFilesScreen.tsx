@@ -168,7 +168,10 @@ const CourseFilesScreenContent = ({ navigation, route }: Props) => {
           }
           ListEmptyComponent={
             !recentFilesQuery.isLoading ? (
-              <OverviewList emptyStateText={t('courseFilesTab.empty')} />
+              <OverviewList
+                query={recentFilesQuery}
+                emptyStateText={t('courseFilesTab.empty')}
+              />
             ) : null
           }
         />

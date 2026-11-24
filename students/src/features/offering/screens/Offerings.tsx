@@ -62,7 +62,10 @@ export const Offerings = ({ type }: { type: 'master' | 'bachelor' }) => {
             </Section>
           ))
         ) : (
-          <OverviewList emptyStateText={t('offeringScreen.emptyState')} />
+          <OverviewList
+            query={offeringQuery}
+            emptyStateText={t('offeringScreen.emptyState')}
+          />
         )}
       </LoadingContainer>
       <BottomBarSpacer />

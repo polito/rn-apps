@@ -2,6 +2,8 @@ import { Children, PropsWithChildren } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ViewProps } from 'react-native';
 
+import type { UseQueryResult } from '@tanstack/react-query';
+
 import { useScreenReader } from '../../../src/core/hooks/useScreenReader';
 import { useTheme } from '../hooks/useTheme';
 import { ActivityIndicator } from './ActivityIndicator';
@@ -17,9 +19,11 @@ type Props = PropsWithChildren<
     loading?: boolean;
     indented?: boolean;
     emptyStateText?: string;
-    /** Error of the query feeding the list: shown instead of the empty state */
-    error?: unknown;
-    onRetry?: () => void;
+    /**
+     * Query feeding the list: when it failed with nothing to show, an error
+     * with "Retry" replaces the empty state
+     */
+    query?: Pick<UseQueryResult, 'data' | 'error' | 'refetch'>;
     rounded?: boolean;
     translucent?: boolean;
   }
@@ -36,8 +40,7 @@ export const OverviewList = ({
   dividers,
   translucent = false,
   emptyStateText,
-  error,
-  onRetry,
+  query,
   style,
   rounded,
   ...rest
@@ -45,6 +48,7 @@ export const OverviewList = ({
   const { spacing } = useTheme();
   const { t } = useTranslation();
   const { isEnabled, announce } = useScreenReader();
+  const error = query?.data === undefined ? query?.error : null;
   return (
     <Card
       rounded={rounded}
@@ -74,7 +78,7 @@ export const OverviewList = ({
           {children}
         </List>
       ) : error ? (
-        <ErrorState error={error} onRetry={onRetry} />
+        <ErrorState error={error} onRetry={() => query?.refetch()} />
       ) : (
         emptyStateText && <EmptyState message={emptyStateText} />
       )}

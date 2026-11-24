@@ -58,7 +58,10 @@ export const SurveyListScreen = ({ route }: Props) => {
       })}
       ListFooterComponent={<BottomBarSpacer />}
       ListEmptyComponent={
-        <OverviewList emptyStateText={t('surveysScreen.compiledEmptyState')} />
+        <OverviewList
+          query={surveysQuery}
+          emptyStateText={t('surveysScreen.compiledEmptyState')}
+        />
       }
     />
   );

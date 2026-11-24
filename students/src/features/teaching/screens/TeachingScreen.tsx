@@ -175,6 +175,7 @@ export const TeachingScreen = ({ navigation }: Props) => {
           />
           <OverviewList
             loading={coursesQuery.isLoading && !isOffline}
+            query={coursesQuery}
             indented
             emptyStateText={(() => {
               if (isOffline) return t('common.cacheMiss');
@@ -209,6 +210,7 @@ export const TeachingScreen = ({ navigation }: Props) => {
             loading={
               !isOffline && (examsQuery.isLoading || coursesQuery.isLoading)
             }
+            query={examsQuery}
             indented
             emptyStateText={
               isOffline && examsQuery.isLoading

@@ -49,6 +49,7 @@ export const GradesScreen = () => {
           />
           <OverviewList
             loading={!isOffline && provisionalGradesQuery.isLoading}
+            query={provisionalGradesQuery}
             emptyStateText={
               isOffline && provisionalGradesQuery.isLoading
                 ? t('common.cacheMiss')
@@ -70,6 +71,7 @@ export const GradesScreen = () => {
           />
           <OverviewList
             loading={!isOffline && gradesQuery.isLoading}
+            query={gradesQuery}
             emptyStateText={
               isOffline && gradesQuery.isLoading
                 ? t('common.cacheMiss')

@@ -317,6 +317,7 @@ const CourseDirectoryScreenContent = ({ route, navigation }: Props) => {
             ListEmptyComponent={
               !directoryQuery.isLoading ? (
                 <OverviewList
+                  query={directoryQuery}
                   emptyStateText={
                     isFileNavigator
                       ? t('courseDirectoryScreen.emptyRootFolder')

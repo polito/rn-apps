@@ -20,7 +20,7 @@ export const NewsScreen = () => {
     >
       <SafeAreaView>
         <Section>
-          <OverviewList loading={newsQuery.isLoading}>
+          <OverviewList loading={newsQuery.isLoading} query={newsQuery}>
             {newsQuery?.data?.map((newsItem, index) => (
               <NewsListItem
                 newsItem={newsItem}
