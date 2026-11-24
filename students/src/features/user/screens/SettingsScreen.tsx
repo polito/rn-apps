@@ -27,6 +27,7 @@ import {
   useOfflineDisabled,
   usePolitoAppMfaPrivateKeyKeychain,
   usePreferencesContext,
+  useReportError,
 } from '@polito/lib/core';
 import { useCheckMfa } from '@polito/lib/features/auth';
 import {
@@ -65,6 +66,7 @@ const CleanCacheListItem = () => {
   const { t } = useTranslation();
 
   const { setFeedback } = useFeedbackContext();
+  const reportError = useReportError();
   const { fontSizes } = useTheme();
   const {
     getCoursesCachePath,
@@ -135,8 +137,8 @@ const CleanCacheListItem = () => {
               isPersistent: false,
             });
             refreshSize();
-          } catch {
-            setFeedback({ text: t('common.error'), isPersistent: false });
+          } catch (e) {
+            reportError(e, { scope: 'settings.cleanCache' });
           }
         }
       }}
@@ -358,6 +360,7 @@ const StorageLocationListItem = () => {
     updatePreference,
   } = usePreferencesContext<AppPreferences>();
   const { setFeedback } = useFeedbackContext();
+  const reportError = useReportError();
   const { pickStorageFolder, removeFileFromStorage } = useDownloadsContext();
   const [isMoving, setIsMoving] = useState(false);
   const currentLocation =
@@ -405,7 +408,7 @@ const StorageLocationListItem = () => {
     } catch (error: any) {
       if (error?.code !== 'CANCELLED') {
         console.error('Error picking directory:', error);
-        setFeedback({ text: t('common.error'), isError: true });
+        reportError(error, { scope: 'settings.storage' });
       }
     } finally {
       setIsMoving(false);
@@ -414,6 +417,7 @@ const StorageLocationListItem = () => {
     confirmStorageChange,
     updatePreference,
     setFeedback,
+    reportError,
     t,
     pickStorageFolder,
     removeFileFromStorage,

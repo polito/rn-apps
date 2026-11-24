@@ -15,7 +15,8 @@ export const initSentry = (config: {
 }) => {
   S.init({
     dsn: config.dsn,
-    enabled: config.enabled,
+    // No DSN (e.g. faculty until it has a Sentry project): SDK off, no noise
+    enabled: config.enabled && !!config.dsn,
     enableNative: true,
     integrations: [navigationIntegration],
     release: `it.polito.${config.appName}@${config.version}`,

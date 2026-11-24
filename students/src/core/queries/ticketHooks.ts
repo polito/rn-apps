@@ -75,8 +75,10 @@ export const useCreateTicket = () => {
   const ticketsClient = useTicketsClient();
 
   return useMutation({
-    // Errors are shown by CreateTicketScreen
-    meta: { silent: true },
+    meta: {
+      display: 'alert',
+      errorMessages: { '-33': 'createTicketScreen.duplicateMessage' },
+    },
     mutationFn: (dto: CreateTicketRequest) =>
       ticketsClient.createTicket(dto).then(pluckData),
     onSuccess() {

@@ -28,7 +28,7 @@ export const useCheckForUpdate = () => {
       try {
         let token: string | void | null = null;
         try {
-          token = await getFcmToken(false);
+          token = await getFcmToken();
         } catch (_) {
           // Ignore error
         }

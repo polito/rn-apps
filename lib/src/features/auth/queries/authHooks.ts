@@ -16,6 +16,7 @@ import {
   clearPersistedQueryCache,
   getPolitoChpassUrl,
   getPolitoSsoLoginUrl,
+  ignoreError,
   nullIfNotFound,
   pluckData,
   useApiContext,
@@ -24,6 +25,7 @@ import {
   usePolitoAppConfig,
   usePolitoAppKeychainServices,
   usePreferencesContext,
+  useReportError,
 } from '../../../core';
 
 export const MFA_CHALLENGE_QUERY_KEY = ['mfaChallenge'];
@@ -56,6 +58,7 @@ export const useLogin = () => {
   const queryClient = useQueryClient();
   const appConfig = usePolitoAppConfig();
   const { credentials: credentialsKeychain } = usePolitoAppKeychainServices();
+  const reportError = useReportError();
 
   return useMutation({
     // Errors are shown by useAuth
@@ -68,7 +71,16 @@ export const useLogin = () => {
         DeviceInfo.getManufacturer(),
         DeviceInfo.getBuildNumber(),
         DeviceInfo.getVersion(),
-        getPushToken?.(),
+        getPushToken?.().catch(e => {
+          // Login goes on without push notifications
+          reportError(e, {
+            scope: 'auth.pushToken',
+            display: 'alert',
+            expected: true,
+            messages: { unknown: 'loginScreen.fcmUnsupported' },
+          });
+          return undefined;
+        }),
       ])
         .then(
           ([
@@ -154,7 +166,9 @@ export const useUpdateAppInfo = () => {
         [
           DeviceInfo.getBuildNumber(),
           DeviceInfo.getVersion(),
-          fcmToken === null ? undefined : fcmToken || getPushToken?.(),
+          fcmToken === null
+            ? undefined
+            : fcmToken || getPushToken?.().catch(ignoreError('auth.pushToken')),
         ],
       );
       const dto: AppInfoRequest = {

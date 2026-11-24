@@ -1,8 +1,10 @@
 import { useCallback, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Alert } from 'react-native';
 
-import { useDeviceLanguage, usePreferencesContext } from '../../../core';
+import {
+  useDeviceLanguage,
+  usePreferencesContext,
+  useReportError,
+} from '../../../core';
 import { UnsupportedIdentityTypeError } from '../errors/UnsupportedIdentityTypeError';
 import {
   useLogin,
@@ -11,26 +13,37 @@ import {
 } from '../queries/authHooks';
 
 export const useAuth = (ssoKey?: string) => {
-  const { t } = useTranslation();
   const { loginUid } = usePreferencesContext();
   const { mutateAsync: login, isPending: isLoading } = useLogin();
   const language = useDeviceLanguage();
   const handleSSO = useSSOLoginInitiator();
   const viewChpass = useVisitChpass();
+  const reportError = useReportError();
 
   const handleLoginError = useCallback(
-    (e: Error) => {
+    (e: unknown) => {
       if (e instanceof UnsupportedIdentityTypeError) {
-        Alert.alert(t('common.error'), t('loginScreen.unsupportedUserType'));
-      } else {
-        console.error(e);
-        Alert.alert(
-          t('loginScreen.authnError'),
-          t('loginScreen.authnErrorDescription'),
-        );
+        reportError(e, {
+          scope: 'auth.login',
+          display: 'alert',
+          expected: true,
+          messages: { unknown: 'loginScreen.unsupportedUserType' },
+        });
+        return;
       }
+      console.error(e);
+      reportError(e, {
+        scope: 'auth.login',
+        display: 'alert',
+        title: 'loginScreen.authnError',
+        messages: {
+          unauthorized: 'loginScreen.authnErrorDescription',
+          forbidden: 'loginScreen.authnErrorDescription',
+          validation: 'loginScreen.authnErrorDescription',
+        },
+      });
     },
-    [t],
+    [reportError],
   );
 
   const handleBasicLogin = useCallback(

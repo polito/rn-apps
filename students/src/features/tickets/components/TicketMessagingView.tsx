@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Alert, Keyboard, ViewProps } from 'react-native';
+import { Keyboard, ViewProps } from 'react-native';
 
 import { useReplyToTicket } from '../../../core/queries/ticketHooks';
 import { Attachment } from '../../services/types/Attachment';
@@ -17,23 +16,16 @@ export const TicketMessagingView = ({
   ticketId,
   onLayout,
 }: Props) => {
-  const { t } = useTranslation();
   const [message, setMessage] = useState<string>('');
   const [attachment, setAttachment] = useState<Attachment>();
 
-  const {
-    mutateAsync: reply,
-    isPending,
-    isSuccess,
-  } = useReplyToTicket(ticketId);
+  const { mutate: reply, isPending, isSuccess } = useReplyToTicket(ticketId);
 
   const onSend = () => {
     reply({
       ticketId: ticketId,
       attachment: attachment as unknown as Blob,
       message: message.trim().replace(/\n/g, '<br>'),
-    }).catch(() => {
-      Alert.alert(t('common.error'), t('ticketScreen.sendError'));
     });
   };
 

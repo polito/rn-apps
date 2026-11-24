@@ -17,6 +17,7 @@ import {
   ignoreError,
   useFeedbackContext,
   usePreferencesContext,
+  useReportError,
 } from '@polito/lib/core';
 import { courseColors, courseIcons } from '@polito/lib/features/courses';
 import {
@@ -66,6 +67,7 @@ const CleanCourseFilesListItem = () => {
     isAnyDownloadInProgress,
   } = useDownloadsContext();
   const queryClient = useQueryClient();
+  const reportError = useReportError();
 
   const { fontSizes } = useTheme();
   const courseId = useCourseContext();
@@ -136,8 +138,8 @@ const CleanCourseFilesListItem = () => {
       queryClient.invalidateQueries({
         queryKey: getCourseKey(courseId, CourseSectionEnum.Files),
       });
-    } catch {
-      setFeedback({ text: t('common.error'), isPersistent: false });
+    } catch (e) {
+      reportError(e, { scope: 'courses.cleanCache' });
     }
   }, [
     courseFilesCache,
@@ -147,6 +149,7 @@ const CleanCourseFilesListItem = () => {
     ctx,
     ctxId,
     setFeedback,
+    reportError,
     t,
     refreshSize,
     queryClient,

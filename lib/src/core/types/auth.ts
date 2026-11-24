@@ -27,6 +27,7 @@ export type AuthApiClient = Pick<
   | 'validateMfa'
 >;
 
+/** May reject, e.g. on devices without push support: login goes on without it */
 export type PushTokenProvider = () => Promise<string | undefined>;
 
 export type AuthIdentityValidator = (

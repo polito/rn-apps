@@ -1,9 +1,9 @@
 import { PropsWithChildren, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, StyleSheet, View, ViewProps } from 'react-native';
+import { StyleSheet, View, ViewProps } from 'react-native';
 
 import { faBan, faInfoCircle } from '@fortawesome/free-solid-svg-icons';
-import { isAppError, useDeviceOrientation } from '@polito/lib/core';
+import { useDeviceOrientation } from '@polito/lib/core';
 import {
   Card,
   Col,
@@ -32,8 +32,7 @@ export const EscInfoBottomModal = ({ onClose, scrollTo, ...rest }: Props) => {
   const { palettes, dark } = useTheme();
   const style = useStylesheet(createStyle);
   const deviceOrientation = useDeviceOrientation();
-  const { mutateAsync: deleteEsc, isPending: mutationsLoading } =
-    useDeleteEsc();
+  const { mutate: deleteEsc, isPending: mutationsLoading } = useDeleteEsc();
 
   const handleBackCloseModal = useCallback(() => {
     onClose?.();
@@ -51,24 +50,12 @@ export const EscInfoBottomModal = ({ onClose, scrollTo, ...rest }: Props) => {
 
   const onPressEvent = async () => {
     if (await confirm()) {
-      deleteEsc()
-        .then(() => {
+      deleteEsc(undefined, {
+        onSuccess: () => {
           handleBackCloseModal();
           scrollTo(0, 100);
-        })
-        .catch(e => {
-          // EscError extends the error body with the career id
-          const message = isAppError(e) ? e.serverMessage : undefined;
-          const careerId = isAppError(e) ? e.details.body?.careerId : undefined;
-          Alert.alert(
-            t('common.error'),
-            message
-              ? careerId
-                ? `${message} on ${careerId}`
-                : message
-              : t('common.somethingWentWrong'),
-          );
-        });
+        },
+      });
     }
   };
 

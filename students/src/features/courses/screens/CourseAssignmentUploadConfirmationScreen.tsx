@@ -33,7 +33,7 @@ export const CourseAssignmentUploadConfirmationScreen = ({
   const { courseId, file } = route.params;
   const { t } = useTranslation();
   const { colors, fontSizes } = useTheme();
-  const { mutateAsync: requestUpload } = useUploadAssignment(courseId);
+  const { mutate: requestUpload } = useUploadAssignment(courseId);
   const styles = useStylesheet(createStyles);
   const { setFeedback } = useFeedbackContext();
 
@@ -53,38 +53,39 @@ export const CourseAssignmentUploadConfirmationScreen = ({
 
     setIsUploading(true);
 
-    requestUpload({
-      courseId,
-      description,
-      file: file as any as Blob,
-    })
-      .then(() => {
-        setFeedback({
-          text: t('courseAssignmentUploadConfirmationScreen.successFeedback'),
-        });
+    requestUpload(
+      {
+        courseId,
+        description,
+        file: file as any as Blob,
+      },
+      {
+        onSuccess: () => {
+          setFeedback({
+            text: t('courseAssignmentUploadConfirmationScreen.successFeedback'),
+          });
 
-        let isAssignmentsScreenReached = false;
+          let isAssignmentsScreenReached = false;
 
-        // Count how many screens to pop
-        let popCount = 0;
+          // Count how many screens to pop
+          let popCount = 0;
 
-        navigation.getState().routes.forEach(r => {
-          if (isAssignmentsScreenReached) {
-            popCount++;
-          }
-          if (r.name === 'Course') {
-            isAssignmentsScreenReached = true;
-          }
-          return;
-        });
+          navigation.getState().routes.forEach(r => {
+            if (isAssignmentsScreenReached) {
+              popCount++;
+            }
+            if (r.name === 'Course') {
+              isAssignmentsScreenReached = true;
+            }
+            return;
+          });
 
-        // Reset navigation stack to the assignments screen
-        navigation.pop(popCount);
-      })
-      .catch((e: Error) => {
-        setFeedback({ text: e.message, isError: true });
-      })
-      .finally(() => setIsUploading(false));
+          // Reset navigation stack to the assignments screen
+          navigation.pop(popCount);
+        },
+        onSettled: () => setIsUploading(false),
+      },
+    );
   }, [courseId, description, file, navigation, requestUpload, setFeedback, t]);
 
   useEffect(() => {

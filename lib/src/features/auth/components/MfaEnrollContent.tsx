@@ -16,6 +16,7 @@ import {
   useFeedbackContext,
   usePolitoAppMfaPrivateKeyKeychain,
   usePreferencesContext,
+  useReportError,
 } from '../../../core';
 import {
   CtaButton,
@@ -49,6 +50,7 @@ export const MfaEnrollContent = ({
   const queryClient = useQueryClient();
   const handleSSO = useSSOLoginInitiator();
   const { setFeedback } = useFeedbackContext();
+  const reportError = useReportError();
   const [step, setStep] = useState(0);
   const { publicKey, privateKey } = generateSecp256k1KeyPair();
   const { politoAuthnEnrolmentStatus, updatePreference } =
@@ -110,28 +112,31 @@ export const MfaEnrollContent = ({
       }
     } catch (e) {
       console.error(e);
-      if (isAppError(e)) {
-        if (e.serverMessage === 'secureSessionExpired') {
-          Alert.alert(t('common.warning'), t('mfaScreen.enroll.expired'), [
-            {
-              text: t('common.ok'),
-              onPress: () => {
-                updatePreference('politoAuthnEnrolmentStatus', {
-                  inSettings: true,
-                  insertedDeviceName: deviceName,
-                  hideInitialPrompt: false,
-                });
-                handleSSO(true);
-              },
-            },
-          ]);
-          return;
-        } else {
-          Alert.alert(t('common.error'), t('common.somethingWentWrong'));
-        }
-      } else {
-        Alert.alert(t('common.error'), t('mfaScreen.enroll.saveFailure'));
+      if (isAppError(e) && e.serverMessage === 'secureSessionExpired') {
+        reportError(e, {
+          scope: 'mfa.enrol',
+          display: 'alert',
+          title: 'common.warning',
+          messages: { [e.kind]: 'mfaScreen.enroll.expired' },
+          onDismiss: () => {
+            updatePreference('politoAuthnEnrolmentStatus', {
+              inSettings: true,
+              insertedDeviceName: deviceName,
+              hideInitialPrompt: false,
+            });
+            handleSSO(true);
+          },
+        });
+        return;
       }
+      reportError(e, {
+        scope: 'mfa.enrol',
+        display: 'alert',
+        // Not an API error: the key could not be saved on this device
+        messages: isAppError(e)
+          ? undefined
+          : { unknown: 'mfaScreen.enroll.saveFailure' },
+      });
     }
     setIsLoading(false);
     handleClose();
@@ -150,6 +155,7 @@ export const MfaEnrollContent = ({
     handleClose,
     handleSettingsEnrollmentComplete,
     savePrivateKeyMFA,
+    reportError,
   ]);
 
   const onYes = useCallback(async () => {

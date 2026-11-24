@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -47,7 +46,7 @@ export const TicketResolvedScreen = ({ route, navigation }: Props) => {
   const headerHeight = useHeaderHeight();
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
-  const { mutateAsync: provideFeedback, isPending } =
+  const { mutate: provideFeedback, isPending } =
     useProvideTicketFeedback(ticketId);
 
   const commentLength = comment.trim().length;
@@ -60,9 +59,10 @@ export const TicketResolvedScreen = ({ route, navigation }: Props) => {
     if (!canSubmit || isPending) {
       return;
     }
-    provideFeedback({ rating, comment: comment.trim() || undefined })
-      .then(() => exitToTicketsList(navigation))
-      .catch(() => Alert.alert(t('common.error'), t('ticketScreen.sendError')));
+    provideFeedback(
+      { rating, comment: comment.trim() || undefined },
+      { onSuccess: () => exitToTicketsList(navigation) },
+    );
   };
 
   return (

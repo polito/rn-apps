@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import ContextMenu, { ContextMenuProps } from 'react-native-context-menu-view';
 
 import {
@@ -40,7 +40,6 @@ import {
 import { useDownloadFile } from '../../../core/hooks/useDownloadFile';
 import { useNotifications } from '../../../core/hooks/useNotifications';
 import { useCourseContext } from '../contexts/CourseContext';
-import { UnsupportedFileTypeError } from '../errors/UnsupportedFileTypeError';
 
 export type CourseRecentFile = CourseFileOverview & {
   location?: string;
@@ -252,14 +251,7 @@ export const CourseFileListItem = memo(
             isPersistent: false,
           });
         }
-        openFile().catch(e => {
-          if (e instanceof UnsupportedFileTypeError) {
-            Alert.alert(
-              t('common.error'),
-              t('courseFileListItem.openFileError'),
-            );
-          }
-        });
+        openFile();
       },
       [
         openFile,

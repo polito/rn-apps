@@ -104,7 +104,7 @@ export const TicketInfoScreen = ({ route, navigation }: Props) => {
                 markAsResolved: true,
               });
             } catch {
-              Alert.alert(t('common.error'), t('ticketScreen.sendError'));
+              // Shown by the error policy (mutation snackbar)
             }
           },
         },

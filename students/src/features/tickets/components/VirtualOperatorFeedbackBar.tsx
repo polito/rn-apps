@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { faThumbsDown, faThumbsUp } from '@fortawesome/free-solid-svg-icons';
 import {
@@ -31,26 +31,24 @@ export const VirtualOperatorFeedbackBar = ({
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
   const { colors, palettes } = useTheme();
-  const { mutateAsync: giveFeedback, isPending } = useGiveTicketReplyFeedback(
+  const { mutate: giveFeedback, isPending } = useGiveTicketReplyFeedback(
     ticketId,
     replyId,
   );
 
   const handleFeedback = useCallback(
     (positive: boolean) => {
-      giveFeedback(positive)
-        .then(() => {
+      giveFeedback(positive, {
+        onSuccess: () => {
           if (positive) {
             onAccepted?.();
           } else {
             onRejected?.();
           }
-        })
-        .catch(() =>
-          Alert.alert(t('common.error'), t('ticketScreen.sendError')),
-        );
+        },
+      });
     },
-    [giveFeedback, onAccepted, onRejected, t],
+    [giveFeedback, onAccepted, onRejected],
   );
 
   return (

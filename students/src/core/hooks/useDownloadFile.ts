@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
 
-import { useApiContext } from '@polito/lib/core';
+import { useApiContext, useReportError } from '@polito/lib/core';
 
 import { dirname, mkdirRecursive } from '../../utils/files';
 import {
@@ -29,6 +29,7 @@ export const useDownloadFile = (
 ) => {
   const { token } = useApiContext();
   const { t } = useTranslation();
+  const reportError = useReportError();
   const {
     downloads,
     updateDownload: updateDownloadFromContext,
@@ -238,8 +239,13 @@ export const useDownloadFile = (
             return false;
           }
 
-          console.error('Error downloading file:', e);
-          Alert.alert(t('common.error'), t('courseScreen.fileDownloadFailed'));
+          reportError(e, {
+            scope: 'files.download',
+            messages: {
+              unknown: 'courseScreen.fileDownloadFailed',
+              server: 'courseScreen.fileDownloadFailed',
+            },
+          });
           currentJobIdRef.current = undefined;
           isStoppedRef.current = false;
           updateDownload({
@@ -256,6 +262,7 @@ export const useDownloadFile = (
     [
       download,
       fromUrl,
+      reportError,
       t,
       toFile,
       token,
@@ -349,16 +356,20 @@ export const useDownloadFile = (
       await openFileFromContext(toFile);
     } catch (e: any) {
       if (e?.message === 'No app associated with this mime type') {
-        Alert.alert(t('common.error'), `Cannot open file: ${e.message}`, [
-          { text: t('common.ok') },
-        ]);
+        reportError(e, {
+          scope: 'files.open',
+          display: 'alert',
+          expected: true,
+          messages: { unknown: 'courseFileListItem.openFileError' },
+        });
       } else {
-        Alert.alert(t('common.error'), t('courseScreen.fileNotFound'), [
-          { text: t('common.ok') },
-        ]);
+        reportError(e, {
+          scope: 'files.open',
+          messages: { unknown: 'courseScreen.fileNotFound' },
+        });
       }
     }
-  }, [toFile, t, openFileFromContext]);
+  }, [toFile, openFileFromContext, reportError]);
 
   return {
     ...(download ?? {}),

@@ -19,7 +19,7 @@ import {
   faFileCircleXmark,
   faPrint,
 } from '@fortawesome/free-solid-svg-icons';
-import { useFeedbackContext } from '@polito/lib/core';
+import { useReportError } from '@polito/lib/core';
 import { pdfSizes } from '@polito/lib/features/courses';
 import {
   ActivityIndicator,
@@ -52,7 +52,7 @@ export const CourseAssignmentPdfCreationScreen = ({
 }: Props) => {
   const { courseId, firstImageUri } = route.params;
   const { t } = useTranslation();
-  const { setFeedback } = useFeedbackContext();
+  const reportError = useReportError();
   const styles = useStylesheet(createStyles);
   const { bottom: marginBottom } = useSafeAreaInsets();
   const [imageUris, setImageUris] = useState<string[]>([firstImageUri]);
@@ -154,12 +154,12 @@ export const CourseAssignmentPdfCreationScreen = ({
           },
         });
       })
-      .catch((e: Error) =>
-        setFeedback({
-          text: t('courseAssignmentPdfCreationScreen.failureFeedback', {
-            reason: e.message,
-          }),
-          isError: true,
+      .catch(e =>
+        reportError(e, {
+          scope: 'assignments.pdf',
+          messages: {
+            unknown: 'courseAssignmentPdfCreationScreen.failureFeedback',
+          },
         }),
       )
       .finally(() => setIsCreatingPDF(false));

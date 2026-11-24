@@ -14,7 +14,7 @@ import {
   dateFormatter,
   formatDate,
   formatDateTimeAccessibility,
-  useFeedbackContext,
+  useReportError,
 } from '@polito/lib/core';
 import { resolvePlaceId } from '@polito/lib/features/places';
 import {
@@ -83,7 +83,7 @@ const formatGraduationDisplayName = (firstName: string, lastName: string) =>
 export const GraduationCodeScreen = ({ navigation, route }: Props) => {
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
-  const { setFeedback } = useFeedbackContext();
+  const reportError = useReportError();
   const [isSharing, setIsSharing] = useState(false);
   const profileQuery = useGetProfile();
   const eventQuery = useGetEventAdmissionById(route.params.id);
@@ -216,16 +216,14 @@ export const GraduationCodeScreen = ({ navigation, route }: Props) => {
         t('graduationCodeScreen.share'),
       );
     } catch (error) {
-      setFeedback({
-        text: t('graduationCodeScreen.shareFailure', {
-          reason: error instanceof Error ? error.message : String(error),
-        }),
-        isError: true,
+      reportError(error, {
+        scope: 'graduation.share',
+        messages: { unknown: 'graduationCodeScreen.shareFailure' },
       });
     } finally {
       setIsSharing(false);
     }
-  }, [pdfContent, qrCodeQuery.data, setFeedback, t]);
+  }, [pdfContent, qrCodeQuery.data, reportError, t]);
 
   const onClose = useCallback(() => {
     navigation.goBack();

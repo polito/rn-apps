@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import useLatestCallback from 'use-latest-callback';
 
@@ -10,6 +10,7 @@ import {
   useAppState,
   useFeedbackContext,
   usePolitoAppMfaPrivateKeyKeychain,
+  useReportError,
 } from '../../../core';
 import { CtaButton, useStylesheet } from '../../../ui';
 import { useMfaAuth } from '../queries/authHooks';
@@ -58,6 +59,7 @@ export const MfaAuthContent = ({
     AuthenticatorPrivKey | null | undefined
   >();
   const { setFeedback } = useFeedbackContext();
+  const reportError = useReportError();
   const handleClose = useLatestCallback(onClose);
   const handleMissingKey = useLatestCallback(onMissingKey);
   const handleFinalized = useLatestCallback(() => onFinalized?.());
@@ -109,20 +111,17 @@ export const MfaAuthContent = ({
       } catch (err) {
         console.error(err);
         const hasKey = await hasPrivateKeyMFA();
-        if (!hasKey) {
-          Alert.alert(
-            t('common.error'),
-            t('mfaScreen.settings.notAccessibleAlert'),
-            [
-              {
-                text: t('common.ok'),
-                onPress: handleMissingKey,
-              },
-            ],
-          );
-        } else {
-          Alert.alert(t('common.error'), t('mfaScreen.auth.unlockDismissed'));
-        }
+        reportError(err, {
+          scope: 'mfa.unlock',
+          display: 'alert',
+          expected: true,
+          messages: {
+            unknown: hasKey
+              ? 'mfaScreen.auth.unlockDismissed'
+              : 'mfaScreen.settings.notAccessibleAlert',
+          },
+          onDismiss: hasKey ? undefined : handleMissingKey,
+        });
         handleClose();
       }
     };
@@ -136,6 +135,7 @@ export const MfaAuthContent = ({
     hasPrivateKeyMFA,
     handleClose,
     handleMissingKey,
+    reportError,
   ]);
 
   const onNo = async () => {
@@ -161,7 +161,7 @@ export const MfaAuthContent = ({
         signature,
       });
     } catch (err) {
-      Alert.alert(t('common.error'));
+      reportError(err, { scope: 'mfa.verify', display: 'alert' });
     }
     finalizeAuth('mfaScreen.auth.accepted', success);
   };

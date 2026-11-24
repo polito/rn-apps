@@ -361,7 +361,7 @@
     "ctaAddPage": "Add",
     "ctaConfirm": "Create PDF",
     "ctaDeletePage": "Delete",
-    "failureFeedback": "PDF creation failed: {{reason}}",
+    "failureFeedback": "PDF creation failed, try again",
     "title": "Create PDF"
   },
   "courseAssignmentUploadConfirmationScreen": {
@@ -672,6 +672,7 @@
   "escModalInfo": {
     "revoke": "Revoke authorisation",
     "revokeConfirm": "Revoking the authorization to keep your data in the ESC-Router will deactivate this card and any other cards linked to your academic careers, if any",
+    "revokeError": "Could not revoke the authorization, try again later",
     "text": "To obtain your European Student Card (ESC), you authorized the transmission of your data through ESC_router. You can revoke this authorization at any time.",
     "title": "ESC Data Settings"
   },
@@ -1027,7 +1028,7 @@
     },
     "qrCode": "QR code",
     "share": "Share",
-    "shareFailure": "Unable to share the PDF: {{reason}}",
+    "shareFailure": "Unable to share the PDF, try again",
     "title": "Graduation session",
     "validUntil": "Valid until {{date}} at {{time}}"
   },

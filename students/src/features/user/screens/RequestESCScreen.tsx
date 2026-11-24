@@ -1,7 +1,6 @@
 import { PropsWithChildren } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Alert,
   Platform,
   SafeAreaView,
   ScrollView,
@@ -33,12 +32,11 @@ export const RequestESCScreen = ({ navigation, ...rest }: Props) => {
   const styles = useStylesheet(createStyles);
   const { spacing } = useTheme();
   const { t } = useTranslation();
-  const { mutateAsync: requestEsc, isPending: mutationsLoading } =
-    useRequestEsc();
+  const { mutate: requestEsc, isPending: mutationsLoading } = useRequestEsc();
 
-  const onSubmit = async () => {
-    requestEsc()
-      .then(() => {
+  const onSubmit = () => {
+    requestEsc(undefined, {
+      onSuccess: () => {
         navigation.reset({
           index: 0,
           routes: [
@@ -50,10 +48,8 @@ export const RequestESCScreen = ({ navigation, ...rest }: Props) => {
             },
           ],
         });
-      })
-      .catch(_ => {
-        Alert.alert(t('common.error'), t('common.somethingWentWrong'));
-      });
+      },
+    });
   };
 
   const itemList = [

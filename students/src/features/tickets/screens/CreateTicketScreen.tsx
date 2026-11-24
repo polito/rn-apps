@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert } from 'react-native';
 import { StyleSheet } from 'react-native';
 
 import { faPaperPlane } from '@fortawesome/free-regular-svg-icons';
-import { isAppError } from '@polito/lib/core';
 import {
   ChatBubble,
   CtaButton,
@@ -54,7 +52,7 @@ export const CreateTicketScreen = ({ navigation, route }: Props) => {
     attachment: undefined,
   });
   const {
-    mutateAsync: handleCreateTicket,
+    mutate: handleCreateTicket,
     isPending,
     isSuccess,
     data,
@@ -150,20 +148,6 @@ export const CreateTicketScreen = ({ navigation, route }: Props) => {
     }
   }, [t, topicId]);
 
-  const handleCreateError = (err: unknown) => {
-    if (isAppError(err) && err.code === -33 && err.status === 400) {
-      Alert.alert(
-        t('createTicketScreen.duplicateTitle'),
-        t('createTicketScreen.duplicateMessage'),
-      );
-      return;
-    }
-    Alert.alert(
-      t('common.error'),
-      (isAppError(err) && err.serverMessage) || t('common.somethingWentWrong'),
-    );
-  };
-
   return (
     <ScreenContainer>
       <Section>
@@ -236,16 +220,12 @@ export const CreateTicketScreen = ({ navigation, route }: Props) => {
         absolute={false}
         disabled={!createTopicEnabled}
         title={t('createTicketScreen.sendTicket')}
-        action={async () => {
-          try {
-            await handleCreateTicket({
-              ...ticketBody,
-              message: ticketBody?.message?.trim().replace(/\n/g, '<br>'),
-            } as CreateTicketRequest);
-          } catch (err) {
-            handleCreateError(err);
-          }
-        }}
+        action={() =>
+          handleCreateTicket({
+            ...ticketBody,
+            message: ticketBody?.message?.trim().replace(/\n/g, '<br>'),
+          } as CreateTicketRequest)
+        }
         loading={isPending}
         icon={faPaperPlane}
       />
