@@ -29,7 +29,7 @@ export const DegreeJobOpportunitiesScreen = () => {
       contentContainerStyle={styles.list}
     >
       <SafeAreaView>
-        <LoadingContainer loading={isLoading}>
+        <LoadingContainer loading={isLoading} query={degreeQuery}>
           <Section>
             <Card padded>
               <Text variant="subHeading" style={styles.subHeading}>

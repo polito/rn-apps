@@ -14,13 +14,13 @@ import {
 import { formatDate, formatDateFromString } from '@polito/lib/core';
 import { useOpenInAppLink } from '@polito/lib/core';
 import {
-  ActivityIndicator,
   BottomBarSpacer,
   Card,
   Col,
   HtmlView,
   Icon,
   ImageLoader,
+  LoadingContainer,
   RefreshControl,
   Row,
   ScreenTitle,
@@ -60,15 +60,8 @@ export const NewsItemScreen = ({ route }: Props) => {
       <SafeAreaView>
         <Section>
           <ScreenTitle title={title ?? ''} style={styles.heading} />
-          {isLoading && (
-            <ActivityIndicator
-              style={{
-                marginVertical: spacing[6],
-              }}
-            />
-          )}
         </Section>
-        {!isLoading && (
+        <LoadingContainer loading={isLoading} query={useNewsItemQuery}>
           <>
             {createdAt && (
               <Card accessible padded>
@@ -155,7 +148,7 @@ export const NewsItemScreen = ({ route }: Props) => {
               </Col>
             </Card>
           </>
-        )}
+        </LoadingContainer>
         <BottomBarSpacer />
       </SafeAreaView>
     </ScrollView>

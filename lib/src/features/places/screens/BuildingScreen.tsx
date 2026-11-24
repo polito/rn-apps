@@ -2,10 +2,7 @@ import { useContext, useEffect, useLayoutEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dimensions, Linking, Platform, StyleSheet, View } from 'react-native';
 
-import {
-  faDiamondTurnRight,
-  faSignsPost,
-} from '@fortawesome/free-solid-svg-icons';
+import { faDiamondTurnRight } from '@fortawesome/free-solid-svg-icons';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useHeaderHeight } from '@react-navigation/elements';
 import {
@@ -24,7 +21,7 @@ import {
   ActivityIndicator,
   BottomSheet,
   Col,
-  EmptyState,
+  ErrorState,
   IconButton,
   ListItem,
   OverviewList,
@@ -63,6 +60,7 @@ export const BuildingScreen = ({ navigation, route }: Props) => {
     data: building,
     isLoading: isLoadingBuilding,
     error: getBuildingError,
+    refetch: refetchBuilding,
   } = useGetBuilding(siteId ?? campus?.id, buildingId);
   const site = useGetSite(siteId);
   const { data: places, isLoading: isLoadingPlaces } = useSearchPlaces({
@@ -169,16 +167,17 @@ export const BuildingScreen = ({ navigation, route }: Props) => {
     );
   }
 
-  if (isNotFound) {
+  if (!building && getBuildingError) {
     return (
       <View style={GlobalStyles.grow} pointerEvents="box-none">
         <BottomSheet
           middleSnapPoint={50}
           handleStyle={{ paddingVertical: undefined }}
         >
-          <EmptyState
-            message={t('placeScreen.placeNotFound')}
-            icon={faSignsPost}
+          <ErrorState
+            error={getBuildingError}
+            onRetry={() => refetchBuilding()}
+            messages={{ notFound: 'placeScreen.placeNotFound' }}
           />
         </BottomSheet>
       </View>

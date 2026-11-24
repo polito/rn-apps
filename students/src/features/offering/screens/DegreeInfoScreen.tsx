@@ -37,7 +37,7 @@ export const DegreeInfoScreen = () => {
       refreshControl={<RefreshControl queries={[degreeQuery]} manual />}
     >
       <SafeAreaView>
-        <LoadingContainer loading={isLoading}>
+        <LoadingContainer loading={isLoading} query={degreeQuery}>
           <>
             <ScreenTitle
               style={styles.heading}

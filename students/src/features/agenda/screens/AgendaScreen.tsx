@@ -22,6 +22,7 @@ import {
 import {
   ActivityIndicator,
   BottomBarSpacer,
+  ErrorState,
   HeaderAccessory,
   IconButton,
   OverviewList,
@@ -77,7 +78,7 @@ export const AgendaScreen = ({ navigation, route }: Props) => {
     selectedDate.startOf('week'),
   ]);
 
-  const { isLoading, data } = useGetAgendaWeeks(weeks);
+  const { isLoading, data, error, refetch } = useGetAgendaWeeks(weeks);
 
   const [dataPickerIsOpened, setDataPickerIsOpened] = useState<boolean>(false);
 
@@ -282,6 +283,9 @@ export const AgendaScreen = ({ navigation, route }: Props) => {
       />
       {!data.length && isOffline && (
         <OverviewList emptyStateText={t('common.cacheMiss')} />
+      )}
+      {!data.length && !isOffline && error && (
+        <ErrorState error={error} onRetry={refetch} />
       )}
 
       {(!data.length && isLoading) ||

@@ -337,8 +337,24 @@ export const useGetAgendaWeeks = (mondays: DateTime[]) => {
     return queries.some(q => q.isLoading);
   }, [mondays, queries]);
 
+  const data = queries.filter(q => q.data).map(q => q.data as AgendaWeek);
+
   return {
     isLoading,
-    data: queries.filter(q => q.data).map(q => q.data as AgendaWeek),
+    data,
+    /** Set when a source failed and no week could be built */
+    error:
+      data.length === 0
+        ? (examsQuery.error ??
+          bookingsQuery.error ??
+          lecturesQueries.error ??
+          deadlinesQueries.error)
+        : null,
+    refetch: () => {
+      if (examsQuery.error) examsQuery.refetch();
+      if (bookingsQuery.error) bookingsQuery.refetch();
+      lecturesQueries.refetchFailed();
+      deadlinesQueries.refetchFailed();
+    },
   };
 };

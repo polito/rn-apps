@@ -33,6 +33,7 @@ import {
   BottomSheet,
   Col,
   EmptyState,
+  ErrorState,
   IconButton,
   ListItem,
   OverviewList,
@@ -70,6 +71,7 @@ export const PlaceScreen = ({ navigation, route }: Props) => {
     data: place,
     isLoading: isLoadingPlace,
     error: getPlaceError,
+    refetch: refetchPlace,
   } = useGetPlace(placeId, fallbackLocation);
   const isNotFound =
     isAppError(getPlaceError) && getPlaceError.kind === 'notFound';
@@ -359,10 +361,18 @@ export const PlaceScreen = ({ navigation, route }: Props) => {
           middleSnapPoint={50}
           handleStyle={{ paddingVertical: undefined }}
         >
-          <EmptyState
-            message={t('placeScreen.placeNotFound')}
-            icon={faSignsPost}
-          />
+          {getPlaceError ? (
+            <ErrorState
+              error={getPlaceError}
+              onRetry={() => refetchPlace()}
+              messages={{ notFound: 'placeScreen.placeNotFound' }}
+            />
+          ) : (
+            <EmptyState
+              message={t('placeScreen.placeNotFound')}
+              icon={faSignsPost}
+            />
+          )}
         </BottomSheet>
       </View>
     );

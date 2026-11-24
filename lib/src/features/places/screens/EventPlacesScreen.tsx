@@ -13,6 +13,7 @@ import {
   ActivityIndicator,
   BottomSheet,
   EmptyState,
+  ErrorState,
 } from '../../../ui/components';
 import { useTheme } from '../../../ui/hooks/useTheme';
 import { GlobalStyles } from '../../../ui/styles/GlobalStyles';
@@ -157,6 +158,9 @@ export const EventPlacesScreen = ({ navigation, route }: Props) => {
     }
   }, [isLoading, cameraBounds, mapContent, navigation, coordsKey, idKey]);
 
+  const failedQuery =
+    places.length === 0 ? placesQueries.find(q => q.error) : undefined;
+
   if (isLoading) {
     return (
       <View style={GlobalStyles.grow} pointerEvents="box-none">
@@ -183,7 +187,14 @@ export const EventPlacesScreen = ({ navigation, route }: Props) => {
               subtitle: `${place.category.name} - ${place.floor.name}`,
               linkTo: { screen: 'Place', params: { placeId: place.id } },
             })) ?? [],
-          ListEmptyComponent: (
+          ListEmptyComponent: failedQuery ? (
+            <ErrorState
+              error={failedQuery.error}
+              onRetry={() =>
+                placesQueries.filter(q => q.error).forEach(q => q.refetch())
+              }
+            />
+          ) : (
             <EmptyState
               message={t('placesScreen.noPlacesFound')}
               icon={faSignsPost}

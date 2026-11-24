@@ -301,9 +301,10 @@ export const CourseInfoScreen = () => {
           <OverviewList
             indented
             loading={
-              !courseQuery?.data ||
+              (!courseQuery.data && !courseQuery.error) ||
               ((courseQuery.data?.staff?.length ?? 0) > 0 && staff.length === 0)
             }
+            query={courseQuery}
           >
             {staff.map(member => (
               <PersonListItem
@@ -318,6 +319,7 @@ export const CourseInfoScreen = () => {
           <SectionHeader title={t('examsScreen.title')} />
           <OverviewList
             loading={courseExamsQuery.isLoading}
+            query={courseExamsQuery}
             indented
             emptyStateText={
               isOffline && courseExamsQuery.isLoading
@@ -338,7 +340,8 @@ export const CourseInfoScreen = () => {
           <SectionHeader title={t('courseInfoTab.linksSectionTitle')} />
           <OverviewList
             indented
-            loading={!courseQuery?.data}
+            loading={!courseQuery.data && !courseQuery.error}
+            query={courseQuery}
             emptyStateText={
               isOffline && courseQuery.isLoading
                 ? t('common.cacheMiss')

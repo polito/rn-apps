@@ -101,7 +101,7 @@ export const DegreeCourseScreen = ({ route }: Props) => {
       refreshControl={<RefreshControl queries={[courseQuery]} manual />}
     >
       <SafeAreaView>
-        <LoadingContainer loading={courseQuery.isLoading}>
+        <LoadingContainer loading={courseQuery.isLoading} query={courseQuery}>
           <Section>
             <ScreenTitle style={styles.heading} title={offeringCourse?.name} />
             <Text style={styles.shortCode} variant="caption">

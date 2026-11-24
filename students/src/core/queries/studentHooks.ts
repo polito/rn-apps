@@ -281,6 +281,9 @@ export const useGetDeadlineWeeks = (
   return {
     data: queries.map(query => query.data!),
     isLoading,
+    error: queries.find(query => query.error)?.error ?? null,
+    refetchFailed: () =>
+      queries.filter(query => query.error).forEach(query => query.refetch()),
   };
 };
 
