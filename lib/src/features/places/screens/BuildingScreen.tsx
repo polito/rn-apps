@@ -169,10 +169,7 @@ export const BuildingScreen = ({ navigation, route }: Props) => {
     );
   }
 
-  if (
-    getBuildingError &&
-    (getBuildingError as ResponseError).response.status === 404
-  ) {
+  if ((getBuildingError as ResponseError | null)?.response?.status === 404) {
     return (
       <View style={GlobalStyles.grow} pointerEvents="box-none">
         <BottomSheet

@@ -22,7 +22,12 @@ import {
   UnsupportedIdentityTypeError,
   mfaScreenTranslations,
 } from '@polito/lib/features/auth';
-import { FeedbackProvider, SplashProvider, UiProvider } from '@polito/lib/ui';
+import {
+  AppErrorFallback,
+  FeedbackProvider,
+  SplashProvider,
+  UiProvider,
+} from '@polito/lib/ui';
 import Mapbox from '@rnmapbox/maps';
 
 import i18n from 'i18next';
@@ -108,7 +113,13 @@ const App = () => {
                 updateApiConfiguration={updateGlobalApiConfiguration}
               >
                 <DialogProvider />
-                <AppContent />
+                <Sentry.ErrorBoundary
+                  fallback={({ resetError }) => (
+                    <AppErrorFallback resetError={resetError} />
+                  )}
+                >
+                  <AppContent />
+                </Sentry.ErrorBoundary>
               </ApiProvider>
             </FeedbackProvider>
           </UiProvider>
@@ -118,4 +129,5 @@ const App = () => {
   );
 };
 
-export default Sentry.withTouchEventBoundary(App);
+// Sentry.wrap includes the touch event boundary
+export default Sentry.wrap(App);

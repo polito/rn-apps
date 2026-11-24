@@ -19,7 +19,12 @@ import {
   UnsupportedIdentityTypeError,
   mfaScreenTranslations,
 } from '@polito/lib/features/auth';
-import { FeedbackProvider, SplashProvider, UiProvider } from '@polito/lib/ui';
+import {
+  AppErrorFallback,
+  FeedbackProvider,
+  SplashProvider,
+  UiProvider,
+} from '@polito/lib/ui';
 import Mapbox from '@rnmapbox/maps';
 
 import { updateGlobalApiConfiguration } from '~/config/api';
@@ -82,34 +87,39 @@ const validateFacultyIdentity: AuthIdentityValidator = identity => {
 
 const App = () => {
   return (
-    <Sentry.TouchEventBoundary>
-      <SafeAreaProvider>
-        <SplashProvider>
-          {/* Provide the app-specific preference key lists and types */}
-          <PreferencesProvider<AppPreferences>
-            extraEditableKeys={appEditablePreferenceKeys}
-            extraObjectKeys={appObjectPreferenceKeys}
-            initialPreferences={initialAppPreferences}
+    <SafeAreaProvider>
+      <SplashProvider>
+        {/* Provide the app-specific preference key lists and types */}
+        <PreferencesProvider<AppPreferences>
+          extraEditableKeys={appEditablePreferenceKeys}
+          extraObjectKeys={appObjectPreferenceKeys}
+          initialPreferences={initialAppPreferences}
+        >
+          <UiProvider<RootParamList>
+            linking={createPolitoLinking<RootParamList>(appConfig)}
           >
-            <UiProvider<RootParamList>
-              linking={createPolitoLinking<RootParamList>(appConfig)}
-            >
-              <FeedbackProvider>
-                <ApiProvider<AppPreferences>
-                  config={appConfig}
-                  createAuthClient={createAuthClient}
-                  validateIdentity={validateFacultyIdentity}
-                  updateApiConfiguration={updateGlobalApiConfiguration}
+            <FeedbackProvider>
+              <ApiProvider<AppPreferences>
+                config={appConfig}
+                createAuthClient={createAuthClient}
+                validateIdentity={validateFacultyIdentity}
+                updateApiConfiguration={updateGlobalApiConfiguration}
+              >
+                <Sentry.ErrorBoundary
+                  fallback={({ resetError }) => (
+                    <AppErrorFallback resetError={resetError} />
+                  )}
                 >
                   <AppContent />
-                </ApiProvider>
-              </FeedbackProvider>
-            </UiProvider>
-          </PreferencesProvider>
-        </SplashProvider>
-      </SafeAreaProvider>
-    </Sentry.TouchEventBoundary>
+                </Sentry.ErrorBoundary>
+              </ApiProvider>
+            </FeedbackProvider>
+          </UiProvider>
+        </PreferencesProvider>
+      </SplashProvider>
+    </SafeAreaProvider>
   );
 };
 
-export default App;
+// Sentry.wrap includes the touch event boundary
+export default Sentry.wrap(App);

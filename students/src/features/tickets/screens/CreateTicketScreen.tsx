@@ -150,14 +150,24 @@ export const CreateTicketScreen = ({ navigation, route }: Props) => {
     }
   }, [t, topicId]);
 
-  const handleCreateError = (err: ApiError) => {
-    if (err.code === -33 && err.responseCode === 400) {
+  const handleCreateError = (err: unknown) => {
+    if (
+      err instanceof ApiError &&
+      err.code === -33 &&
+      err.responseCode === 400
+    ) {
       Alert.alert(
         t('createTicketScreen.duplicateTitle'),
         t('createTicketScreen.duplicateMessage'),
       );
       return;
     }
+    Alert.alert(
+      t('common.error'),
+      err instanceof ApiError && err.error
+        ? err.error
+        : t('common.somethingWentWrong'),
+    );
   };
 
   return (
@@ -239,7 +249,7 @@ export const CreateTicketScreen = ({ navigation, route }: Props) => {
               message: ticketBody?.message?.trim().replace(/\n/g, '<br>'),
             } as CreateTicketRequest);
           } catch (err) {
-            handleCreateError(err as ApiError);
+            handleCreateError(err);
           }
         }}
         loading={isPending}

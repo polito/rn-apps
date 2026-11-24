@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -39,11 +40,27 @@ import {
 } from '../types/auth';
 import { isEnvProduction } from '../utils/env';
 import { createPolitoAppKeychainServices } from '../utils/keychain';
-import { isResponseError } from '../utils/queries';
+import { ApiError, isResponseError } from '../utils/queries';
 
 const DATA_MAX_AGE = 1000 * 3600 * 24 * 7;
 
 const queryStorage = new SQLiteStorage('queryClient');
+
+/** 4xx responses won't change on retry, except timeouts and rate limits */
+const isClientError = (error: unknown) => {
+  const status = isResponseError(error)
+    ? error.response.status
+    : error instanceof ApiError
+      ? error.responseCode
+      : undefined;
+  return (
+    status !== undefined &&
+    status >= 400 &&
+    status < 500 &&
+    status !== 408 &&
+    status !== 429
+  );
+};
 
 const queryPersister = experimental_createQueryPersister({
   storage: queryStorage,
@@ -113,10 +130,22 @@ export const ApiProvider = <Prefs extends object = {}>({
     await keychainServices.mfaPrivateKey.resetPrivateKeyMFA();
   }, [keychainServices]);
 
+  // Several queries can fail with 401 at the same time: only the first one
+  // expires the session, the others are ignored until the next login
+  // (a ref, so the QueryClient is not recreated when the login state changes)
+  const isLoggedRef = useRef(apiContext.isLogged);
+  const isExpiringSessionRef = useRef(false);
+  useEffect(() => {
+    isLoggedRef.current = apiContext.isLogged;
+    if (apiContext.isLogged) isExpiringSessionRef.current = false;
+  }, [apiContext.isLogged]);
+
   const globalQueryErrorHandler = useCallback(
     async (error: unknown, client: QueryClient) => {
       if (isResponseError(error)) {
         if (error.response.status === 401) {
+          if (isExpiringSessionRef.current) return;
+          if (isLoggedRef.current) isExpiringSessionRef.current = true;
           await resetCredentials();
           updatePreference('politoAuthnEnrolmentStatus', {});
           Sentry.setUser(null);
@@ -128,11 +157,18 @@ export const ApiProvider = <Prefs extends object = {}>({
             token: '',
           }));
           await clearPersistedQueryCache();
-          await client.invalidateQueries();
+          // Refetching without a token would only produce more 401s
+          await client.cancelQueries();
+          client.clear();
         }
-        const { message } = (await error.response.json()) as {
-          message?: string;
-        };
+        let message: string | undefined;
+        try {
+          ({ message } = (await error.response.json()) as {
+            message?: string;
+          });
+        } catch {
+          // Non-JSON body (e.g. a proxy 502 page) or body already read
+        }
 
         // The login alert is handled in the login screen
         if (!error.response.url?.includes('/login'))
@@ -164,12 +200,14 @@ export const ApiProvider = <Prefs extends object = {}>({
           gcTime: DATA_MAX_AGE,
           staleTime: 300000, // 5 minutes
           networkMode: 'online',
-          retry: isEnvProduction ? 2 : 1,
+          retry: (failureCount, error) =>
+            !isClientError(error) && failureCount < (isEnvProduction ? 2 : 1),
           refetchOnWindowFocus: isEnvProduction,
           persister: queryPersister.persisterFn,
         },
         mutations: {
-          retry: 1,
+          retry: (failureCount, error) =>
+            !isClientError(error) && failureCount < 1,
           onError(error) {
             if (isResponseError(error)) {
               globalQueryErrorHandler(error, client);

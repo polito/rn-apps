@@ -233,6 +233,7 @@
     "services": "Services",
     "show": "Show",
     "shortUsername": "ID",
+    "retry": "Retry",
     "somethingWentWrong": "Something went wrong, try again later",
     "startRefresh": "Loading",
     "status": "Status",

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { onlineManager } from '@tanstack/react-query';
 
@@ -9,13 +9,13 @@ export const useOfflineDisabled = (
     !onlineManager.isOnline() && isDataMissingCallback(),
   );
 
-  onlineManager.subscribe(() => {
-    if (onlineManager.isOnline()) {
-      setIsDisabled(false);
-    } else {
-      setIsDisabled(isDataMissingCallback());
-    }
-  });
+  useEffect(
+    () =>
+      onlineManager.subscribe(isOnline => {
+        setIsDisabled(!isOnline && isDataMissingCallback());
+      }),
+    [isDataMissingCallback],
+  );
 
   return isDisabled;
 };
