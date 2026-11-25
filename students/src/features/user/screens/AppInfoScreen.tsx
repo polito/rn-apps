@@ -150,6 +150,7 @@ export const AppInfoScreen = () => {
               >
                 <OverviewList
                   loading={announcementsQuery.isLoading}
+                  query={announcementsQuery}
                   emptyStateText={t('appInfoScreen.recentCommunicationsEmpty')}
                 />
               </View>
