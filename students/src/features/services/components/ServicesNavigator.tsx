@@ -2,6 +2,15 @@ import { useTranslation } from 'react-i18next';
 import { Platform } from 'react-native';
 
 import {
+  BookingSeatScreen,
+  BookingSeatSelectionScreen,
+  BookingSlotScreen,
+  BookingSlotsLegendScreen,
+  BookingTopicScreen,
+  BookingsScreen,
+  BookingsStackParamList,
+} from '@polito/lib/features/bookings';
+import {
   NewsScreen as LibNewsScreen,
   NewsItemScreen,
   NewsStackParamList,
@@ -32,11 +41,6 @@ import {
   SharedScreensParamList,
 } from '../../../shared/navigation/SharedScreens';
 import { BookingScreen } from '../../agenda/screens/BookingScreen';
-import { BookingSeatScreen } from '../../bookings/screens/BookingSeatScreen';
-import { BookingSeatSelectionScreen } from '../../bookings/screens/BookingSeatSelectionScreen';
-import { BookingSlotScreen } from '../../bookings/screens/BookingSlotScreen';
-import { BookingSlotsLegendScreen } from '../../bookings/screens/BookingSlotsLegendScreen';
-import { BookingTopicScreen } from '../../bookings/screens/BookingTopicScreen';
 import { GuideScreen } from '../../guides/screens/GuideScreen';
 import { GuidesScreen } from '../../guides/screens/GuidesScreen';
 import { DegreeTopTabsNavigator } from '../../offering/navigation/DegreeTopTabsNavigator';
@@ -51,7 +55,6 @@ import { TicketInfoScreen } from '../../tickets/screens/TicketInfoScreen';
 import { TicketResolvedScreen } from '../../tickets/screens/TicketResolvedScreen';
 import { TicketScreen } from '../../tickets/screens/TicketScreen';
 import { TicketsScreen } from '../../tickets/screens/TicketsScreen';
-import { BookingsScreen } from '../screens/BookingsScreen';
 import { JobOfferScreen } from '../screens/JobOfferScreen';
 import { JobOffersScreen } from '../screens/JobOffersScreen';
 import { ServicesScreen } from '../screens/ServicesScreen';
@@ -62,7 +65,8 @@ export type OfferingStackParamList = SharedScreensParamList & {
 };
 
 export type ServiceStackParamList = OfferingStackParamList &
-  NewsStackParamList & {
+  NewsStackParamList &
+  BookingsStackParamList & {
     Services: undefined;
     Tickets: undefined;
     Ticket: { id: number };
@@ -80,25 +84,6 @@ export type ServiceStackParamList = OfferingStackParamList &
       id: number;
     };
     Contacts: undefined;
-    Bookings: undefined;
-    Booking: { id: number };
-    BookingTopic: undefined;
-    BookingSlot: { topicId: string; topicName: string };
-    BookingSlotsLegend: undefined;
-    BookingSeatSelection: {
-      slotId: string;
-      topicId: string;
-      startHour: string;
-      endHour: string;
-      day: string;
-      hasSeatSelection: boolean | undefined;
-    };
-    BookingSeat: {
-      bookingId: number;
-      topicId: string;
-      slotId: string;
-      seatId: number;
-    };
     Guides: undefined;
     Guide: { id: string };
     Surveys: undefined;
