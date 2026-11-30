@@ -46,7 +46,7 @@ on:
 jobs:
   configure:
     name: Configure
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.configure.outputs.version }}
       build_no: ${{ steps.configure.outputs.build_no }}
@@ -147,7 +147,7 @@ jobs:
   build-android:
     name: ${{ needs.configure.outputs.push_to_playstore == 'false' && 'Build' || 'Build & Deploy' }} Android
     needs: configure
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: students
@@ -334,7 +334,7 @@ jobs:
         github.event.inputs.create_release == 'true'
       )
     needs: [build-android, build-ios]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
