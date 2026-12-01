@@ -7,7 +7,11 @@ import {
   faCircleExclamation,
   faPhone,
 } from '@fortawesome/free-solid-svg-icons';
-import { EmergencyCtaType } from '@polito/student-api-client';
+import {
+  EmergencyContent,
+  EmergencyCta,
+  EmergencyCtaType,
+} from '@polito/student-api-client';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -27,13 +31,76 @@ import { useEmergencyCta } from '../hooks/useEmergencyCta';
 import { useGetEmergencies } from '../queries/emergenciesHooks';
 import { EmergenciesStackParamList } from '../types';
 
+const groupCards = (cards: EmergencyContent[]) =>
+  cards.reduce<{ card: EmergencyContent; notes: EmergencyContent[] }[]>(
+    (groups, card) => {
+      const last = groups[groups.length - 1];
+      if (!card.title && last) last.notes.push(card);
+      else groups.push({ card, notes: [] });
+      return groups;
+    },
+    [],
+  );
+
+const CardBody = ({
+  card,
+  onCtaPress,
+  isNote = false,
+}: {
+  card: EmergencyContent;
+  onCtaPress: (cta: EmergencyCta) => void;
+  isNote?: boolean;
+}) => {
+  const { palettes, colors } = useTheme();
+  const styles = useStylesheet(createStyles);
+  const ctaColor = isNote ? colors.link : palettes.danger[600];
+  return (
+    <>
+      <HtmlView
+        variant="compact"
+        props={{
+          source: { html: card.htmlContent },
+          baseStyle: styles.html,
+          tagsStyles: {
+            ul: styles.list,
+            li: styles.listItem,
+            a: styles.link,
+            strong: styles.bold,
+          },
+        }}
+      />
+      {card.cta.map(cta => (
+        <TouchableOpacity
+          key={cta.text}
+          accessibilityRole={
+            cta.type === EmergencyCtaType.Link ? 'link' : 'button'
+          }
+          style={[styles.cardCta, isNote && styles.noteCta]}
+          onPress={() => onCtaPress(cta)}
+        >
+          <Text style={[styles.cardCtaText, { color: ctaColor }]}>
+            {cta.text}
+          </Text>
+          <Icon
+            icon={
+              cta.type === EmergencyCtaType.Link
+                ? faArrowUpRightFromSquare
+                : faPhone
+            }
+            color={ctaColor}
+          />
+        </TouchableOpacity>
+      ))}
+    </>
+  );
+};
+
 export const EmergencyDetails = () => {
   const { t } = useTranslation();
   const navigation =
     useNavigation<NativeStackNavigationProp<EmergenciesStackParamList>>();
   const route =
     useRoute<RouteProp<EmergenciesStackParamList, 'EmergencyDetails'>>();
-  const { palettes } = useTheme();
   const bottomBarAwareStyles = useBottomBarAwareStyles();
   const styles = useStylesheet(createStyles);
   const { data, isLoading } = useGetEmergencies();
@@ -65,34 +132,20 @@ export const EmergencyDetails = () => {
             <Text variant="heading" style={styles.heading}>
               {emergency.title}
             </Text>
-            {emergency.content.map((card, index) => (
-              <View key={card.title ?? index} style={styles.card}>
-                {card.title && <Text variant="title">{card.title}</Text>}
-                <HtmlView
-                  variant="compact"
-                  props={{
-                    source: { html: card.htmlContent },
-                    baseStyle: styles.html,
-                    tagsStyles: { ul: styles.list, li: styles.listItem },
-                  }}
-                />
-                {card.cta.map(cta => (
-                  <TouchableOpacity
-                    key={cta.text}
-                    accessibilityRole="button"
-                    style={styles.cardCta}
-                    onPress={() => onCtaPress(cta)}
-                  >
-                    <Text style={styles.cardCtaText}>{cta.text}</Text>
-                    <Icon
-                      icon={
-                        cta.type === EmergencyCtaType.Link
-                          ? faArrowUpRightFromSquare
-                          : faPhone
-                      }
-                      color={palettes.danger[600]}
-                    />
-                  </TouchableOpacity>
+            {groupCards(emergency.content).map(({ card, notes }, index) => (
+              <View key={card.title ?? index} style={styles.cardGroup}>
+                <View style={[styles.card, notes.length > 0 && styles.raised]}>
+                  {card.title && (
+                    <Text variant="title" style={styles.cardTitle}>
+                      {card.title}
+                    </Text>
+                  )}
+                  <CardBody card={card} onCtaPress={onCtaPress} />
+                </View>
+                {notes.map((note, i) => (
+                  <View key={i} style={styles.note}>
+                    <CardBody card={note} onCtaPress={onCtaPress} isNote />
+                  </View>
                 ))}
               </View>
             ))}
@@ -121,6 +174,7 @@ export const EmergencyDetails = () => {
 
 const createStyles = ({
   colors,
+  fontFamilies,
   fontSizes,
   fontWeights,
   palettes,
@@ -146,19 +200,38 @@ const createStyles = ({
       marginHorizontal: spacing[4],
       marginTop: spacing[2],
     },
-    card: {
-      gap: spacing[2],
+    cardGroup: {
       marginHorizontal: spacing[4],
       marginTop: spacing[4],
+      borderRadius: shapes.lg,
+      backgroundColor: palettes.gray[200],
+    },
+    card: {
+      gap: spacing[2],
       padding: spacing[4],
       borderRadius: shapes.lg,
       backgroundColor: colors.surface,
+    },
+    raised: {
+      zIndex: 1,
+      elevation: 2,
+      shadowColor: palettes.gray[900],
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+      shadowOffset: { width: 0, height: 2 },
+    },
+    note: {
+      gap: spacing[2],
+      padding: spacing[4],
+    },
+    cardTitle: {
+      fontFamily: fontFamilies.heading,
+      fontSize: fontSizes.sm,
     },
     html: {
       padding: 0,
       fontSize: fontSizes.sm,
     },
-    // Figma: one blank line between bullets, none after the last one
     list: {
       marginTop: 0,
       marginBottom: -spacing[3],
@@ -166,14 +239,24 @@ const createStyles = ({
     listItem: {
       marginBottom: spacing[3],
     },
+    link: {
+      color: colors.link,
+      textDecorationLine: 'underline',
+    },
+    bold: {
+      fontWeight: fontWeights.semibold,
+    },
     cardCta: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'flex-end',
       gap: spacing[2],
     },
+    noteCta: {
+      justifyContent: 'flex-start',
+    },
     cardCtaText: {
-      color: palettes.danger[600],
-      fontWeight: fontWeights.semibold,
+      fontFamily: fontFamilies.title,
+      fontWeight: fontWeights.medium,
     },
   });
