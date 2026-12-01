@@ -174,6 +174,7 @@ export const EmergencyDetails = () => {
 
 const createStyles = ({
   colors,
+  dark,
   fontFamilies,
   fontSizes,
   fontWeights,
@@ -204,7 +205,8 @@ const createStyles = ({
       marginHorizontal: spacing[4],
       marginTop: spacing[4],
       borderRadius: shapes.lg,
-      backgroundColor: palettes.gray[200],
+      // Figma has light mode only: a shade darker than the screen in dark mode
+      backgroundColor: dark ? palettes.primary[900] : palettes.gray[200],
     },
     card: {
       gap: spacing[2],
