@@ -133,8 +133,11 @@ export const EmergencyDetails = () => {
               {emergency.title}
             </Text>
             {groupCards(emergency.content).map(({ card, notes }, index) => (
-              <View key={card.title ?? index} style={styles.cardGroup}>
-                <View style={[styles.card, notes.length > 0 && styles.raised]}>
+              <View
+                key={card.title ?? index}
+                style={[styles.cardGroup, notes.length > 0 && styles.raised]}
+              >
+                <View style={styles.card}>
                   {card.title && (
                     <Text variant="title" style={styles.cardTitle}>
                       {card.title}
@@ -214,6 +217,7 @@ const createStyles = ({
       borderRadius: shapes.lg,
       backgroundColor: colors.surface,
     },
+    // Figma: the card with its note is raised as one block
     raised: {
       zIndex: 1,
       elevation: 2,
