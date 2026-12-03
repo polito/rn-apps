@@ -14,9 +14,9 @@ import { ActivityIndicator } from '../../../ui/components/ActivityIndicator';
 import { BottomModal } from '../../../ui/components/BottomModal';
 import { CtaButton, CtaButtonSpacer } from '../../../ui/components/CtaButton';
 import { CtaButtonContainer } from '../../../ui/components/CtaButtonContainer';
+import { DecorativeIcon } from '../../../ui/components/DecorativeIcon';
 import { EmptyState } from '../../../ui/components/EmptyState';
 import { Grid } from '../../../ui/components/Grid';
-import { Icon } from '../../../ui/components/Icon';
 import { Text } from '../../../ui/components/Text';
 import { useBottomBarAwareStyles } from '../../../ui/hooks/useBottomBarAwareStyles';
 import { useStylesheet } from '../../../ui/hooks/useStylesheet';
@@ -36,7 +36,7 @@ export const EmergencyScreen = () => {
   const styles = useStylesheet(createStyles);
   const { palettes } = useTheme();
   const { data, isLoading } = useGetEmergencies();
-  const { onCtaPress, modal } = useEmergencyCta(data?.sites);
+  const { onCtaPress, getCtaHint, modal } = useEmergencyCta(data?.sites);
 
   // 112 must stay reachable when the server content is unavailable
   const ctas = useMemo<EmergencyCta[]>(
@@ -61,7 +61,12 @@ export const EmergencyScreen = () => {
         contentContainerStyle={bottomBarAwareStyles}
         contentInsetAdjustmentBehavior="automatic"
       >
-        {isLoading && <ActivityIndicator style={styles.loader} />}
+        {isLoading && (
+          <ActivityIndicator
+            accessibilityLabel={t('common.loading')}
+            style={styles.loader}
+          />
+        )}
         {!isLoading && !data && (
           <EmptyState
             icon={faCircleExclamation}
@@ -70,29 +75,42 @@ export const EmergencyScreen = () => {
         )}
         {data && (
           <>
-            <Text variant="heading" style={styles.heading}>
+            <Text
+              variant="heading"
+              accessibilityRole="header"
+              style={styles.heading}
+            >
               {t('emergenciesScreen.howToBehave')}
             </Text>
-            <Grid
-              numColumns={3}
-              minColumnWidth={EmergencyCard.minWidth}
-              maxColumnWidth={EmergencyCard.maxWidth}
-              gap={4}
-              style={styles.grid}
+            <View
+              accessibilityRole="list"
+              accessibilityLabel={t('emergenciesScreen.emergencyList', {
+                count: data.emergencies.length,
+              })}
             >
-              {data.emergencies.map(emergency => (
-                <EmergencyCard
-                  key={emergency.id}
-                  name={emergency.name}
-                  icon={getEmergencyIcon(emergency.icon)}
-                  onPress={() =>
-                    navigation.navigate('EmergencyDetails', {
-                      id: emergency.id,
-                    })
-                  }
-                />
-              ))}
-            </Grid>
+              <Grid
+                numColumns={3}
+                minColumnWidth={EmergencyCard.minWidth}
+                maxColumnWidth={EmergencyCard.maxWidth}
+                gap={4}
+                style={styles.grid}
+              >
+                {data.emergencies.map((emergency, index) => (
+                  <EmergencyCard
+                    key={emergency.id}
+                    name={emergency.name}
+                    icon={getEmergencyIcon(emergency.icon)}
+                    index={index}
+                    total={data.emergencies.length}
+                    onPress={() =>
+                      navigation.navigate('EmergencyDetails', {
+                        id: emergency.id,
+                      })
+                    }
+                  />
+                ))}
+              </Grid>
+            </View>
           </>
         )}
         {ctas
@@ -102,12 +120,13 @@ export const EmergencyScreen = () => {
               <TouchableHighlight
                 accessibilityRole="button"
                 accessibilityLabel={cta.text}
+                accessibilityHint={getCtaHint(cta)}
                 style={styles.primaryCta}
                 underlayColor={palettes.danger[700]}
                 onPress={() => onCtaPress(cta)}
               >
                 <View style={styles.primaryCtaContent}>
-                  <Icon icon={faPhone} color="white" size={24} />
+                  <DecorativeIcon icon={faPhone} color="white" size={24} />
                   <Text variant="heading" style={styles.primaryCtaText}>
                     {cta.text}
                   </Text>
@@ -125,6 +144,7 @@ export const EmergencyScreen = () => {
             key={cta.text}
             title={cta.text}
             action={() => onCtaPress(cta)}
+            accessibilityHint={getCtaHint(cta)}
             absolute={false}
             variant="outlined"
             destructive

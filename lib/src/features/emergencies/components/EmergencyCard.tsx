@@ -1,8 +1,10 @@
+import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native';
 
 import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 
-import { Icon } from '../../../ui/components/Icon';
+import { useAccessibility } from '../../../core/hooks/useAccessibility';
+import { DecorativeIcon } from '../../../ui/components/DecorativeIcon';
 import { Row } from '../../../ui/components/Row';
 import { Text } from '../../../ui/components/Text';
 import { TouchableCard } from '../../../ui/components/TouchableCard';
@@ -14,22 +16,30 @@ interface Props {
   name: string;
   icon: IconDefinition;
   onPress: () => void;
+  index: number;
+  total: number;
 }
 
-export const EmergencyCard = ({ name, icon, onPress }: Props) => {
+export const EmergencyCard = ({ name, icon, onPress, index, total }: Props) => {
+  const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
   const { dark, palettes } = useTheme();
+  const { accessibilityListLabel } = useAccessibility();
 
   return (
     <TouchableCard
       accessibilityRole="button"
-      accessibilityLabel={name}
+      // Position goes last, after the content
+      accessibilityLabel={[name, accessibilityListLabel(index, total).trim()]
+        .filter(Boolean)
+        .join(', ')}
+      accessibilityHint={t('emergenciesScreen.cardHint')}
       onPress={onPress}
       style={styles.touchable}
       cardStyle={styles.card}
     >
       <Row justify="center" align="center">
-        <Icon
+        <DecorativeIcon
           icon={icon}
           size={40}
           color={palettes.primary[dark ? 400 : 500]}

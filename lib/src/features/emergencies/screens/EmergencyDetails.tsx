@@ -15,13 +15,14 @@ import {
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
+import { getHtmlTextContent } from '../../../core/utils/html';
 import { ActivityIndicator } from '../../../ui/components/ActivityIndicator';
 import { BottomModal } from '../../../ui/components/BottomModal';
 import { CtaButton, CtaButtonSpacer } from '../../../ui/components/CtaButton';
 import { CtaButtonContainer } from '../../../ui/components/CtaButtonContainer';
+import { DecorativeIcon } from '../../../ui/components/DecorativeIcon';
 import { EmptyState } from '../../../ui/components/EmptyState';
 import { HtmlView } from '../../../ui/components/HtmlView';
-import { Icon } from '../../../ui/components/Icon';
 import { Text } from '../../../ui/components/Text';
 import { useBottomBarAwareStyles } from '../../../ui/hooks/useBottomBarAwareStyles';
 import { useStylesheet } from '../../../ui/hooks/useStylesheet';
@@ -42,46 +43,71 @@ const groupCards = (cards: EmergencyContent[]) =>
     [],
   );
 
+// Links inside the HTML must stay reachable, so only link-free content is
+// collapsed into a single label for screen readers
+const hasLinks = (html: string) => /<a[\s>]/i.test(html);
+
+// Expands the CTA text row to the minimum touch target
+const CTA_HIT_SLOP = { top: 12, bottom: 12 };
+
 const CardBody = ({
   card,
   onCtaPress,
+  getCtaHint,
   isNote = false,
 }: {
   card: EmergencyContent;
   onCtaPress: (cta: EmergencyCta) => void;
+  getCtaHint: (cta: EmergencyCta) => string;
   isNote?: boolean;
 }) => {
   const { palettes, colors } = useTheme();
   const styles = useStylesheet(createStyles);
   const ctaColor = isNote ? colors.link : palettes.danger[600];
+  const html = (
+    <HtmlView
+      variant="compact"
+      props={{
+        source: { html: card.htmlContent },
+        baseStyle: styles.html,
+        tagsStyles: {
+          ul: styles.list,
+          li: styles.listItem,
+          a: styles.link,
+          strong: styles.bold,
+        },
+      }}
+    />
+  );
   return (
     <>
-      <HtmlView
-        variant="compact"
-        props={{
-          source: { html: card.htmlContent },
-          baseStyle: styles.html,
-          tagsStyles: {
-            ul: styles.list,
-            li: styles.listItem,
-            a: styles.link,
-            strong: styles.bold,
-          },
-        }}
-      />
+      {hasLinks(card.htmlContent) ? (
+        html
+      ) : (
+        <View
+          accessible={true}
+          accessibilityLabel={getHtmlTextContent(card.htmlContent)}
+          importantForAccessibility="no-hide-descendants"
+        >
+          {html}
+        </View>
+      )}
       {card.cta.map(cta => (
         <TouchableOpacity
           key={cta.text}
           accessibilityRole={
             cta.type === EmergencyCtaType.Link ? 'link' : 'button'
           }
+          accessibilityLabel={cta.text}
+          accessibilityHint={getCtaHint(cta)}
+          hitSlop={CTA_HIT_SLOP}
           style={[styles.cardCta, isNote && styles.noteCta]}
           onPress={() => onCtaPress(cta)}
         >
           <Text style={[styles.cardCtaText, { color: ctaColor }]}>
             {cta.text}
           </Text>
-          <Icon
+          <DecorativeIcon
             icon={
               cta.type === EmergencyCtaType.Link
                 ? faArrowUpRightFromSquare
@@ -104,7 +130,7 @@ export const EmergencyDetails = () => {
   const bottomBarAwareStyles = useBottomBarAwareStyles();
   const styles = useStylesheet(createStyles);
   const { data, isLoading } = useGetEmergencies();
-  const { onCtaPress, modal } = useEmergencyCta(data?.sites);
+  const { onCtaPress, getCtaHint, modal } = useEmergencyCta(data?.sites);
   const emergency = data?.emergencies.find(e => e.id === route.params.id);
 
   useLayoutEffect(() => {
@@ -119,7 +145,12 @@ export const EmergencyDetails = () => {
         contentContainerStyle={bottomBarAwareStyles}
         contentInsetAdjustmentBehavior="automatic"
       >
-        {isLoading && <ActivityIndicator style={styles.loader} />}
+        {isLoading && (
+          <ActivityIndicator
+            accessibilityLabel={t('common.loading')}
+            style={styles.loader}
+          />
+        )}
         {!isLoading && !emergency && (
           <EmptyState
             icon={faCircleExclamation}
@@ -129,7 +160,11 @@ export const EmergencyDetails = () => {
         {emergency && (
           <>
             <View style={styles.accent} />
-            <Text variant="heading" style={styles.heading}>
+            <Text
+              variant="heading"
+              accessibilityRole="header"
+              style={styles.heading}
+            >
               {emergency.title}
             </Text>
             {groupCards(emergency.content).map(({ card, notes }, index) => (
@@ -139,15 +174,28 @@ export const EmergencyDetails = () => {
               >
                 <View style={styles.card}>
                   {card.title && (
-                    <Text variant="title" style={styles.cardTitle}>
+                    <Text
+                      variant="title"
+                      accessibilityRole="header"
+                      style={styles.cardTitle}
+                    >
                       {card.title}
                     </Text>
                   )}
-                  <CardBody card={card} onCtaPress={onCtaPress} />
+                  <CardBody
+                    card={card}
+                    onCtaPress={onCtaPress}
+                    getCtaHint={getCtaHint}
+                  />
                 </View>
                 {notes.map((note, i) => (
                   <View key={i} style={styles.note}>
-                    <CardBody card={note} onCtaPress={onCtaPress} isNote />
+                    <CardBody
+                      card={note}
+                      onCtaPress={onCtaPress}
+                      getCtaHint={getCtaHint}
+                      isNote
+                    />
                   </View>
                 ))}
               </View>
@@ -164,6 +212,7 @@ export const EmergencyDetails = () => {
             key={cta.text}
             title={cta.text}
             action={() => onCtaPress(cta)}
+            accessibilityHint={getCtaHint(cta)}
             absolute={false}
             variant="outlined"
             destructive

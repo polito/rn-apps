@@ -71,5 +71,22 @@ export const useEmergencyCta = (sites: EmergencySite[] = []) => {
     [openSites, openUrl, sites],
   );
 
-  return { onCtaPress, modal };
+  // Screen readers announce where the CTA leads, since it leaves the app
+  const getCtaHint = useCallback(
+    (cta: EmergencyCta) => {
+      switch (cta.type) {
+        case EmergencyCtaType.Link:
+          return t('emergenciesScreen.linkHint');
+        case EmergencyCtaType.Sites:
+          return sites.length > 1
+            ? t('emergenciesScreen.sitesHint')
+            : t('emergenciesScreen.callHint');
+        default:
+          return t('emergenciesScreen.callHint');
+      }
+    },
+    [sites.length, t],
+  );
+
+  return { onCtaPress, getCtaHint, modal };
 };

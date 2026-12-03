@@ -646,10 +646,17 @@
   },
   "emergenciesScreen": {
     "call112": "Chiama il 112",
+    "callHint": "Apre l'app Telefono per chiamare",
     "callNearestSite": "Chiama la sede più vicina",
+    "cardHint": "Apre le indicazioni per questa emergenza",
+    "emergencyList": "Elenco emergenze, {{count}} elementi",
     "hideOtherSites": "Nascondi altre sedi",
     "howToBehave": "Come comportarsi",
+    "linkHint": "Apre il link fuori dall'app",
     "or": "Oppure",
+    "otherSitesCollapsed": "Altre sedi nascoste",
+    "otherSitesExpanded": "Altre sedi visualizzate",
+    "sitesHint": "Apre l'elenco delle sedi da chiamare",
     "title": "Emergenze",
     "viewOtherSites": "Visualizza altre sedi",
     "yourCurrentLocation": "La tua posizione attuale"

@@ -631,10 +631,17 @@
   },
   "emergenciesScreen": {
     "call112": "Call 112",
+    "callHint": "Opens the phone app to call",
     "callNearestSite": "Call the nearest site",
+    "cardHint": "Opens the instructions for this emergency",
+    "emergencyList": "Emergency list, {{count}} elements",
     "hideOtherSites": "Hide other sites",
     "howToBehave": "What to do",
+    "linkHint": "Opens the link outside the app",
     "or": "Or",
+    "otherSitesCollapsed": "Other sites hidden",
+    "otherSitesExpanded": "Other sites shown",
+    "sitesHint": "Opens the list of sites to call",
     "title": "Emergencies",
     "viewOtherSites": "Show other sites",
     "yourCurrentLocation": "Your current location"

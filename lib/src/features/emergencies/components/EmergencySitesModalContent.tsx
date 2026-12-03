@@ -1,6 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  StyleSheet,
+  View,
+  findNodeHandle,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -12,7 +24,7 @@ import {
 import { EmergencySite } from '@polito/student-api-client';
 
 import { useGeolocation } from '../../../core/hooks/useGeolocation';
-import { Icon } from '../../../ui/components/Icon';
+import { DecorativeIcon } from '../../../ui/components/DecorativeIcon';
 import { ListItem } from '../../../ui/components/ListItem';
 import { ModalContent } from '../../../ui/components/ModalContent';
 import { Row } from '../../../ui/components/Row';
@@ -23,6 +35,9 @@ import { Theme } from '../../../ui/types/Theme';
 import { useGetSites } from '../../places/queries/placesHooks';
 
 type Coordinates = { latitude: number; longitude: number };
+
+// Waits for the bottom modal to slide in before moving the focus
+const FOCUS_DELAY = 300;
 
 type Props = {
   sites: EmergencySite[];
@@ -45,6 +60,27 @@ export const EmergencySitesModalContent = ({
     silent: true,
   });
   const { data: placesSites } = useGetSites();
+  const firstSiteRef = useRef<View>(null);
+
+  useLayoutEffect(() => {
+    const timer = setTimeout(() => {
+      const node = findNodeHandle(firstSiteRef.current);
+      if (node) AccessibilityInfo.setAccessibilityFocus(node);
+    }, FOCUS_DELAY);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const toggleOtherSites = useCallback(() => {
+    const next = !showOtherSites;
+    setShowOtherSites(next);
+    AccessibilityInfo.announceForAccessibility(
+      t(
+        next
+          ? 'emergenciesScreen.otherSitesExpanded'
+          : 'emergenciesScreen.otherSitesCollapsed',
+      ),
+    );
+  }, [showOtherSites, t]);
 
   useEffect(() => {
     getCurrentPosition()
@@ -81,11 +117,12 @@ export const EmergencySitesModalContent = ({
   const renderSite = (site: EmergencySite, isCurrent = false) => (
     <ListItem
       key={site.siteId}
+      ref={site === mainSite ? firstSiteRef : undefined}
       title={site.name}
       subtitle={
         isCurrent ? (
           <Row align="center" gap={1}>
-            <Icon
+            <DecorativeIcon
               icon={faLocationCrosshairs}
               color={colors.secondaryText}
               size={fontSizes.sm}
@@ -99,8 +136,18 @@ export const EmergencySitesModalContent = ({
         )
       }
       style={styles.field}
-      trailingItem={<Icon icon={faPhone} color={colors.secondaryText} />}
-      accessibilityLabel={`${site.name}, ${site.phoneNumber}`}
+      trailingItem={
+        <DecorativeIcon icon={faPhone} color={colors.secondaryText} />
+      }
+      accessibilityRole="button"
+      accessibilityLabel={[
+        site.name,
+        isCurrent ? t('emergenciesScreen.yourCurrentLocation') : undefined,
+        site.phoneNumber,
+      ]
+        .filter(Boolean)
+        .join(', ')}
+      accessibilityHint={t('emergenciesScreen.callHint')}
       onPress={() => onCallSite(site)}
     />
   );
@@ -120,14 +167,15 @@ export const EmergencySitesModalContent = ({
               )}
               style={styles.field}
               titleStyle={styles.otherSitesTitle}
+              accessibilityRole="button"
               accessibilityState={{ expanded: showOtherSites }}
               trailingItem={
-                <Icon
+                <DecorativeIcon
                   icon={showOtherSites ? faChevronUp : faChevronDown}
                   color={colors.secondaryText}
                 />
               }
-              onPress={() => setShowOtherSites(value => !value)}
+              onPress={toggleOtherSites}
             />
             {showOtherSites && otherSites.map(site => renderSite(site))}
           </>
