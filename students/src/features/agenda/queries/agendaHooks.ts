@@ -110,7 +110,7 @@ const groupItemsByDay = (
         startTimestamp: lecture.startsAt.valueOf(),
         fromTime: formatHHmm(lecture.startsAt),
         toTime: formatHHmm(lecture.endsAt),
-        title: coursePreferences?.shortName || lecture.courseName,
+        title: lecture.courseName,
         courseId: lecture.courseId,
         color: coursePreferences?.color,
         icon: coursePreferences?.icon,
