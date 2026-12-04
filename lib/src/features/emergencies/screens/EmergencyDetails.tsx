@@ -313,5 +313,7 @@ const createStyles = ({
     cardCtaText: {
       fontFamily: fontFamilies.title,
       fontWeight: fontWeights.medium,
+      fontSize: fontSizes.sm,
+      flexShrink: 1,
     },
   });
