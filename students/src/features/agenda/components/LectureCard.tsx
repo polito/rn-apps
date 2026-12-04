@@ -45,7 +45,7 @@ export const LectureCard = ({
 
   return (
     <AgendaCard
-      title={item.title}
+      title={item.shortName || item.title}
       type={t('common.lecture')}
       time={`${item.fromTime} - ${item.toTime}`}
       location={location}
