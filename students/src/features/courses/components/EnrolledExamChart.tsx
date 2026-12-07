@@ -9,6 +9,7 @@ import type { Theme } from '@polito/lib/ui';
 import type { CourseStatistics } from '@polito/student-api-client';
 
 import { emptyChartData, kChartAnimationDuration } from '../chartConstant.ts';
+import { formatAcademicYear } from '../utils/courses';
 import { LegendItem } from './LegendItem.tsx';
 import { NoChartDataContainer } from './NoChartDataContainer.tsx';
 
@@ -212,6 +213,33 @@ export const EnrolledExamChart = ({
 
   const hasData = barData.some(it => it.value !== undefined && it.value > 0);
 
+  const passedCount = statistics?.totalSucceeded ?? 0;
+  const failedCount = statistics?.totalFailed ?? 0;
+  const examTotal = passedCount + failedCount;
+  const passedPercent =
+    examTotal === 0 ? 0 : Math.round((passedCount / examTotal) * 100);
+  const failedPercent = examTotal === 0 ? 0 : 100 - passedPercent;
+
+  const compareYears = [
+    ...(statistics?.previousYearsToCompare ?? [])
+      .slice()
+      .sort((a, b) => a.year - b.year)
+      .map(prevYear => ({
+        label: formatAcademicYear(prevYear.year),
+        succeeded: prevYear.succeeded,
+        failed: prevYear.failed,
+      })),
+    ...(typeof statistics?.year === 'number'
+      ? [
+          {
+            label: formatAcademicYear(statistics.year),
+            succeeded: passedCount,
+            failed: failedCount,
+          },
+        ]
+      : []),
+  ];
+
   return (
     <View style={styles.graphCard}>
       <View style={{ justifyContent: 'flex-end', marginBottom: spacing[4] }}>
@@ -281,19 +309,56 @@ export const EnrolledExamChart = ({
         </NoChartDataContainer>
       </View>
 
-      <Col>
-        <LegendItem
-          bulletColor={chartColors[0]}
-          bulletBorderColor={passedBorderColor}
-          text={t('courseStatisticsScreen.enrolledExamChartLegend.passed')}
-          trailingText={(statistics?.totalSucceeded ?? 0).toString()}
-        />
-        <LegendItem
-          bulletColor={chartColors[1]}
-          text={t('courseStatisticsScreen.enrolledExamChartLegend.failed')}
-          trailingText={(statistics?.totalFailed ?? 0).toString()}
-        />
-      </Col>
+      {mode === 'compare' ? (
+        <Col gap={1}>
+          {[
+            {
+              key: 'succeeded' as const,
+              color: chartColors[0],
+              borderColor: passedBorderColor,
+              label: t('courseStatisticsScreen.enrolledExamChartLegend.passed'),
+            },
+            {
+              key: 'failed' as const,
+              color: chartColors[1],
+              borderColor: undefined,
+              label: t('courseStatisticsScreen.enrolledExamChartLegend.failed'),
+            },
+          ].map(outcome => (
+            <Col key={outcome.key}>
+              <LegendItem
+                bulletColor={outcome.color}
+                bulletBorderColor={outcome.borderColor}
+                text={outcome.label}
+              />
+              {compareYears.map(year => (
+                <LegendItem
+                  key={year.label}
+                  indented
+                  text={year.label}
+                  trailingText={year[outcome.key].toString()}
+                />
+              ))}
+            </Col>
+          ))}
+        </Col>
+      ) : (
+        <Col>
+          <LegendItem
+            bulletColor={chartColors[0]}
+            bulletBorderColor={passedBorderColor}
+            text={t('courseStatisticsScreen.enrolledExamChartLegend.passed')}
+            trailingText={passedCount.toString()}
+            trailingPercent={`(${passedPercent}%)`}
+          />
+          <LegendItem
+            bulletColor={chartColors[1]}
+            text={t('courseStatisticsScreen.enrolledExamChartLegend.failed')}
+            trailingText={failedCount.toString()}
+            trailingPercent={`(${failedPercent}%)`}
+          />
+        </Col>
+      )}
     </View>
   );
 };
