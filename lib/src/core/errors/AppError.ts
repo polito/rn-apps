@@ -90,8 +90,3 @@ export const kindFromStatus = (status: number): AppErrorKind => {
   if (status === 429 || status >= 500) return 'server';
   return 'unknown';
 };
-
-export const nullIfNotFound = (e: unknown): null => {
-  if (isAppError(e) && e.kind === 'notFound') return null;
-  throw e;
-};

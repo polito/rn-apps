@@ -3,8 +3,7 @@ import { useMemo } from 'react';
 import { PeopleApi } from '@polito/student-api-client';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
-import { nullIfNotFound } from '../../../core/errors';
-import { pluckData } from '../../../core/utils/queries';
+import { ignoreNotFound, pluckData } from '../../../core/utils/queries';
 
 const PEOPLE_QUERY_PREFIX = 'people';
 const PERSON_QUERY_PREFIX = 'person';
@@ -37,7 +36,7 @@ export const useGetPerson = (personId: number | undefined) => {
       peopleClient
         .getPerson({ personId: personId! })
         .then(pluckData)
-        .catch(nullIfNotFound),
+        .catch(ignoreNotFound),
     enabled: personId !== undefined,
     staleTime: Infinity,
   });
@@ -53,7 +52,7 @@ export const useGetPersons = (personIds: number[] | undefined) => {
         peopleClient
           .getPerson({ personId })
           .then(pluckData)
-          .catch(nullIfNotFound),
+          .catch(ignoreNotFound),
       staleTime: Infinity,
     })),
   });

@@ -17,7 +17,7 @@ import {
   getPolitoChpassUrl,
   getPolitoSsoLoginUrl,
   ignoreError,
-  nullIfNotFound,
+  ignoreNotFound,
   pluckData,
   useApiContext,
   useAuthApiContext,
@@ -248,7 +248,7 @@ export const useMfaChallenge = (
           return data;
         })
         // No pending challenge
-        .catch(nullIfNotFound),
+        .catch(ignoreNotFound),
   });
 };
 

@@ -1,9 +1,5 @@
-import {
-  AppError,
-  kindFromStatus,
-  nullIfNotFound,
-  toAppError,
-} from '../AppError';
+import { ignoreNotFound } from '../../utils/queries';
+import { AppError, kindFromStatus, toAppError } from '../AppError';
 
 describe('AppError', () => {
   it.each([
@@ -50,7 +46,7 @@ describe('AppError', () => {
   });
 
   it('turns only notFound into null', () => {
-    expect(nullIfNotFound(new AppError('notFound'))).toBeNull();
-    expect(() => nullIfNotFound(new AppError('server'))).toThrow(AppError);
+    expect(ignoreNotFound(new AppError('notFound'))).toBeNull();
+    expect(() => ignoreNotFound(new AppError('server'))).toThrow(AppError);
   });
 });
