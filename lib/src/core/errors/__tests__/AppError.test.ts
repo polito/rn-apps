@@ -20,11 +20,11 @@ describe('AppError', () => {
 
   it('reads code and message from the backend body', () => {
     const error = new AppError('validation', {
-      status: 400,
-      body: { code: -33, message: 'Duplicated ticket' },
+      responseCode: 400,
+      serverResponse: { code: -33, message: 'Duplicated ticket' },
     });
     expect(error.code).toBe(-33);
-    expect(error.serverMessage).toBe('Duplicated ticket');
+    expect(error.error).toBe('Duplicated ticket');
     expect(error.message).toBe('Duplicated ticket');
   });
 

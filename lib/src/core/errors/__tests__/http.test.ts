@@ -25,7 +25,11 @@ describe('errorMiddleware', () => {
     }).catch(e => e);
 
     expect(error).toBeInstanceOf(AppError);
-    expect(error).toMatchObject({ kind: 'validation', status: 400, code: -33 });
+    expect(error).toMatchObject({
+      kind: 'validation',
+      responseCode: 400,
+      code: -33,
+    });
     expect(error.details.url).toBe(context.url);
   });
 
@@ -35,8 +39,8 @@ describe('errorMiddleware', () => {
       response: new Response('<html>Bad gateway</html>', { status: 502 }),
     }).catch(e => e);
 
-    expect(error).toMatchObject({ kind: 'server', status: 502 });
-    expect(error.serverMessage).toBeUndefined();
+    expect(error).toMatchObject({ kind: 'server', responseCode: 502 });
+    expect(error.error).toBeUndefined();
   });
 
   it('turns a failed request into a network error', async () => {

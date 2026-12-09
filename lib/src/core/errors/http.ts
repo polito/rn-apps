@@ -40,8 +40,8 @@ export const errorMiddleware: Middleware = {
       | ErrorBody
       | undefined;
     throw new AppError(kindFromStatus(response.status), {
-      status: response.status,
-      body,
+      responseCode: response.status,
+      serverResponse: body,
       url,
     });
   },

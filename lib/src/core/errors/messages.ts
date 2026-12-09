@@ -20,7 +20,7 @@ export const getErrorMessage = (
     (error.code !== undefined && overrides?.[`${error.code}`]) ||
     overrides?.[error.kind];
   if (key) return t([key, ...fallback]);
-  const serverMessage = error.serverMessage;
+  const serverMessage = error.error;
   if (
     (error.kind === 'validation' || error.kind === 'conflict') &&
     serverMessage

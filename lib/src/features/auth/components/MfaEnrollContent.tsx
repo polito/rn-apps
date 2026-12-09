@@ -112,7 +112,7 @@ export const MfaEnrollContent = ({
       }
     } catch (e) {
       console.error(e);
-      if (isAppError(e) && e.serverMessage === 'secureSessionExpired') {
+      if (isAppError(e) && e.error === 'secureSessionExpired') {
         reportError(e, {
           scope: 'mfa.enrol',
           display: 'alert',

@@ -31,7 +31,7 @@ const toEndpoint = (url?: string) =>
 export const reportToSentry = (error: AppError, ctx: ErrorCtx) => {
   const data = {
     kind: error.kind,
-    status: error.status,
+    responseCode: error.responseCode,
     code: error.code,
     source: ctx.source,
     scope: ctx.scope,
@@ -41,13 +41,13 @@ export const reportToSentry = (error: AppError, ctx: ErrorCtx) => {
     Sentry.captureException(error.details.cause ?? error, {
       tags: {
         'error.kind': error.kind,
-        'error.status': error.status,
+        'error.responseCode': error.responseCode,
         'error.code': error.code,
         'error.source': ctx.source,
         'error.scope': ctx.scope,
       },
       fingerprint: endpoint
-        ? [error.kind, String(error.status ?? ''), endpoint]
+        ? [error.kind, String(error.responseCode ?? ''), endpoint]
         : undefined,
     });
     return;

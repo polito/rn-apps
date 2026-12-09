@@ -17,8 +17,8 @@ export type ErrorBody = {
 } & Record<string, unknown>;
 
 type AppErrorDetails = {
-  status?: number;
-  body?: ErrorBody;
+  responseCode?: number;
+  serverResponse?: ErrorBody;
   url?: string;
   cause?: unknown;
 };
@@ -35,21 +35,28 @@ export class AppError extends Error {
     readonly kind: AppErrorKind,
     readonly details: AppErrorDetails = {},
   ) {
-    super(details.body?.message ?? details.body?.error ?? kind);
+    super(
+      details.serverResponse?.message ?? details.serverResponse?.error ?? kind,
+    );
   }
 
-  /** HTTP status, undefined when no response was received */
-  get status() {
-    return this.details.status;
+  /** HTTP status code, undefined when no response was received */
+  get responseCode() {
+    return this.details.responseCode;
   }
 
-  /** Backend application code, e.g. -33 = duplicated ticket */
+  /**
+   * Application code in the backend body, not the HTTP status:
+   * e.g. -33 = duplicated ticket
+   */
   get code() {
-    return this.details.body?.code;
+    return this.details.serverResponse?.code;
   }
 
-  get serverMessage() {
-    return this.details.body?.message ?? this.details.body?.error;
+  /** Message in the backend body, undefined when there is none */
+  get error() {
+    const body = this.details.serverResponse;
+    return body?.message ?? body?.error;
   }
 
   get retryable() {

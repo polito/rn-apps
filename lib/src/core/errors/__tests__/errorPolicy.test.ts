@@ -35,7 +35,7 @@ describe('errorPolicy', () => {
 
   it('expires the session once for concurrent 401s', async () => {
     const { deps, policy } = setup();
-    const unauthorized = new AppError('unauthorized', { status: 401 });
+    const unauthorized = new AppError('unauthorized', { responseCode: 401 });
 
     policy.handle(unauthorized, { source: 'query' });
     policy.handle(unauthorized, { source: 'query' });
@@ -133,7 +133,10 @@ describe('errorPolicy', () => {
     const { deps, policy } = setup();
 
     policy.handle(
-      new AppError('validation', { status: 400, body: { code: -33 } }),
+      new AppError('validation', {
+        responseCode: 400,
+        serverResponse: { code: -33 },
+      }),
       {
         source: 'mutation',
         scope: 'tickets.create',
