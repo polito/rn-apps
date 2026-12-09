@@ -1,3 +1,5 @@
+import { useCallback, useMemo } from 'react';
+
 import { pluckData, rethrowApiError } from '@polito/lib/core';
 import {
   CreateTicketRequest,
@@ -183,8 +185,10 @@ export const useMarkTicketAsClosed = (ticketId: number) => {
 export const useMarkTicketAsRead = (ticketId: number) => {
   const ticketsClient = useTicketsClient();
   const client = useQueryClient();
+  const mutationKey = useMemo(() => ['markTicketAsRead', ticketId], [ticketId]);
 
-  return useMutation({
+  const { mutate } = useMutation({
+    mutationKey,
     mutationFn: () => ticketsClient.markTicketAsRead({ ticketId }),
     onSuccess() {
       client.setQueryData<Ticket>([TICKET_QUERY_PREFIX, ticketId], prev =>
@@ -197,6 +201,18 @@ export const useMarkTicketAsRead = (ticketId: number) => {
       );
     },
   });
+
+  return useCallback(() => {
+    const ticket = client.getQueryData<Ticket>([TICKET_QUERY_PREFIX, ticketId]);
+    // The unread count changes on success. Until then, share the pending
+    // mutation check across hook instances for this ticket.
+    if (
+      ticket?.unreadCount &&
+      client.isMutating({ mutationKey, exact: true }) === 0
+    ) {
+      mutate();
+    }
+  }, [client, mutationKey, mutate, ticketId]);
 };
 
 export const useGetTicketTopics = () => {
