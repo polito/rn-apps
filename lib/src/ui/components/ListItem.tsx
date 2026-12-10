@@ -1,4 +1,4 @@
-import { ReactElement } from 'react';
+import { ReactElement, Ref } from 'react';
 import {
   StyleProp,
   StyleSheet,
@@ -43,6 +43,10 @@ export interface ListItemProps extends TouchableHighlightProps {
   multilineTitle?: boolean;
   unread?: boolean;
   isInVisibleRange?: boolean;
+  /**
+   * Forwarded to the touchable, e.g. to move the screen reader focus
+   */
+  ref?: Ref<View>;
 }
 
 /**
