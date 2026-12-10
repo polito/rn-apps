@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import {
   CourseModuleEdition,
@@ -60,24 +60,29 @@ const courseTransactionsMapping: Record<
 
 const useUnreadNotificationsByScope = () => {
   const { data: notifications } = useGetNotifications();
-  return (notifications?.data
-    ?.filter(n => !n.isRead)
-    ?.reduce((byScope, notif) => {
-      if (notif.scope) {
-        const existingNotifications = get(byScope, notif.scope);
-        setWith(
-          byScope,
-          notif.scope,
-          // Important to avoid picking up objects with numeric keys
-          (Array.isArray(existingNotifications)
-            ? existingNotifications
-            : []
-          ).concat(notif),
-          Object,
-        );
-      }
-      return byScope;
-    }, {}) ?? {}) as UnreadNotificationsByScope;
+  const items = notifications?.data;
+  return useMemo(
+    () =>
+      (items
+        ?.filter(n => !n.isRead)
+        ?.reduce((byScope, notif) => {
+          if (notif.scope) {
+            const existingNotifications = get(byScope, notif.scope);
+            setWith(
+              byScope,
+              notif.scope,
+              // Important to avoid picking up objects with numeric keys
+              (Array.isArray(existingNotifications)
+                ? existingNotifications
+                : []
+              ).concat(notif),
+              Object,
+            );
+          }
+          return byScope;
+        }, {}) ?? {}) as UnreadNotificationsByScope,
+    [items],
+  );
 };
 
 const extractSubtreeNotifications = (root: any) => {
