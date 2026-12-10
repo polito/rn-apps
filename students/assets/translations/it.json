@@ -581,7 +581,9 @@
     "lecturesSubtitle": "Nuove lezioni disponibili",
     "noticesSubtitle": "Avvisi mandati dai professori",
     "showInExtracts": "Mostra negli estratti",
-    "showInExtractsSubtitle": "In home screen e agenda"
+    "showInExtractsSubtitle": "In home screen e agenda",
+    "shortName": "Nome breve",
+    "shortNameSubtitle": "Personalizza il nome del corso nel calendario"
   },
   "courseScreen": {
     "fileDownloadFailed": "C'è stato un errore durante il download del file. Riprova più tardi.",
@@ -1054,7 +1056,7 @@
     "validUntil": "Valido fino al {{date}} ore {{time}}"
   },
   "teachingScreen": {
-    "allCoursesHidden": "Hai nascosto tutti i tuoi corsi",
+    "allCoursesHidden": "Non ci sono corsi visibili",
     "cpdTitle": "Questionari CPD",
     "eventTitle": "Pass Eventi con QR Code",
     "title": "Didattica"
@@ -1217,5 +1219,11 @@
   },
   "videoPlayer": {
     "speedSectionTitle": "Velocità"
+  },
+  "courseShortNameModal": {
+    "title": "Modifica nome breve",
+    "description": "Scegli un nome breve per riconoscere più facilmente il corso nel calendario",
+    "label": "Nome breve",
+    "counter": "{{count}} di {{max}} caratteri"
   }
 }
