@@ -158,7 +158,7 @@ export const TicketsScreen = ({ navigation }: Props) => {
             />
             <QueryView
               query={ticketsQuery}
-              emptyMessage={t('ticketsScreen.emptyState')}
+              emptyStateText={t('ticketsScreen.emptyState')}
               loading={null}
             >
               {() => (

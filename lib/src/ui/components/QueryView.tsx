@@ -13,7 +13,7 @@ type Props<T> = {
   query: Pick<UseQueryResult<T>, 'data' | 'error' | 'fetchStatus' | 'refetch'>;
   /** When the data counts as empty (default: null or empty array) */
   isEmpty?: (data: T) => boolean;
-  emptyMessage: string;
+  emptyStateText: string;
   /** Custom loading placeholder, e.g. a skeleton; null shows nothing */
   loading?: ReactElement | null;
   children: (data: T) => ReactNode;
@@ -26,13 +26,13 @@ type Props<T> = {
 export const QueryView = <T,>({
   query,
   isEmpty = defaultIsEmpty,
-  emptyMessage,
+  emptyStateText,
   loading,
   children,
 }: Props<T>) => {
   if (query.data !== undefined) {
     return isEmpty(query.data) ? (
-      <EmptyState message={emptyMessage} />
+      <EmptyState message={emptyStateText} />
     ) : (
       <>{children(query.data)}</>
     );
