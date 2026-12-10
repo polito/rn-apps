@@ -10,6 +10,12 @@ on:
       - synchronize
     paths:
       - 'students/**'
+      - 'tools/**'
+      - 'Gemfile'
+      - 'Gemfile.lock'
+      - '.ruby-version'
+      - '.nvmrc'
+      - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/build-students.yaml'
   workflow_dispatch: # allow manual run
@@ -43,6 +49,10 @@ on:
         required: true
         default: false
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   configure:
     name: Configure
@@ -54,7 +64,7 @@ jobs:
       push_to_playstore: ${{ steps.configure.outputs.push_to_playstore }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Get version from tag (new release)
@@ -131,18 +141,16 @@ jobs:
           cat $GITHUB_OUTPUT
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
-      - name: Cache node modules
-        uses: actions/cache@v4
-        with:
-          path: node_modules
-          key: ${{ runner.os }}-npm-${{ hashFiles('./package-lock.json') }}
-      - name: Setup .npmrc
-        run: printf '@polito:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=${{ secrets.GITHUB_TOKEN }}\n' > .npmrc
-      - name: Install npm dependencies
-        run: npm install
+          node-version-file: '${{ github.workspace }}/.nvmrc'
+          registry-url: https://npm.pkg.github.com
+          scope: '@polito'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   build-android:
     name: ${{ needs.configure.outputs.push_to_playstore == 'false' && 'Build' || 'Build & Deploy' }} Android
@@ -150,20 +158,17 @@ jobs:
     runs-on: ubuntu-24.04
     defaults:
       run:
-        working-directory: students
+        working-directory: './tools'
     env:
       LANG: en_US.UTF-8
       CI: 'true'
       BUILD_NO: ${{ needs.configure.outputs.build_no }}
       APP_VERSION: ${{ needs.configure.outputs.version }}
-      SUPPLY_GOOGLE_JSON_PATH: './pc-api-secret.json'
-      KEYSTORE_PW: ${{ secrets.STUDENTS_ANDROID_KEYSTORE_PW }}
-      KEYSTORE_PATH: './keystore.jks'
       CCACHE_CONFIGPATH: '${{ github.workspace }}/node_modules/react-native/scripts/xcode/ccache.conf'
       SENTRY_ALLOW_FAILURE: 'true'
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Free disk space
         uses: jlumbroso/free-disk-space@v1.3.1
         with:
@@ -174,20 +179,23 @@ jobs:
           haskell: true
           docker-images: true
           swap-storage: true
-      - name: Set .env
-        run: echo "MAPBOX_TOKEN=${{ secrets.MAPBOX_TOKEN }}" >> .env
       - name: Gradle Wrapper Validation
-        uses: gradle/actions/wrapper-validation@v4
+        uses: gradle/actions/wrapper-validation@v6
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true # runs 'bundle install' and caches installed gems automatically
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
+          node-version-file: '${{ github.workspace }}/.nvmrc'
+          registry-url: https://npm.pkg.github.com
+          scope: '@polito'
           cache: npm
           cache-dependency-path: package-lock.json
+      - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Setup build cache
         uses: hendrikmuhs/ccache-action@v1.2
         with:
@@ -197,45 +205,56 @@ jobs:
         with:
           cache-cleanup: always
           cache-read-only: false
-      - name: Setup .npmrc
-        working-directory: ${{ github.workspace }}
-        run: printf '@polito:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=${{ secrets.GITHUB_TOKEN }}\n' > .npmrc
       - name: Enforce version
         if: ${{ env.APP_VERSION != '' }}
+        working-directory: students
         run: npm version "$APP_VERSION" --no-git-tag-version
-      - name: Install npm dependencies
-        working-directory: ${{ github.workspace }}
-        run: npm ci
       - name: Prepare fastlane
+        env:
+          STUDENTS_PATH: ${{ github.workspace }}/students
+          FASTLANE_ENV: ${{ secrets.FASTLANE_ENV }}
+          SENTRY_DOT_PROPERTIES: ${{ secrets.SENTRY_DOT_PROPERTIES }}
+          MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
         run: |
-          cd android
-          echo "${{ secrets.SUPPLY_GOOGLE_JSON_SECRET }}" | base64 -d > ${SUPPLY_GOOGLE_JSON_PATH}
-          echo "${{ secrets.ANDROID_KEYSTORE_B64 }}" | base64 -d > ${KEYSTORE_PATH}
-          echo "${{ secrets.SENTRY_DOT_PROPERTIES }}" | base64 -d > sentry.properties
-          chmod 600 ${KEYSTORE_PATH} ${SUPPLY_GOOGLE_JSON_PATH}
-      - name: Fastlane VERIFY lane
+          echo "$SENTRY_DOT_PROPERTIES" | base64 -d > "$STUDENTS_PATH/android/sentry.properties"
+          printf "%s\n" "$FASTLANE_ENV" > fastlane/.env
+          echo "MAPBOX_TOKEN=$MAPBOX_TOKEN" >> "$STUDENTS_PATH/.env"
+          echo "FL_GIT_SECRETS_REPO=$(grep -oP '^FL_GIT_SECRETS_URL=.*git@github\.com:\K[^"]+?(?=\.git)' fastlane/.env)" >> "$GITHUB_ENV"
+      - name: Fecth keystore
+        uses: actions/checkout@v7
+        with:
+          repository: '${{ env.FL_GIT_SECRETS_REPO }}'
+          ssh-key: '${{ secrets.MATCH_GIT_AUTH_PK }}'
+          sparse-checkout: android/students-keystore.jks
+          sparse-checkout-cone-mode: false
+          path: ${{ github.workspace }}/tools/fastlane/secrets
+          persist-credentials: false
+      - name: Fastlane BUILD lane
         if: needs.configure.outputs.push_to_playstore == 'false'
         env:
           SENTRY_DISABLE_AUTO_UPLOAD: 'true'
-        run: cd android && bundle exec fastlane verify
+          FL_STUDENTS_KEYSTORE_PW: ${{ secrets.STUDENTS_ANDROID_KEYSTORE_PW }}
+        run: bundle exec fastlane build app:students platform:android
       - name: Fastlane RELEASE lane
         id: fastlane_release_android
         if: contains(fromJSON('["internal", "beta", "production"]'), needs.configure.outputs.push_to_playstore)
         env:
+          FL_STUDENTS_KEYSTORE_PW: ${{ secrets.STUDENTS_ANDROID_KEYSTORE_PW }}
           STORE_TRACK: ${{ needs.configure.outputs.push_to_playstore }}
-        run: cd android && bundle exec fastlane release
+        run: bundle exec fastlane release app:students platform:android
       - name: Fastlane APK lane
         if: |
           (github.event_name == 'push' && github.ref_type == 'tag') ||
           github.event.inputs.create_release == 'true'
-        run: cd android && bundle exec fastlane apk
+        run: bundle exec fastlane apk app:students platform:android
         env:
+          FL_STUDENTS_KEYSTORE_PW: ${{ secrets.STUDENTS_ANDROID_KEYSTORE_PW }}
           SENTRY_DISABLE_AUTO_UPLOAD: 'true'
       - name: Upload Artifacts
         if: |
           (github.event_name == 'push' && github.ref_type == 'tag') ||
           github.event.inputs.create_release == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: android-release
           path: students/android/app/build/outputs/apk/release/*.apk
@@ -246,18 +265,15 @@ jobs:
     runs-on: [macos-15]
     defaults:
       run:
-        working-directory: students
+        working-directory: './tools'
     env:
       LANG: en_US.UTF-8
       CI: 'true'
       BUILD_NO: ${{ needs.configure.outputs.build_no }}
       APP_VERSION: ${{ needs.configure.outputs.version }}
       MATCH_PASSWORD: ${{ secrets.FASTLANE_MATCH_KEY }}
-      MATCH_GIT_PRIVATE_KEY: './github_access.pk'
-      FASTLANE_USERNAME: ${{ secrets.FASTLANE_POLI_MOBILE_USER }}
-      FASTLANE_PASSWORD: ${{ secrets.FASTLANE_POLI_MOBILE_PW }}
-      FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD: ${{ secrets.FASTLANE_APPLE_DEV_PW }}
-      SUPPLY_GOOGLE_SERVICE_INFO_PLIST_PATH: './GoogleService-Info.plist'
+      SUPPLY_GOOGLE_SERVICE_INFO_PLIST_PATH: '${{ github.workspace }}/students/ios/GoogleService-Info.plist'
+      MATCH_GIT_PRIVATE_KEY: '${{ github.workspace }}/tools/github_access.pk'
       CCACHE_CONFIGPATH: '${{ github.workspace }}/node_modules/react-native/scripts/xcode/ccache.conf'
       SENTRY_ALLOW_FAILURE: 'true'
     steps:
@@ -266,25 +282,22 @@ jobs:
         with:
           xcode-version: '26.3'
       - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set .env
-        run: echo "MAPBOX_TOKEN=${{ secrets.MAPBOX_TOKEN }}" >> .env
+        uses: actions/checkout@v7
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true # runs 'bundle install' and caches installed gems automatically
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
-      - name: Cache node modules
-        uses: actions/cache@v4
-        with:
-          path: node_modules
-          key: ${{ runner.os }}-npm-${{ hashFiles('./package-lock.json') }}
-      - name: Setup .npmrc
-        working-directory: ${{github.workspace}}
-        run: printf '@polito:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=${{ secrets.GITHUB_TOKEN }}\n' > .npmrc
+          node-version-file: '${{ github.workspace }}/.nvmrc'
+          registry-url: https://npm.pkg.github.com
+          scope: '@polito'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Setup build cache pt.1
         uses: hendrikmuhs/ccache-action@v1.2
         with:
@@ -296,32 +309,37 @@ jobs:
           restore-keys: xcode-cache-deriveddata-${{ github.workflow }}-
       - name: Enforce version
         if: ${{ env.APP_VERSION != '' }}
+        working-directory: students
         run: npm version "$APP_VERSION" --no-git-tag-version
       - name: Cache pods
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: students/ios/Pods
           key: ${{ runner.os }}-students-pods-${{ hashFiles('students/ios/Podfile.lock') }}
-      - name: Install npm dependencies
-        working-directory: ${{github.workspace}}
-        run: npm install
       - name: Prepare fastlane
+        env:
+          STUDENTS_PATH: ${{ github.workspace }}/students
+          FASTLANE_ENV: ${{ secrets.FASTLANE_ENV }}
+          MATCH_GIT_AUTH_PK: ${{ secrets.MATCH_GIT_AUTH_PK }}
+          SUPPLY_GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.SUPPLY_GOOGLE_SERVICE_INFO_PLIST }}
+          SENTRY_DOT_PROPERTIES: ${{ secrets.SENTRY_DOT_PROPERTIES }}
+          MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
         run: |
-          cd ios
-          echo "${{ secrets.MATCH_GIT_AUTH_PK }}" > ${MATCH_GIT_PRIVATE_KEY}
-          chmod 600 ${MATCH_GIT_PRIVATE_KEY}
-          echo "${{ secrets.SUPPLY_GOOGLE_SERVICE_INFO_PLIST }}" | base64 -d > ${SUPPLY_GOOGLE_SERVICE_INFO_PLIST_PATH}
-          echo "${{ secrets.SENTRY_DOT_PROPERTIES }}" | base64 -d > sentry.properties
-          chmod 600 ${MATCH_GIT_PRIVATE_KEY} ${SUPPLY_GOOGLE_SERVICE_INFO_PLIST_PATH}
-      - name: Fastlane VERIFY lane
+          echo "$MATCH_GIT_AUTH_PK" > "$MATCH_GIT_PRIVATE_KEY"
+          echo "$SUPPLY_GOOGLE_SERVICE_INFO_PLIST" | base64 -d > "$SUPPLY_GOOGLE_SERVICE_INFO_PLIST_PATH"
+          echo "$SENTRY_DOT_PROPERTIES" | base64 -d > "$STUDENTS_PATH/ios/sentry.properties"
+          printf "%s\n" "$FASTLANE_ENV" > fastlane/.env
+          chmod 600 "$MATCH_GIT_PRIVATE_KEY" "$SUPPLY_GOOGLE_SERVICE_INFO_PLIST_PATH"
+          echo "MAPBOX_TOKEN=$MAPBOX_TOKEN" >> "$STUDENTS_PATH/.env"
+      - name: Fastlane BUILD lane
         if: needs.configure.outputs.push_to_testflight == 'false'
         env:
           SENTRY_DISABLE_AUTO_UPLOAD: 'true'
-        run: cd ios && bundle exec fastlane verify
+        run: bundle exec fastlane build app:students platform:ios
       - name: Fastlane RELEASE lane
         id: fastlane_release_ios
         if: needs.configure.outputs.push_to_testflight == 'true'
-        run: cd ios && bundle exec fastlane release
+        run: bundle exec fastlane release app:students platform:ios
 
   create-release:
     name: Create GitHub Release
@@ -337,9 +355,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Gather artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         continue-on-error: true
         with:
           name: android-release
