@@ -1,7 +1,7 @@
 source 'https://rubygems.org'
 
 # You may use http://rbenv.org/ or https://rvm.io/ to install and use this version
-ruby File.read(File.join(__dir__, '.ruby-version')).strip
+ruby "~> #{File.read(File.join(__dir__, '.ruby-version')).strip}.0"
 
 gem 'fastlane'
 
@@ -19,9 +19,6 @@ gem 'logger'
 gem 'benchmark'
 gem 'mutex_m'
 
-# TODO: Migrate to a monorepo approach and move these plugins in the root Gemfile
-plugins_path = File.join(File.dirname(__FILE__), 'students', 'ios', 'fastlane', 'Pluginfile')
-eval_gemfile(plugins_path) if File.exist?(plugins_path)
-
-plugins_path = File.join(File.dirname(__FILE__), 'students', 'android', 'fastlane', 'Pluginfile')
+# Automatically load and register Fastlane plugins from the centralized tools directory
+plugins_path = File.join(File.dirname(__FILE__), 'tools', 'fastlane', 'Pluginfile')
 eval_gemfile(plugins_path) if File.exist?(plugins_path)
