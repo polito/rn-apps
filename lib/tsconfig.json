@@ -2,7 +2,7 @@
   "extends": "@react-native/typescript-config/tsconfig.json",
   "compilerOptions": {
     "baseUrl": ".",
-    "types": ["node", "jest"],
+    "types": ["node"],
     "paths": { "assets/*": ["../assets/*"] },
     "skipLibCheck": true
   },
