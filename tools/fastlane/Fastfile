@@ -1,3 +1,5 @@
+require "fileutils"
+
 @fastlane_dir = File.expand_path(FastlaneCore::FastlaneFolder.path)
 @monorepo_root = File.expand_path("../..", @fastlane_dir)
 
@@ -20,6 +22,27 @@ def build_props(app)
         "android.injected.signing.key.password"   => keystore_password,
     }
 end
+
+def prepare_native_project(app, platform)
+    UI.user_error!("Unsupported platform: #{platform}") unless %w[android ios].include?(platform)
+
+    # Students uses Expo CNG. Base and Faculty still use checked-in native projects.
+    return unless app == "students"
+
+    Dir.chdir(@monorepo_root) do
+        sh("NODE_ENV=production npm --workspace=students run prebuild -- --platform #{platform} --clean --no-install")
+    end
+
+    sentry_properties_path = ENV["SENTRY_PROPERTIES_PATH"]
+    if sentry_properties_path && !sentry_properties_path.empty?
+        FileUtils.install(sentry_properties_path, File.join(@monorepo_root, app, platform, "sentry.properties"), mode: 0o600)
+    end
+end
+
+def ios_project_name(app)
+    app == "students" ? "PoliTOStudents" : app
+end
+
 # -------------------------------------------
 
 before_all do |lane, options|
@@ -37,21 +60,26 @@ desc "- `bundle exec fastlane build app:students platform:android`"
 desc "- `bundle exec fastlane build app:students platform:ios`"
 
 lane :build do |options|
+    prepare_native_project(options[:app], options[:platform])
+    build_native(options)
+end
+
+private_lane :build_native do |options|
     app = options[:app]
     platform = options[:platform]
     is_release = options[:is_release] || false
 
     case platform
     when "ios"
+        project_name             = ios_project_name(app)
         app_ios_dir              = "#{@monorepo_root}/#{app}/ios"
         podfile_absolute_path    = "#{app_ios_dir}/Podfile"
-        workspace_absolute_path  = "#{app_ios_dir}/#{app}.xcworkspace"
+        workspace_absolute_path  = "#{app_ios_dir}/#{project_name}.xcworkspace"
         build_absolute_path      = "#{app_ios_dir}/build"
-        expo_plist_absolute_path = "#{app_ios_dir}/#{app}/Supporting/Expo.plist"
+        expo_plist_absolute_path = "#{app_ios_dir}/#{project_name}/Supporting/Expo.plist"
 
         Dir.chdir(app_ios_dir) do
-            # Only attempt to update the plist if the Expo.plist file actually exists.
-            if File.exist?(expo_plist_absolute_path)
+            if app == "students" && File.exist?(expo_plist_absolute_path)
                 update_plist(
                     plist_path: expo_plist_absolute_path,
                     block: proc do |plist|
@@ -71,7 +99,7 @@ lane :build do |options|
                 podfile: podfile_absolute_path
             )
             build_app(
-                scheme: "#{app}",
+                scheme: project_name,
                 export_method: "app-store",
                 workspace: workspace_absolute_path,
                 output_directory: build_absolute_path,
@@ -114,14 +142,16 @@ lane :release do |options|
     platform = options[:platform]
     target_apple_id = APP_STORE_IDS[app]
 
+    prepare_native_project(app, platform)
+
     case platform
     when "ios"
         app_ios_dir = "#{@monorepo_root}/#{app}/ios"
-        xcodeproj_absolute_path = "#{app_ios_dir}/#{app}.xcodeproj"
+        xcodeproj_absolute_path = "#{app_ios_dir}/#{ios_project_name(app)}.xcodeproj"
         Dir.chdir(app_ios_dir) do
             increment_build_number(xcodeproj: xcodeproj_absolute_path, build_number: ENV['BUILD_NO'])
             increment_version_number(xcodeproj: xcodeproj_absolute_path, version_number: ENV['APP_VERSION'])
-            build(app: app, platform: platform)
+            build_native(app: app, platform: platform)
             upload_to_testflight(
                 skip_submission: true,
                 skip_waiting_for_build_processing: true,
@@ -138,7 +168,7 @@ lane :release do |options|
         Dir.chdir(app_android_dir) do
             android_set_version_name(version_name: ENV['APP_VERSION'], gradle_file: app_gradle_file)
             android_set_version_code(version_code: ENV['BUILD_NO'], gradle_file: app_gradle_file)
-            build(app: app, platform: platform, is_release: true)
+            build_native(app: app, platform: platform, is_release: true)
             upload_to_play_store(
                 track: ENV['STORE_TRACK'] || "internal",
                 package_name: "it.polito.#{app}",
@@ -153,6 +183,7 @@ end
 
 lane :apk do |options|
     app = options[:app]
+    prepare_native_project(app, "android")
     app_android_dir = "#{@monorepo_root}/#{app}/android"
     app_gradle_file = "#{app_android_dir}/app/build.gradle"
     Dir.chdir(app_android_dir) do

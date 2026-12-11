@@ -29,7 +29,7 @@ export const useCheckForUpdate = () => {
         let token: string | void | null = null;
         try {
           token = await getFcmToken(false);
-        } catch (_) {
+        } catch {
           // Ignore error
         }
         const checkVersionResponse = await new Promise<UpdateInfo>((ok, no) => {
