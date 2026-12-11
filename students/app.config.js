@@ -82,7 +82,8 @@ module.exports = () => {
         color: '#002B49',
       },
       plugins: [
-        "@rnrepo/expo-config-plugin",
+        '@rnrepo/expo-config-plugin',
+        'expo-asset',
         [
           'expo-splash-screen',
           {
@@ -97,7 +98,7 @@ module.exports = () => {
             },
             ios: {
               imageWidth: 200,
-            }
+            },
           },
         ],
         [
@@ -117,7 +118,17 @@ module.exports = () => {
             RNMapboxMapsDownloadToken: process.env.MAPBOX_TOKEN,
           },
         ],
-        './withFirebaseNotificationConfig.js',
+        [
+          'expo-build-properties',
+          {
+            ios: {
+              useFrameworks: 'static',
+              forceStaticLinking: ['RNFBApp', 'RNFBMessaging'],
+            },
+          },
+        ],
+        '../tools/CNGscripts/withFirebaseNotificationConfig.js',
+        '../tools/CNGscripts/withAndroidManifestConfig.js',
       ],
     },
   };

@@ -13,7 +13,7 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { open } from 'react-native-file-viewer';
+import { open } from 'react-native-file-viewer-turbo';
 
 import {
   useApiContext,
