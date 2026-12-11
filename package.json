@@ -58,8 +58,13 @@
     "typescript": "~5.9.2"
   },
   "overrides": {
-    "react-native": "0.81.6",
-    "react": "19.1.4",
+    "react-native": "0.81.5",
+    "react": "19.1.0",
     "@types/react": "19.1.17"
+  },
+  "allowScripts": {
+    "@firebase/util@1.13.0": true,
+    "@sentry/cli@2.55.0": true,
+    "protobufjs@7.5.4": true
   }
 }
