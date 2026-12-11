@@ -3,6 +3,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +16,7 @@ import {
 } from 'react-native';
 
 import { faEllipsisVertical } from '@fortawesome/free-solid-svg-icons';
+import { hideFromScreenReader } from '@polito/lib/core';
 import {
   ActivityIndicator,
   AgendaCard,
@@ -25,19 +27,18 @@ import {
   CalendarHeader,
   Col,
   HeaderAccessory,
-  Icon,
   IconButton,
   Row,
+  StatefulMenuView,
   Tabs,
   Text,
   WeekNum,
-  faSeat,
   useBottomModal,
   useStylesheet,
   useTheme,
 } from '@polito/lib/ui';
 import { BookingSlot } from '@polito/student-api-client';
-import { MenuView, NativeActionEvent } from '@react-native-menu/menu';
+import { MenuComponentRef, NativeActionEvent } from '@react-native-menu/menu';
 import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useQueryClient } from '@tanstack/react-query';
@@ -63,6 +64,7 @@ import {
 } from '../../../core/queries/bookingHooks';
 import {
   canBeBookedWithSeatSelection,
+  getBookingSlotIcon,
   getBookingSlotStatus,
   getBookingStyle,
   getCalendarHours,
@@ -72,6 +74,7 @@ import {
 import { WeekFilter } from '../../agenda/components/WeekFilter';
 import { AgendaOption } from '../../agenda/types/AgendaOption';
 import { ServiceStackParamList } from '../../services/components/ServicesNavigator';
+import { BookingSlotIcon } from '../components/BookingSlotIcon';
 import { BookingSlotModal } from '../components/BookingSlotModal';
 import { BookingSlotsLegendModal } from '../components/BookingSlotsLegendModal';
 import { BookingSlotsStatusLegend } from '../components/BookingSlotsStatusLegend';
@@ -281,6 +284,8 @@ export const BookingSlotScreen = ({ route, navigation }: Props) => {
     [refetch, defaultAgendaLayout],
   );
 
+  const optionsMenuRef = useRef<MenuComponentRef>(null);
+
   const onPressLegend = useCallback(() => {
     if (Platform.OS === 'android') {
       showBottomModal(<BookingSlotsLegendModal close={closeBottomModal} />);
@@ -292,15 +297,24 @@ export const BookingSlotScreen = ({ route, navigation }: Props) => {
   useLayoutEffect(() => {
     navigation.setOptions({
       headerRight: () => (
-        <MenuView actions={screenOptions} onPressAction={onPressOption}>
+        <StatefulMenuView
+          ref={optionsMenuRef}
+          actions={screenOptions}
+          onPressAction={onPressOption}
+          accessible
+          accessibilityRole="button"
+          accessibilityLabel={t('common.options')}
+          accessibilityActions={[{ name: 'activate' }]}
+          onAccessibilityAction={() => optionsMenuRef.current?.show()}
+        >
           <IconButton
+            {...hideFromScreenReader}
             icon={faEllipsisVertical}
             color={palettes.primary['500']}
             size={fontSizes.lg}
             adjustSpacing="right"
-            accessibilityLabel={t('common.options')}
           />
-        </MenuView>
+        </StatefulMenuView>
       ),
     });
   }, [navigation, palettes, screenOptions, onPressOption, fontSizes.lg, t]);
@@ -427,10 +441,29 @@ export const BookingSlotScreen = ({ route, navigation }: Props) => {
                 ),
               );
 
+              const dayLabel = dt.toFormat('cccc d MMMM');
+              const cardAccessibilityLabel = [
+                dayLabel,
+                timeRange,
+                item.title,
+                statusLabel,
+                t('bookingsScreen.slotSeatsA11y', {
+                  booked: item.bookedPlaces,
+                  total: item.places || 0,
+                }),
+              ]
+                .filter(Boolean)
+                .join(', ');
+
               return (
                 <Row style={{ marginVertical: 8, marginHorizontal: 16 }}>
                   {isFirstOfDay ? (
-                    <Col style={styles.dayColumn}>
+                    <Col
+                      style={styles.dayColumn}
+                      accessible
+                      accessibilityRole="header"
+                      accessibilityLabel={dayLabel}
+                    >
                       {item.start.hasSame(DateTime.local(), 'day') ? (
                         <View style={[styles.dayBox, styles.todayBox]}>
                           <Text
@@ -470,6 +503,7 @@ export const BookingSlotScreen = ({ route, navigation }: Props) => {
                     <AgendaCard
                       title={item.title}
                       type={statusLabel}
+                      accessibilityLabel={cardAccessibilityLabel}
                       color={borderColor}
                       style={{
                         backgroundColor: borderColor,
@@ -479,11 +513,11 @@ export const BookingSlotScreen = ({ route, navigation }: Props) => {
                       time={timeRange}
                       onPress={() => handlePress(item)}
                     >
-                      <Row align="center">
-                        <Icon
-                          icon={faSeat}
+                      <Row align="center" gap={2.5}>
+                        <BookingSlotIcon
+                          icon={getBookingSlotIcon(item)}
                           color={color}
-                          style={{ marginRight: 10 }}
+                          size={fontSizes.md}
                         />
                         <Text>
                           {item.bookedPlaces} / {item.places || 0}
@@ -544,6 +578,7 @@ export const BookingSlotScreen = ({ route, navigation }: Props) => {
               cellMaxHeight={calendarCellHeight}
               showAllDayEventCell={false}
               swipeEnabled={false}
+              accessibleCells
               renderHeader={props => (
                 <CalendarHeader {...props} cellHeight={-1} />
               )}
@@ -585,8 +620,14 @@ export const BookingSlotScreen = ({ route, navigation }: Props) => {
                     }
                     onPress={() => handlePress(item)}
                   >
-                    {!isMini && <Icon icon={faSeat} color={color} />}
-                    <Text style={styles.placesText}>
+                    {!isMini && (
+                      <BookingSlotIcon
+                        icon={getBookingSlotIcon(item)}
+                        color={color}
+                        size={fontSizes.md}
+                      />
+                    )}
+                    <Text style={[styles.placesText, { color }]}>
                       {item.bookedPlaces} / {item.places || 0}
                     </Text>
                   </Pressable>
@@ -635,8 +676,9 @@ const createStyles = ({
       alignItems: 'center',
     },
     placesText: {
-      fontSize: fontSizes.xs,
-      fontWeight: fontWeights.normal,
+      fontSize: fontSizes['2xs'],
+      lineHeight: fontSizes['2xs'] * 1.5,
+      fontWeight: fontWeights.medium,
       marginTop: spacing[1],
     },
     dayColumn: {

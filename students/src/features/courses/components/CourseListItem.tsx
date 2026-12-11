@@ -4,9 +4,15 @@ import {
   GestureHandlerRootView,
 } from 'react-native-gesture-handler';
 
-import { Fragment, PropsWithChildren, useCallback, useMemo } from 'react';
+import {
+  Fragment,
+  PropsWithChildren,
+  useCallback,
+  useMemo,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, View } from 'react-native';
+import { AccessibilityInfo, Platform, View } from 'react-native';
 import ContextMenu from 'react-native-context-menu-view';
 import Animated, {
   useAnimatedStyle,
@@ -20,6 +26,8 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import {
   IS_ANDROID,
+  hideFromScreenReader,
+  useAccessibility,
   useOfflineDisabled,
   usePreferencesContext,
 } from '@polito/lib/core';
@@ -50,6 +58,8 @@ interface Props {
   course: CourseOverview;
   accessible?: boolean;
   accessibilityLabel?: string;
+  index?: number;
+  total?: number;
   badge?: number;
   showAllModules?: boolean;
 }
@@ -85,7 +95,12 @@ const Menu = ({
         isHidden: !isHidden,
       },
     });
-  }, [preferences, course.uniqueShortcode, isHidden]);
+    AccessibilityInfo.announceForAccessibility(
+      !isHidden
+        ? t('courseListItem.courseHidden')
+        : t('courseListItem.courseShown'),
+    );
+  }, [preferences, course.uniqueShortcode, isHidden, t]);
 
   return (
     <ContextMenu
@@ -112,9 +127,12 @@ export const CourseListItem = ({
   accessible,
   badge,
   showAllModules = false,
+  index: itemIndex,
+  total: itemTotal,
 }: Props) => {
   const { colors, spacing, palettes, fontSizes, dark } = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { buildCompositeListLabel } = useAccessibility();
   const preferences = usePreferencesContext<AppPreferences>();
   const styles = useStylesheet(createStyles);
   const { getUnreadsCountPerCourse } = useNotifications();
@@ -145,6 +163,16 @@ export const CourseListItem = ({
 
   const queryClient = useQueryClient();
   const pressed = useSharedValue<boolean>(true);
+  const [modulesExpanded, setModulesExpanded] = useState(true);
+
+  const toggleModules = useCallback(() => {
+    const next = !pressed.value;
+    pressed.value = next;
+    setModulesExpanded(next);
+    AccessibilityInfo.announceForAccessibility(
+      t(`common.openedStatus.${next}`),
+    );
+  }, [pressed, t]);
 
   const animatedHeight = useAnimatedStyle(() => ({
     transform: [
@@ -178,9 +206,7 @@ export const CourseListItem = ({
     );
   }, [course.cfu, course.enrollmentRole, course.isOverBooking, course.year, t]);
 
-  const tap = Gesture.Tap().onTouchesUp(() => {
-    pressed.value = !pressed.value;
-  });
+  const tap = Gesture.Tap().runOnJS(true).onTouchesUp(toggleModules);
 
   const hasModules = course.modules && course.modules.length > 0;
 
@@ -271,6 +297,51 @@ export const CourseListItem = ({
     [moduleTeacherIds, teacherQueries],
   );
 
+  const coursePrefs = preferences.courses[course?.uniqueShortcode];
+  const isHidden = coursePrefs?.isHidden ?? false;
+
+  const accessibleExtraText = useMemo(() => {
+    return IS_ANDROID ? '' : t('coursesScreen.longPress');
+  }, [t]);
+
+  const accessibleText = useMemo(() => {
+    let badgeCount = 0;
+    if (hasModules) {
+      badgeCount = getTotalModuleBadges();
+    } else if (badge) {
+      badgeCount = badge;
+    }
+
+    const label = buildCompositeListLabel(
+      [
+        course.name,
+        `${course.cfu} ${t('common.credits')}`,
+        badgeCount > 0
+          ? t('common.newItems', { count: badgeCount })
+          : undefined,
+        isHidden ? t('coursesScreen.notVisible') : undefined,
+        accessibleExtraText || undefined,
+      ],
+      itemIndex,
+      itemTotal,
+    );
+
+    return label || accessibilityLabel;
+  }, [
+    course.name,
+    course.cfu,
+    isHidden,
+    accessibleExtraText,
+    accessibilityLabel,
+    itemIndex,
+    itemTotal,
+    buildCompositeListLabel,
+    badge,
+    hasModules,
+    getTotalModuleBadges,
+    t,
+  ]);
+
   const courseListItem = (
     <ListItem
       accessible={accessible}
@@ -298,12 +369,18 @@ export const CourseListItem = ({
       }
       onPress={() => {
         if (hasModules) {
-          pressed.value = !pressed.value;
+          toggleModules();
         }
       }}
-      accessibilityLabel={`${accessibilityLabel} ${course.name}, ${
-        course.cfu
-      } ${t('common.credits')}`}
+      accessibilityLabel={accessibleText}
+      accessibilityHint={
+        hasModules ? t('common.tapToToggleSection') : undefined
+      }
+      accessibilityState={
+        hasModules ? { expanded: modulesExpanded } : undefined
+      }
+      accessibilityRole="button"
+      accessibilityLanguage={i18n.language}
       title={course.name}
       subtitle={subtitle}
       leadingItem={
@@ -317,17 +394,23 @@ export const CourseListItem = ({
             if (hasModules) {
               const totalModuleBadges = getTotalModuleBadges();
               return totalModuleBadges > 0 ? (
-                <UnreadBadge
-                  text={totalModuleBadges}
-                  style={Platform.OS === 'android' ? styles.badge : undefined}
-                />
+                <View importantForAccessibility="no-hide-descendants">
+                  <UnreadBadge
+                    text={totalModuleBadges}
+                    style={Platform.OS === 'android' ? styles.badge : undefined}
+                  />
+                </View>
               ) : null;
             }
-            return badge ? <UnreadBadge text={badge} /> : null;
+            return badge ? (
+              <View importantForAccessibility="no-hide-descendants">
+                <UnreadBadge text={badge} />
+              </View>
+            ) : null;
           })()}
           {hasModules ? (
             <GestureDetector gesture={tap}>
-              <Animated.View style={animatedChevron}>
+              <Animated.View style={animatedChevron} {...hideFromScreenReader}>
                 <IconButton
                   icon={faChevronDown}
                   color={dark ? palettes.gray[400] : colors.secondaryText}
@@ -342,6 +425,7 @@ export const CourseListItem = ({
                   <IconButton
                     noPadding
                     icon={faEllipsisVertical}
+                    accessibilityLabel={t('common.options')}
                     color={colors.secondaryText}
                     size={fontSizes.xl}
                   />
@@ -397,7 +481,11 @@ export const CourseListItem = ({
                         accessible={accessible}
                         disabled={isDisabled || module.isOverBooking}
                         linkTo={getModuleLink(module, originalIndex)}
-                        accessibilityLabel={`${accessibilityLabel} ${module.name}`}
+                        accessibilityLabel={buildCompositeListLabel(
+                          [`${accessibilityLabel} ${module.name}`],
+                          index,
+                          filteredModules.length,
+                        )}
                         title={module.name}
                         subtitle={getTeacherName(module.teacherId) ?? undefined}
                         leadingItem={
@@ -470,6 +558,7 @@ export const CourseListItem = ({
                             <IconButton
                               noPadding
                               icon={faEllipsisVertical}
+                              accessibilityLabel={t('common.options')}
                               color={colors.secondaryText}
                               size={fontSizes.xl}
                             />

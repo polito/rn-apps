@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
 import { dateFormatter, formatReadableDate } from '@polito/lib/core';
 import { ScreenDateTime } from '@polito/lib/ui';
@@ -28,10 +29,8 @@ export const BookingDateTime = ({
     `${startsAtTime} - ${endAtTime}`,
   ].join(', ');
 
-  return (
+  const dateTime = (
     <ScreenDateTime
-      accessibilityLabel={accessibilityLabel}
-      accessible={accessible}
       date={booking?.startsAt && formatReadableDate(booking.startsAt)}
       time={
         booking?.startsAt &&
@@ -39,5 +38,13 @@ export const BookingDateTime = ({
       }
       inListItem={inListItem}
     />
+  );
+
+  if (!accessible) return dateTime;
+
+  return (
+    <View accessible={true} accessibilityLabel={accessibilityLabel}>
+      {dateTime}
+    </View>
   );
 };

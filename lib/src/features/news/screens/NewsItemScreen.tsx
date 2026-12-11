@@ -4,6 +4,7 @@ import {
   ScrollView,
   StyleSheet,
   TouchableHighlight,
+  View,
 } from 'react-native';
 
 import {
@@ -18,6 +19,7 @@ import {
   formatDateFromString,
   useOpenInAppLink,
 } from '../../../core';
+import { hideFromScreenReader } from '../../../core/accessibility/hideFromScreenReader';
 import {
   ActivityIndicator,
   BottomBarSpacer,
@@ -75,7 +77,13 @@ export const NewsItemScreen = ({ route }: Props) => {
           <>
             {createdAt && (
               <Card accessible padded>
-                <Text variant="heading" weight="semibold" numberOfLines={1}>
+                <Text
+                  variant="heading"
+                  weight="semibold"
+                  numberOfLines={1}
+                  accessibilityRole="header"
+                  accessibilityLabel={`${t('newsScreen.createdAt')}${formatDate(createdAt)}`}
+                >
                   {t('newsScreen.createdAt')}
                   {formatDate(createdAt)}
                 </Text>
@@ -96,7 +104,7 @@ export const NewsItemScreen = ({ route }: Props) => {
               </Card>
             )}
             {htmlContent && (
-              <Card accessible>
+              <Card>
                 <HtmlView
                   props={{ source: { html: htmlContent } }}
                   variant="longProse"
@@ -107,6 +115,7 @@ export const NewsItemScreen = ({ route }: Props) => {
               <Text
                 variant="subHeading"
                 weight="semibold"
+                accessibilityRole="header"
                 style={{ marginBottom: spacing[1] }}
               >
                 {t('newsScreen.information')}
@@ -116,20 +125,16 @@ export const NewsItemScreen = ({ route }: Props) => {
                   <Row
                     style={styles.infoRow}
                     accessible
-                    accessibilityRole="text"
+                    accessibilityLabel={`${t('newsScreen.eventStartTime')}${formatDateFromString(eventStartTime)}`}
                   >
-                    <Icon
-                      icon={faCalendarAlt}
-                      style={styles.iconCalendar}
-                      color={palettes.secondary[600]}
-                    />
-                    <Text
-                      weight="normal"
-                      accessibilityLabel={[
-                        t('newsScreen.eventStartTime'),
-                        formatDateFromString(eventStartTime),
-                      ].join(' ')}
-                    >
+                    <View {...hideFromScreenReader}>
+                      <Icon
+                        icon={faCalendarAlt}
+                        style={styles.iconCalendar}
+                        color={palettes.secondary[600]}
+                      />
+                    </View>
+                    <Text weight="normal" accessible={false}>
                       {formatDateFromString(eventStartTime)}
                     </Text>
                   </Row>
@@ -141,14 +146,22 @@ export const NewsItemScreen = ({ route }: Props) => {
                     key={index}
                     accessible
                     accessibilityRole="link"
+                    accessibilityLabel={link.description}
+                    accessibilityHint={
+                      link.type === 'link'
+                        ? t('newsScreen.openLink')
+                        : t('newsScreen.openFile')
+                    }
                     style={styles.infoRow}
                   >
                     <Row align="center">
-                      <Icon
-                        icon={link.type === 'link' ? faInfoCircle : faFileAlt}
-                        style={styles.iconCalendar}
-                        color={palettes.secondary[600]}
-                      />
+                      <View {...hideFromScreenReader}>
+                        <Icon
+                          icon={link.type === 'link' ? faInfoCircle : faFileAlt}
+                          style={styles.iconCalendar}
+                          color={palettes.secondary[600]}
+                        />
+                      </View>
                       <Text weight="normal" variant="link" style={styles.link}>
                         {link.description}
                       </Text>

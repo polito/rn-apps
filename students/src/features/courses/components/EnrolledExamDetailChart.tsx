@@ -19,11 +19,13 @@ export const EnrolledExamDetailChart = ({
   statistics: undefined | CourseStatistics;
   noOfSections?: number;
 }) => {
-  const { palettes, colors, fontSizes, spacing } = useTheme();
+  const { dark, palettes, colors, fontSizes, spacing } = useTheme();
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
   const { fontWeights } = useTheme();
-  const chartColors = [palettes.green[500], palettes.red[500]];
+  const chartColors = [palettes.success[dark ? 600 : 400], palettes.error[500]];
+  const passedBorderColor = palettes.success[dark ? 400 : 600];
+  const passedBorderWidth = 2;
   const topLabelSpacing = spacing['3'];
   const barRadius = spacing[1];
 
@@ -45,7 +47,9 @@ export const EnrolledExamDetailChart = ({
         left: barWidth / 2 + (barWidth > 60 ? 10 : 0),
         color: colors.title,
       },
-      frontColor: palettes.green[500],
+      frontColor: chartColors[0],
+      barBorderWidth: passedBorderWidth,
+      barBorderColor: passedBorderColor,
       topLabelComponent: () => (
         <Text
           style={{
@@ -60,7 +64,7 @@ export const EnrolledExamDetailChart = ({
     },
     {
       value: statistics?.firstYear?.failed ?? 0,
-      frontColor: palettes.red[500],
+      frontColor: chartColors[1],
       topLabelComponent: () => (
         <Text
           style={{
@@ -85,7 +89,9 @@ export const EnrolledExamDetailChart = ({
         left: barWidth / 2 + (barWidth > 60 ? 10 : 0),
         color: colors.title,
       },
-      frontColor: palettes.green[500],
+      frontColor: chartColors[0],
+      barBorderWidth: passedBorderWidth,
+      barBorderColor: passedBorderColor,
       topLabelComponent: () => (
         <Text
           style={{
@@ -100,7 +106,7 @@ export const EnrolledExamDetailChart = ({
     },
     {
       value: statistics?.otherYears?.failed ?? 0,
-      frontColor: palettes.red[500],
+      frontColor: chartColors[1],
       topLabelComponent: () => (
         <Text
           style={{
@@ -118,41 +124,67 @@ export const EnrolledExamDetailChart = ({
   const hasData = barData.some(it => it.value !== undefined && it.value > 0);
 
   return (
-    <View
-      style={styles.graphCard}
-      accessible={false}
-      accessibilityElementsHidden={true}
-      importantForAccessibility="no-hide-descendants"
-    >
-      <NoChartDataContainer hasData={hasData}>
-        <BarChart
-          animationDuration={kChartAnimationDuration}
-          initialSpacing={initialSpacing}
-          data={hasData ? barData : emptyChartData}
-          barWidth={barWidth}
-          barBorderTopLeftRadius={barRadius}
-          barBorderTopRightRadius={barRadius}
-          spacing={hasData ? graphSpacing : 0}
-          isAnimated
-          yAxisTextStyle={styles.chartAxisLabel}
-          rulesColor={colors.divider}
-          yAxisColor="rgba(255,255,255,0)"
-          xAxisColor={colors.divider}
-          rulesType="solid"
-          noOfSections={noOfSections}
-          maxValue={Math.max(...barData.map(d => d.value || 0)) * 1.1}
-        />
-      </NoChartDataContainer>
+    <View style={styles.graphCard}>
+      <View
+        accessible={false}
+        accessibilityElementsHidden={true}
+        importantForAccessibility="no-hide-descendants"
+      >
+        <NoChartDataContainer hasData={hasData}>
+          <BarChart
+            animationDuration={kChartAnimationDuration}
+            initialSpacing={initialSpacing}
+            data={hasData ? barData : emptyChartData}
+            barWidth={barWidth}
+            barBorderTopLeftRadius={barRadius}
+            barBorderTopRightRadius={barRadius}
+            spacing={hasData ? graphSpacing : 0}
+            isAnimated
+            yAxisTextStyle={styles.chartAxisLabel}
+            rulesColor={colors.divider}
+            yAxisColor="rgba(255,255,255,0)"
+            xAxisColor={colors.divider}
+            rulesType="solid"
+            noOfSections={noOfSections}
+            maxValue={Math.max(...barData.map(d => d.value || 0)) * 1.1}
+          />
+        </NoChartDataContainer>
+      </View>
 
-      <Col>
-        <LegendItem
-          bulletColor={chartColors[0]}
-          text={t('courseStatisticsScreen.enrolledExamChartLegend.passed')}
-        />
-        <LegendItem
-          bulletColor={chartColors[1]}
-          text={t('courseStatisticsScreen.enrolledExamChartLegend.failed')}
-        />
+      <Col gap={1}>
+        <Col>
+          <LegendItem
+            bulletColor={chartColors[0]}
+            bulletBorderColor={passedBorderColor}
+            text={t('courseStatisticsScreen.enrolledExamChartLegend.passed')}
+          />
+          <LegendItem
+            indented
+            text={t('courseStatisticsScreen.enrolledExamChartLabel.firstYear')}
+            trailingText={(statistics?.firstYear?.succeeded ?? 0).toString()}
+          />
+          <LegendItem
+            indented
+            text={t('courseStatisticsScreen.enrolledExamChartLabel.otherYears')}
+            trailingText={(statistics?.otherYears?.succeeded ?? 0).toString()}
+          />
+        </Col>
+        <Col>
+          <LegendItem
+            bulletColor={chartColors[1]}
+            text={t('courseStatisticsScreen.enrolledExamChartLegend.failed')}
+          />
+          <LegendItem
+            indented
+            text={t('courseStatisticsScreen.enrolledExamChartLabel.firstYear')}
+            trailingText={(statistics?.firstYear?.failed ?? 0).toString()}
+          />
+          <LegendItem
+            indented
+            text={t('courseStatisticsScreen.enrolledExamChartLabel.otherYears')}
+            trailingText={(statistics?.otherYears?.failed ?? 0).toString()}
+          />
+        </Col>
       </Col>
     </View>
   );
