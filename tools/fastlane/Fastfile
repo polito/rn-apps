@@ -15,6 +15,8 @@ def build_props(app)
 
     UI.user_error!("Keystore not found: #{keystore_path}") unless File.file?(keystore_path)
 
+    env_name = "FL_#{app.upcase}_KEYSTORE_PW"
+
     {
         "android.injected.signing.store.file"     => keystore_path,
         "android.injected.signing.store.password" => keystore_password,
@@ -23,14 +25,14 @@ def build_props(app)
     }
 end
 
-def prepare_native_project(app, platform)
+def prepare_native_project(app, platform, clean = true)
     UI.user_error!("Unsupported platform: #{platform}") unless %w[android ios].include?(platform)
 
     # Students uses Expo CNG. Base and Faculty still use checked-in native projects.
     return unless app == "students"
 
     Dir.chdir(@monorepo_root) do
-        sh("NODE_ENV=production npm --workspace=students run prebuild -- --platform #{platform} --clean --no-install")
+        sh("NODE_ENV=production npm --workspace=students run prebuild -- --platform #{platform}#{clean ? ' --clean' : ''}")
     end
 
     sentry_properties_path = ENV["SENTRY_PROPERTIES_PATH"]
@@ -46,6 +48,9 @@ end
 # -------------------------------------------
 
 before_all do |lane, options|
+    ENV["SENTRY_ALLOW_FAILURE"] ||= "true"
+    ENV["SENTRY_DISABLE_AUTO_UPLOAD"] ||= "true" unless ENV["CI"]
+
     setup_ci if ENV['CI']
 end
 
@@ -75,7 +80,6 @@ private_lane :build_native do |options|
         app_ios_dir              = "#{@monorepo_root}/#{app}/ios"
         app_identifier           = "it.polito.#{app}"
         signing_type             = "appstore"
-        podfile_absolute_path    = "#{app_ios_dir}/Podfile"
         workspace_absolute_path  = "#{app_ios_dir}/#{project_name}.xcworkspace"
         build_absolute_path      = "#{app_ios_dir}/build"
         expo_plist_absolute_path = "#{app_ios_dir}/#{project_name}/Supporting/Expo.plist"
@@ -118,10 +122,6 @@ private_lane :build_native do |options|
                     profile_name: profile_name
                 )
             end
-            cocoapods(
-                use_bundle_exec: true, 
-                podfile: podfile_absolute_path
-            )
             build_app(
                 scheme: project_name,
                 export_method: "app-store",
@@ -184,7 +184,7 @@ lane :release do |options|
                 username: ENV['FL_APPLE_ID'],
                 team_id: ENV['FL_ITC_TEAM_ID'],
                 dev_portal_team_id: ENV['FL_DEV_PORTAL_TEAM_ID']
-            )
+            ) if ENV['PUSH_TESTFLIGHT'] == "true"
         end
     when "android"
         app_android_dir = "#{@monorepo_root}/#{app}/android"
@@ -198,7 +198,7 @@ lane :release do |options|
                 package_name: "it.polito.#{app}",
                 release_status: "draft",
                 json_key_data: ENV['FL_ANDROID_JSON_KEY'],
-            )
+            ) if %w[internal beta production].include?(ENV['STORE_TRACK'])
         end
     else
         UI.user_error!("Unsupported platform: #{platform}")
@@ -207,7 +207,7 @@ end
 
 lane :apk do |options|
     app = options[:app]
-    prepare_native_project(app, "android")
+    prepare_native_project(app, "android", false)
     app_android_dir = "#{@monorepo_root}/#{app}/android"
     app_gradle_file = "#{app_android_dir}/app/build.gradle"
     Dir.chdir(app_android_dir) do

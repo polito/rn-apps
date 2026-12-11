@@ -84,10 +84,8 @@ const withNotificationIcon = (config, { icon }) =>
     },
   ]);
 
-module.exports = config => {
-  const options = config.notification;
-
-  if (!options?.icon || !options?.color) {
+module.exports = (config, options = {}) => {
+  if (!options.icon || !options.color) {
     throw new Error('Missing notification icon or color');
   }
 

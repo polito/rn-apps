@@ -19,7 +19,6 @@ module.exports = () => {
       icon: iconPath,
       primaryColor: '#002B49',
       backgroundColor: '#002B49',
-      userInterfaceStyle: 'light',
       android: {
         package: isDev ? 'it.polito.students.dev' : 'it.polito.students',
         allowBackup: false,
@@ -58,7 +57,6 @@ module.exports = () => {
         icon: iconPath,
         googleServicesFile: './GoogleService-Info.plist',
         infoPlist: {
-          CFBundleDisplayName: appName,
           CFBundleName: appName,
           NSCameraUsageDescription: 'Scan documents',
           NSFaceIDUsageDescription:
@@ -76,10 +74,6 @@ module.exports = () => {
           UIBackgroundModes: ['fetch', 'remote-notification', 'audio'],
           UIViewControllerBasedStatusBarAppearance: false,
         },
-      },
-      notification: {
-        icon: './assets/icons/notification-icon.png',
-        color: '#002B49',
       },
       plugins: [
         '@rnrepo/expo-config-plugin',
@@ -127,7 +121,10 @@ module.exports = () => {
             },
           },
         ],
-        '../tools/CNGscripts/withFirebaseNotificationConfig.js',
+        ['../tools/CNGscripts/withFirebaseNotificationConfig.js', {
+          icon: './assets/icons/notification-icon.png',
+          color: '#002B49',
+        }],
         '../tools/CNGscripts/withAndroidManifestConfig.js',
         '../tools/CNGscripts/withAndroidGradleHeap.js',
       ],
