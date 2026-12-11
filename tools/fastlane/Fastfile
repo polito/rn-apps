@@ -73,6 +73,8 @@ private_lane :build_native do |options|
     when "ios"
         project_name             = ios_project_name(app)
         app_ios_dir              = "#{@monorepo_root}/#{app}/ios"
+        app_identifier           = "it.polito.#{app}"
+        signing_type             = "appstore"
         podfile_absolute_path    = "#{app_ios_dir}/Podfile"
         workspace_absolute_path  = "#{app_ios_dir}/#{project_name}.xcworkspace"
         build_absolute_path      = "#{app_ios_dir}/build"
@@ -89,11 +91,33 @@ private_lane :build_native do |options|
             end
             sync_code_signing(
                 git_url: ENV['FL_GIT_SECRETS_URL'],
-                app_identifier: "it.polito.#{app}",
-                type: "appstore", 
+                app_identifier: app_identifier,
+                type: signing_type,
                 readonly: true,
                 git_private_key: ENV['MATCH_GIT_PRIVATE_KEY']
             )
+            if app == "students"
+                profile_options = {
+                    app_identifier: app_identifier,
+                    type: Match.profile_type_sym(signing_type)
+                }
+                team_id = ENV[Match::Utils.environment_variable_name_team_id(**profile_options)]
+                profile_name = ENV[Match::Utils.environment_variable_name_profile_name(**profile_options)]
+                if team_id.to_s.empty? || profile_name.to_s.empty?
+                    UI.user_error!("Match did not provide an App Store profile and team for #{app_identifier}")
+                end
+
+                update_code_signing_settings(
+                    path: "#{app_ios_dir}/#{project_name}.xcodeproj",
+                    use_automatic_signing: false,
+                    targets: [project_name],
+                    build_configurations: ["Release"],
+                    sdk: "iphoneos*",
+                    team_id: team_id,
+                    code_sign_identity: "Apple Distribution",
+                    profile_name: profile_name
+                )
+            end
             cocoapods(
                 use_bundle_exec: true, 
                 podfile: podfile_absolute_path

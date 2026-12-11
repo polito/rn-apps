@@ -129,6 +129,7 @@ module.exports = () => {
         ],
         '../tools/CNGscripts/withFirebaseNotificationConfig.js',
         '../tools/CNGscripts/withAndroidManifestConfig.js',
+        '../tools/CNGscripts/withAndroidGradleHeap.js',
       ],
     },
   };
