@@ -110,6 +110,8 @@ export const TicketFaqsScreen = ({ navigation }: Props) => {
             <Row align="center" style={styles.searchBar}>
               <TextField
                 label={t('ticketFaqsScreen.search')}
+                accessibilityLabel={t('ticketFaqsScreen.findFAQ')}
+                accessibilityHint={t('ticketFaqsScreen.searchMinLengthHint')}
                 value={search}
                 onChangeText={setSearch}
                 onSubmitEditing={() => {

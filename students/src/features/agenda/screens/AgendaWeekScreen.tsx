@@ -1,4 +1,11 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AccessibilityInfo,
@@ -15,6 +22,7 @@ import {
 import {
   APP_TIMEZONE,
   hideFromScreenReader,
+  setTimeoutAccessibilityInfoHelper,
   useAnnounceLoading,
   useOfflineDisabled,
   usePreferencesContext,
@@ -99,21 +107,22 @@ export const AgendaWeekScreen = ({ navigation, route }: Props) => {
   } = useGetAgendaWeek(currentWeek);
   useAnnounceLoading(isFetching);
 
-  const calendarData = useMemo(() => {
-    const res = weekData?.data?.flatMap(week => week.items) ?? [];
-    if (res?.length === 0) {
-      setTimeout(() => {
-        AccessibilityInfo.announceForAccessibility(t('agendaScreen.noEvents'));
-      }, 500);
+  const calendarData = useMemo(
+    () => weekData?.data?.flatMap(week => week.items) ?? [],
+    [weekData?.data],
+  );
+
+  useEffect(() => {
+    if (!weekData?.data) return;
+    if (calendarData.length === 0) {
+      setTimeoutAccessibilityInfoHelper(t('agendaScreen.noEvents'), 500);
     } else {
-      setTimeout(() => {
-        AccessibilityInfo.announceForAccessibility(
-          [t('agendaScreen.totalEvents'), res.length].join(', '),
-        );
-      }, 500);
+      setTimeoutAccessibilityInfoHelper(
+        [t('agendaScreen.totalEvents'), calendarData.length].join(', '),
+        500,
+      );
     }
-    return res;
-  }, [t, weekData?.data]);
+  }, [calendarData, t, weekData?.data]);
 
   const calendarMax = useMemo(() => {
     return (

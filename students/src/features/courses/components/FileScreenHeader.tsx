@@ -48,6 +48,7 @@ export const FileScreenHeader = ({
             option: activeSort,
           })}
           accessibilityHint={t('courseFilesTab.openSortMenuHint')}
+          accessibilityState={{ disabled: isSelectDisabled }}
           style={{ flexDirection: 'row', alignItems: 'center' }}
         >
           <TextButton>{activeSort}</TextButton>

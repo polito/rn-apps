@@ -111,11 +111,7 @@ export const DegreeCourseScreen = ({ route }: Props) => {
           <Card style={styles.metricsCard}>
             <Row justify="space-between">
               <Grid>
-                <View
-                  style={GlobalStyles.grow}
-                  importantForAccessibility="yes"
-                  accessible={true}
-                >
+                <View style={GlobalStyles.grow} importantForAccessibility="yes">
                   <StatefulMenuView
                     actions={yearOptions}
                     onPressAction={async ({ nativeEvent: { event } }) => {

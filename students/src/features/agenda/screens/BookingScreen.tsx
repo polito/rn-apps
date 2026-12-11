@@ -209,7 +209,7 @@ export const BookingScreen = ({ navigation, route }: Props) => {
         refreshControl={<RefreshControl manual queries={[bookingsQuery]} />}
       >
         <SafeAreaView>
-          <View style={{ padding: spacing[5] }} accessible>
+          <View style={{ padding: spacing[5] }}>
             <ScreenTitle
               style={{ marginBottom: spacing[2] }}
               title={screenTitle}
@@ -274,7 +274,7 @@ export const BookingScreen = ({ navigation, route }: Props) => {
               />
             )}
           </OverviewList>
-          <Section style={{ marginTop: spacing[4] }} mb={0} accessible>
+          <Section style={{ marginTop: spacing[4] }} mb={0}>
             <SectionHeader
               title={t('bookingScreen.barCodeTitle')}
               accessible={false}

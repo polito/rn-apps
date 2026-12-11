@@ -379,7 +379,7 @@ export const TicketScreen = ({ route, navigation }: Props) => {
           !ticketQuery?.isLoading && !!ticket ? (
             <Pressable accessible={false}>
               <ChatBubble
-                accessibilityRole="text"
+                accessibilityRole="none"
                 accessibilityLabel={accessibilityMessageText}
                 style={styless.requestMessage}
               >

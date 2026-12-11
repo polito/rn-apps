@@ -24,7 +24,7 @@ export const LegendItem = ({
       gap={2.5}
       style={[styles.chartLegendRow, indented && styles.chartLegendRowIndented]}
       accessible={true}
-      accessibilityRole="text"
+      accessibilityRole="none"
       accessibilityLabel={[text, trailingText, trailingPercent]
         .filter(Boolean)
         .join(', ')}

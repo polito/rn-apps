@@ -12,6 +12,7 @@ import {
 import { faSearch } from '@fortawesome/free-solid-svg-icons';
 import {
   FileNavigatorID,
+  useAccessibility,
   useAccessibilityFocusOnScreenFocus,
   usePreferencesContext,
 } from '@polito/lib/core';
@@ -65,6 +66,7 @@ type Props = NativeStackScreenProps<
 >;
 
 const CourseDirectoryScreenContent = ({ route, navigation }: Props) => {
+  const { getListAccessibilityProps } = useAccessibility();
   const { courseId, directoryId, directoryName } = route.params;
   const screenRef = useAccessibilityFocusOnScreenFocus<TextInput>();
   const { t } = useTranslation();
@@ -277,6 +279,10 @@ const CourseDirectoryScreenContent = ({ route, navigation }: Props) => {
       ) : (
         <View style={{ flex: 1 }}>
           <FlatList
+            {...getListAccessibilityProps(
+              directoryName ?? t('common.file_plural'),
+              flattenedData.length,
+            )}
             contentInsetAdjustmentBehavior="automatic"
             data={flattenedData}
             extraData={{

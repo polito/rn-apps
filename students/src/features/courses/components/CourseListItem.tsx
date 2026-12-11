@@ -4,7 +4,13 @@ import {
   GestureHandlerRootView,
 } from 'react-native-gesture-handler';
 
-import { Fragment, PropsWithChildren, useCallback, useMemo } from 'react';
+import {
+  Fragment,
+  PropsWithChildren,
+  useCallback,
+  useMemo,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Platform, View } from 'react-native';
 import ContextMenu from 'react-native-context-menu-view';
@@ -20,6 +26,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import {
   IS_ANDROID,
+  hideFromScreenReader,
   useAccessibility,
   useOfflineDisabled,
   usePreferencesContext,
@@ -156,6 +163,16 @@ export const CourseListItem = ({
 
   const queryClient = useQueryClient();
   const pressed = useSharedValue<boolean>(true);
+  const [modulesExpanded, setModulesExpanded] = useState(true);
+
+  const toggleModules = useCallback(() => {
+    const next = !pressed.value;
+    pressed.value = next;
+    setModulesExpanded(next);
+    AccessibilityInfo.announceForAccessibility(
+      t(`common.openedStatus.${next}`),
+    );
+  }, [pressed, t]);
 
   const animatedHeight = useAnimatedStyle(() => ({
     transform: [
@@ -189,9 +206,7 @@ export const CourseListItem = ({
     );
   }, [course.cfu, course.enrollmentRole, course.isOverBooking, course.year, t]);
 
-  const tap = Gesture.Tap().onTouchesUp(() => {
-    pressed.value = !pressed.value;
-  });
+  const tap = Gesture.Tap().runOnJS(true).onTouchesUp(toggleModules);
 
   const hasModules = course.modules && course.modules.length > 0;
 
@@ -354,10 +369,16 @@ export const CourseListItem = ({
       }
       onPress={() => {
         if (hasModules) {
-          pressed.value = !pressed.value;
+          toggleModules();
         }
       }}
       accessibilityLabel={accessibleText}
+      accessibilityHint={
+        hasModules ? t('common.tapToToggleSection') : undefined
+      }
+      accessibilityState={
+        hasModules ? { expanded: modulesExpanded } : undefined
+      }
       accessibilityRole="button"
       accessibilityLanguage={i18n.language}
       title={course.name}
@@ -389,7 +410,7 @@ export const CourseListItem = ({
           })()}
           {hasModules ? (
             <GestureDetector gesture={tap}>
-              <Animated.View style={animatedChevron}>
+              <Animated.View style={animatedChevron} {...hideFromScreenReader}>
                 <IconButton
                   icon={faChevronDown}
                   color={dark ? palettes.gray[400] : colors.secondaryText}

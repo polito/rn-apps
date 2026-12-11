@@ -73,12 +73,7 @@ export const MessagingView = ({
           />
         )}
         <Row align="flex-end">
-          <Pressable
-            disabled={disabled}
-            accessibilityRole="button"
-            accessibilityLabel={t('messagingView.pickFile')}
-            accessibilityState={{ disabled }}
-          >
+          <Pressable disabled={disabled} accessible={false}>
             <AttachmentMenu
               disabled={disabled}
               onAttachmentChange={onAttachmentChange}
