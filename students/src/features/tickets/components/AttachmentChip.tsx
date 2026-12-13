@@ -71,6 +71,7 @@ export const AttachmentChip = ({
       {!!onClearAttachment && (
         <IconButton
           icon={faTimes}
+          accessibilityLabel={t('common.removeAttachment')}
           onPress={onClearAttachment}
           style={styles.cancelButton}
         />

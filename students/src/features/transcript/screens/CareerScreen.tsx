@@ -182,7 +182,7 @@ export const CareerScreen = () => {
         <SafeAreaView>
           <Section>
             <SectionHeader title={t('transcriptMetricsScreen.yourCareer')} />
-            <Card style={styles.chartCard} accessible={true}>
+            <Card style={styles.chartCard}>
               <View style={GlobalStyles.grow}>
                 <Metric
                   title={t('transcriptMetricsScreen.acquiredCreditsLabel')}
@@ -190,11 +190,12 @@ export const CareerScreen = () => {
                     totalCredits ?? '--'
                   } CFU`}
                   style={styles.spaceBottom}
+                  accessible
                   accessibilityLabel={`${t(
-                    'transcriptMetricsScreen.acquiredCreditsLabel',
-                  )}: ${totalAcquiredCredits} ${t(
+                    'transcriptMetricsScreen.acquiredCreditsLabelTotal',
+                  )}: ${totalAcquiredCredits ?? ''} ${t(
                     'common.of',
-                  )} ${totalCredits}`}
+                  )} ${totalCredits ?? ''}`}
                 />
                 <Metric
                   title={t('transcriptMetricsScreen.attendedCreditsLabel')}
@@ -202,11 +203,12 @@ export const CareerScreen = () => {
                     totalCredits ?? '--'
                   } CFU`}
                   color={palettes.primary[400]}
+                  accessible
                   accessibilityLabel={`${t(
-                    'transcriptMetricsScreen.attendedCreditsLabel',
-                  )}: ${totalAttendedCredits} ${t(
+                    'transcriptMetricsScreen.attendedCreditsLabelTot',
+                  )}: ${totalAttendedCredits ?? ''} ${t(
                     'common.of',
-                  )} ${totalCredits}`}
+                  )} ${totalCredits ?? ''}`}
                 />
               </View>
               <ProgressChart
@@ -225,18 +227,19 @@ export const CareerScreen = () => {
 
           <Section>
             <SectionHeader title={t('transcriptMetricsScreen.thisYear')} />
-            <Card style={styles.chartCard} accessible={true}>
+            <Card style={styles.chartCard}>
               <View style={GlobalStyles.grow}>
                 <Metric
                   title={t('transcriptMetricsScreen.acquiredCreditsLabel')}
                   value={`${enrollmentAcquiredCredits ?? '--'}/${
                     enrollmentCredits ?? '--'
                   } CFU`}
+                  accessible
                   accessibilityLabel={`${t(
-                    'transcriptMetricsScreen.acquiredCreditsLabel',
-                  )}: ${enrollmentAcquiredCredits} ${t(
+                    'transcriptMetricsScreen.acquiredCreditsLabelTotal',
+                  )}: ${enrollmentAcquiredCredits ?? ''} ${t(
                     'common.of',
-                  )} ${enrollmentCredits}`}
+                  )} ${enrollmentCredits ?? ''}`}
                   style={styles.spaceBottom}
                 />
                 <Metric
@@ -244,11 +247,12 @@ export const CareerScreen = () => {
                   value={`${enrollmentAttendedCredits ?? '--'}/${
                     enrollmentCredits ?? '--'
                   } CFU`}
+                  accessible
                   accessibilityLabel={`${t(
-                    'transcriptMetricsScreen.attendedCreditsLabel',
-                  )}: ${enrollmentCredits} ${t(
+                    'transcriptMetricsScreen.attendedCreditsLabelTot',
+                  )}: ${enrollmentAttendedCredits ?? ''} ${t(
                     'common.of',
-                  )} ${enrollmentCredits}`}
+                  )} ${enrollmentCredits ?? ''}`}
                   color={palettes.primary[400]}
                 />
               </View>
@@ -275,7 +279,7 @@ export const CareerScreen = () => {
                 color: colors.link,
               }}
             />
-            <Card style={styles.metricsCard} accessible={true}>
+            <Card style={styles.metricsCard}>
               <Col>
                 <>
                   <Row>
@@ -289,6 +293,12 @@ export const CareerScreen = () => {
                         studentQuery.data?.averageGrade,
                       )}
                       style={GlobalStyles.grow}
+                      accessible
+                      accessibilityLabel={[
+                        t('transcriptMetricsScreen.weightedAverageLabel'),
+                        studentQuery.data?.averageGrade ||
+                          t('common.notAvailable'),
+                      ].join(', ')}
                     />
                   </Row>
                 </>
@@ -305,6 +315,15 @@ export const CareerScreen = () => {
                     )}
                     color={palettes.primary[400]}
                     style={GlobalStyles.grow}
+                    accessible
+                    accessibilityLabel={[
+                      t('transcriptMetricsScreen.estimatedFinalGrade'),
+                      studentQuery.data?.estimatedFinalGrade
+                        ? formatFinalGrade(
+                            studentQuery.data?.estimatedFinalGrade,
+                          )
+                        : t('common.notAvailable'),
+                    ].join(', ')}
                   />
                 </Row>
 
@@ -321,6 +340,12 @@ export const CareerScreen = () => {
                           studentQuery.data?.mastersAdmissionAverageGrade,
                         )}
                         style={GlobalStyles.grow}
+                        accessible
+                        accessibilityLabel={[
+                          t('transcriptMetricsScreen.finalAverageLabel'),
+                          studentQuery.data?.mastersAdmissionAverageGrade ||
+                            t('common.notAvailable'),
+                        ].join(', ')}
                       />
                     </Row>
                   </>
@@ -338,7 +363,7 @@ export const CareerScreen = () => {
                   color: colors.link,
                 }}
               />
-              <Card style={styles.metricsCard} accessible={true}>
+              <Card style={styles.metricsCard}>
                 <Metric
                   title={t('transcriptMetricsScreen.onTimeScores')}
                   value={formatExamOnTime(
@@ -347,6 +372,16 @@ export const CareerScreen = () => {
                   )}
                   style={GlobalStyles.grow}
                   color={palettes.success[dark ? 400 : 700]}
+                  accessible
+                  accessibilityLabel={[
+                    t('transcriptMetricsScreen.onTimeScores'),
+                    formatExamOnTime(
+                      totalOnTimeExamPoints,
+                      maxOnTimeExamPoints,
+                    ),
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
                 />
               </Card>
             </Section>
