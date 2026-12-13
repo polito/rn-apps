@@ -190,11 +190,12 @@ export const CareerScreen = () => {
                     totalCredits ?? '--'
                   } CFU`}
                   style={styles.spaceBottom}
+                  accessible
                   accessibilityLabel={`${t(
                     'transcriptMetricsScreen.acquiredCreditsLabelTotal',
-                  )}: ${totalAcquiredCredits} ${t(
+                  )}: ${totalAcquiredCredits ?? ''} ${t(
                     'common.of',
-                  )} ${totalCredits}`}
+                  )} ${totalCredits ?? ''}`}
                 />
                 <Metric
                   title={t('transcriptMetricsScreen.attendedCreditsLabel')}
@@ -202,11 +203,12 @@ export const CareerScreen = () => {
                     totalCredits ?? '--'
                   } CFU`}
                   color={palettes.primary[400]}
+                  accessible
                   accessibilityLabel={`${t(
                     'transcriptMetricsScreen.attendedCreditsLabelTot',
-                  )}: ${totalAttendedCredits} ${t(
+                  )}: ${totalAttendedCredits ?? ''} ${t(
                     'common.of',
-                  )} ${totalCredits}`}
+                  )} ${totalCredits ?? ''}`}
                 />
               </View>
               <ProgressChart
@@ -232,11 +234,12 @@ export const CareerScreen = () => {
                   value={`${enrollmentAcquiredCredits ?? '--'}/${
                     enrollmentCredits ?? '--'
                   } CFU`}
+                  accessible
                   accessibilityLabel={`${t(
                     'transcriptMetricsScreen.acquiredCreditsLabelTotal',
-                  )}: ${enrollmentAcquiredCredits} ${t(
+                  )}: ${enrollmentAcquiredCredits ?? ''} ${t(
                     'common.of',
-                  )} ${enrollmentCredits}`}
+                  )} ${enrollmentCredits ?? ''}`}
                   style={styles.spaceBottom}
                 />
                 <Metric
@@ -244,11 +247,12 @@ export const CareerScreen = () => {
                   value={`${enrollmentAttendedCredits ?? '--'}/${
                     enrollmentCredits ?? '--'
                   } CFU`}
+                  accessible
                   accessibilityLabel={`${t(
                     'transcriptMetricsScreen.attendedCreditsLabelTot',
-                  )}: ${enrollmentAttendedCredits} ${t(
+                  )}: ${enrollmentAttendedCredits ?? ''} ${t(
                     'common.of',
-                  )} ${enrollmentCredits}`}
+                  )} ${enrollmentCredits ?? ''}`}
                   color={palettes.primary[400]}
                 />
               </View>
@@ -368,6 +372,16 @@ export const CareerScreen = () => {
                   )}
                   style={GlobalStyles.grow}
                   color={palettes.success[dark ? 400 : 700]}
+                  accessible
+                  accessibilityLabel={[
+                    t('transcriptMetricsScreen.onTimeScores'),
+                    formatExamOnTime(
+                      totalOnTimeExamPoints,
+                      maxOnTimeExamPoints,
+                    ),
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
                 />
               </Card>
             </Section>
