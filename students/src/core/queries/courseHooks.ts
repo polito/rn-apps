@@ -11,7 +11,6 @@ import {
   CourseFileOverview,
   CourseModuleEdition,
   CoursePreferencesRequest,
-  Symbol as CourseStyle,
   CoursesApi,
   UploadCourseAssignmentRequest,
 } from '@polito/student-api-client';
@@ -625,28 +624,6 @@ export const useGetCourseExams = (
         return exam.courseShortcode === courseShortcode;
       }),
     enabled: courseShortcode !== undefined && exams !== undefined,
-  });
-};
-
-export type CourseStyleRequest = Omit<CourseStyle, 'color'> & {
-  color?: string;
-};
-
-export const useUpdateCourseStyle = () => {
-  const coursesClient = useCoursesClient();
-
-  return useMutation({
-    mutationFn: ({
-      courseId,
-      style,
-    }: {
-      courseId: number;
-      style: CourseStyleRequest | null;
-    }) =>
-      coursesClient.updateCoursePreferences(
-        { courseId, coursePreferencesRequest: {} },
-        async () => ({ body: { style } as unknown as RequestInit['body'] }),
-      ),
   });
 };
 

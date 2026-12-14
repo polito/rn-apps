@@ -57,7 +57,6 @@ export interface LectureItem extends BaseAgendaItem {
   virtualClassrooms: RelatedVirtualClassroom[];
   color?: string;
   icon?: string;
-  shortName?: string;
   uniqueShortcode?: string;
 }
 

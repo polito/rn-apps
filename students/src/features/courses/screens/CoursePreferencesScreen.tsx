@@ -10,7 +10,6 @@ import {
   faChevronRight,
   faCircle,
   faFile,
-  faFont,
   faIcons,
   faVideoCamera,
 } from '@fortawesome/free-solid-svg-icons';
@@ -18,7 +17,6 @@ import { useFeedbackContext, usePreferencesContext } from '@polito/lib/core';
 import { courseColors, courseIcons } from '@polito/lib/features/courses';
 import {
   BottomBarSpacer,
-  BottomModal,
   Icon,
   ListItem,
   OverviewList,
@@ -26,7 +24,6 @@ import {
   Section,
   SectionHeader,
   SwitchListItem,
-  useBottomModal,
   useTheme,
 } from '@polito/lib/ui';
 import { useFocusEffect } from '@react-navigation/native';
@@ -49,7 +46,6 @@ import { formatFileSize } from '~/utils/files';
 
 import { useConfirmationDialog } from '../../../core/hooks/useConfirmationDialog';
 import { TeachingStackParamList } from '../../teaching/components/TeachingNavigator';
-import { CourseShortNameBottomModal } from '../components/CourseShortNameBottomModal';
 import { CourseContext, useCourseContext } from '../contexts/CourseContext';
 
 const CleanCourseFilesListItem = () => {
@@ -193,11 +189,6 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
   };
 
   const selectedColor = coursePrefs?.color || defaultPrefs.color;
-  const {
-    open: showBottomModal,
-    close: closeBottomModal,
-    modal: bottomModal,
-  } = useBottomModal();
 
   return (
     <CourseContext.Provider value={courseId}>
@@ -248,34 +239,6 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
                       size={fontSizes['2xl']}
                     />
                   }
-                />
-                <ListItem
-                  title={t('coursePreferencesScreen.shortName')}
-                  subtitle={
-                    coursePrefs?.shortName ||
-                    t('coursePreferencesScreen.shortNameSubtitle')
-                  }
-                  isAction
-                  onPress={() =>
-                    showBottomModal(
-                      <CourseShortNameBottomModal
-                        initialValue={coursePrefs?.shortName}
-                        onClose={closeBottomModal}
-                        onConfirm={shortName => {
-                          updatePreference('courses', {
-                            ...coursesPrefs,
-                            [uniqueShortcode]: {
-                              ...defaultPrefs,
-                              ...coursePrefs,
-                              shortName,
-                            },
-                          });
-                          closeBottomModal();
-                        }}
-                      />,
-                    )
-                  }
-                  leadingItem={<Icon icon={faFont} size={fontSizes['2xl']} />}
                 />
                 <SwitchListItem
                   title={t('coursePreferencesScreen.showInExtracts')}
@@ -410,7 +373,6 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
           <BottomBarSpacer />
         </SafeAreaView>
       </ScrollView>
-      <BottomModal dismissable {...bottomModal} />
     </CourseContext.Provider>
   );
 };

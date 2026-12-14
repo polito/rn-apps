@@ -569,9 +569,7 @@
     "lecturesSubtitle": "New lectures available",
     "noticesSubtitle": "News sent by the professor",
     "showInExtracts": "Show in extracts",
-    "showInExtractsSubtitle": "In home screen and agenda",
-    "shortName": "Short name",
-    "shortNameSubtitle": "Customize the course name in your calendar"
+    "showInExtractsSubtitle": "In home screen and agenda"
   },
   "courseScreen": {
     "fileDownloadFailed": "The download failed. Please try again later.",
@@ -1036,7 +1034,7 @@
     "validUntil": "Valid until {{date}} at {{time}}"
   },
   "teachingScreen": {
-    "allCoursesHidden": "There are no visible courses",
+    "allCoursesHidden": "You've hidden all your courses",
     "cpdTitle": "CPD Surveys",
     "eventTitle": "QR Code Event Passes",
     "title": "Teaching"
@@ -1193,11 +1191,5 @@
   },
   "videoPlayer": {
     "speedSectionTitle": "Speed"
-  },
-  "courseShortNameModal": {
-    "title": "Edit short name",
-    "description": "Choose a short name to easily recognize the course in your calendar",
-    "label": "Short name",
-    "counter": "{{count}} of {{max}} characters"
   }
 }

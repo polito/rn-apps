@@ -16,7 +16,6 @@ export const processLectures = (
       if (item.type === 'lecture' && item.uniqueShortcode) {
         return {
           ...item,
-          shortName: courses[item.uniqueShortcode].shortName,
           icon: courses[item.uniqueShortcode].icon,
           color: courses[item.uniqueShortcode].color,
         };
