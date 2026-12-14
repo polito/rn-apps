@@ -1,25 +1,27 @@
-const montserratVariants = {
-  Regular: '400Regular',
-  Italic: '400Regular_Italic',
-  Medium: '500Medium',
-  MediumItalic: '500Medium_Italic',
-  SemiBold: '600SemiBold',
-  SemiBoldItalic: '600SemiBold_Italic',
-  Bold: '700Bold',
-  BoldItalic: '700Bold_Italic',
-  ExtraBold: '800ExtraBold',
-  ExtraBoldItalic: '800ExtraBold_Italic',
-};
-
-const montserratFonts = Object.entries(montserratVariants).map(
-  ([name, variant]) => ({
-    fontFamily: `Montserrat-${name}`,
-    weight: parseInt(variant, 10),
-    style: variant.endsWith('_Italic') ? 'italic' : 'normal',
+const montserratFonts = [
+  ['Regular', '400Regular'],
+  ['Italic', '400Regular_Italic'],
+  ['Medium', '500Medium'],
+  ['MediumItalic', '500Medium_Italic'],
+  ['SemiBold', '600SemiBold'],
+  ['SemiBoldItalic', '600SemiBold_Italic'],
+  ['Bold', '700Bold'],
+  ['BoldItalic', '700Bold_Italic'],
+  ['ExtraBold', '800ExtraBold'],
+  ['ExtraBoldItalic', '800ExtraBold_Italic'],
+].map(([face, variant]) => ({
+  family: `Montserrat-${face}`,
+  definition: {
     path: require.resolve(
       `@expo-google-fonts/montserrat/${variant}/Montserrat_${variant}.ttf`,
     ),
-  }),
+    weight: parseInt(variant, 10),
+    style: variant.endsWith('_Italic') ? 'italic' : 'normal',
+  },
+}));
+
+const montserratDefinitions = montserratFonts.map(
+  ({ definition }) => definition,
 );
 
 module.exports = () => {
@@ -106,26 +108,22 @@ module.exports = () => {
           'expo-font',
           {
             ios: {
-              fonts: montserratFonts.map(({ path }) => path),
+              fonts: montserratDefinitions.map(({ path }) => path),
             },
             android: {
               fonts: [
                 {
                   fontFamily: 'Montserrat',
-                  fontDefinitions: montserratFonts.map(
-                    ({ path, weight, style }) => ({
-                      path,
-                      weight,
-                      style,
-                    }),
-                  ),
+                  fontDefinitions: montserratDefinitions,
                 },
-                ...montserratFonts.map(
-                  ({ fontFamily, path, weight, style }) => ({
-                    fontFamily,
-                    fontDefinitions: [{ path, weight, style }],
-                  }),
-                ),
+                ...montserratFonts.map(({ family, definition }) => ({
+                  fontFamily: family,
+                  // Shared text styles set weight and italic on Montserrat-Regular.
+                  fontDefinitions:
+                    family === 'Montserrat-Regular'
+                      ? montserratDefinitions
+                      : [definition],
+                })),
               ],
             },
           },

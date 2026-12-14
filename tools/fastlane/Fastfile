@@ -15,8 +15,6 @@ def build_props(app)
 
     UI.user_error!("Keystore not found: #{keystore_path}") unless File.file?(keystore_path)
 
-    env_name = "FL_#{app.upcase}_KEYSTORE_PW"
-
     {
         "android.injected.signing.store.file"     => keystore_path,
         "android.injected.signing.store.password" => keystore_password,
