@@ -13,11 +13,14 @@ import {
   faVideo,
 } from '@fortawesome/free-solid-svg-icons';
 
+import { TEACHING_TYPES } from '../constants/teachingTypes';
+
 export interface Notice {
   id: number;
   title: string;
   content: string;
-  startDate: string;
+  alwaysVisible?: boolean;
+  startDate: string; // startDate is the date when the notice becomes visible or if the notice is always visible, it is the date when the notice was published
   endDate?: string;
   visible: boolean;
 }
@@ -27,8 +30,34 @@ export interface Staff {
   name: string;
   role: string;
   access: string;
-  idProfile?: number;
+  idProfile: number;
+  teachingType?: (typeof TEACHING_TYPES)[number]['code'];
 }
+
+// Converts a `Person` (from student API) into the local `Staff` shape.
+// The function is intentionally lightweight: it prefers `firstName`/`lastName`
+// when available and falls back to `name`/`surname`. `access` defaults to
+// an empty string (which is normalized elsewhere to a partial access).
+export const personToStaff = (
+  person: any,
+  role: string = 'Collaboratore',
+  access: string = '',
+): Staff => {
+  const rawId = (person && (person.id ?? person._id)) ?? 0;
+  const id = typeof rawId === 'number' ? rawId : Number(rawId) || 0;
+
+  const firstName = person?.firstName ?? person?.name ?? '';
+  const lastName = person?.lastName ?? person?.surname ?? '';
+  const name = `${firstName} ${lastName}`.trim() || String(person?.name ?? '');
+
+  return {
+    id,
+    name,
+    role,
+    access,
+    idProfile: id,
+  };
+};
 
 interface ExamCall {
   id: number;
@@ -47,13 +76,17 @@ interface File {
   dirId: number;
 }
 
-interface Assignment {
+export interface Assignment {
   id: number;
   name: string;
   date: string;
   size: number;
   student: string;
   mimeType: string;
+  description?: string;
+  studentName?: string;
+  unread?: boolean;
+  removalRequested?: boolean;
 }
 
 interface Directory {
@@ -62,7 +95,7 @@ interface Directory {
   files: File[];
 }
 
-interface Lesson {
+export interface Lesson {
   id: number;
   title: string;
   date: string;
@@ -70,22 +103,32 @@ interface Lesson {
   content?: string;
   staff?: Staff[];
   room?: string;
+  placeId?: string;
   language?: string;
+  status?: 'compiled' | 'to compile' | 'draft';
+  team?: number;
 }
+
+type StudentExamStatus = 'yes' | 'no';
 
 interface Student {
   id: string;
   name: string;
   surname: string;
   year: string;
-  exam: string;
+  exam: StudentExamStatus;
+  gender?: string;
   cityOfBirth: string;
+  countryOfBirth?: string;
   degreeCourse: string;
   passedExams: string[];
   passedExamsDate: string[];
+  /** When set, overrides catalog lookup for passed-exam lesson code (same length as passedExams). */
+  passedExamsLessonCode?: string[];
+  passedExamsLessonCfu?: number[];
 }
 
-interface Group {
+interface Team {
   id: number;
   title: string;
   students: Student[];
@@ -137,7 +180,7 @@ interface Course {
   lessons: Lesson[];
   assignments: Assignment[];
   students: Student[];
-  groups: Group[];
+  teams: Team[];
 }
 
 interface Exam {
@@ -282,12 +325,7 @@ interface CoursesContextType {
   updateCourseNotice: (
     courseId: number,
     noticeId: number,
-    updatedNotice: {
-      title: string;
-      content: string;
-      startDate: string;
-      endDate: string;
-    },
+    updatedNotice: Notice,
   ) => void;
   updateCourseFile: (
     courseId: number,
@@ -308,12 +346,12 @@ interface CoursesContextType {
   ) => void;
   addDirectoryToCourse: (courseId: number, directory: Directory) => void;
   removeDirectoryFromCourse: (courseId: number, directoryId: number) => void;
-  addGroupToCourse: (courseId: number, newGroup: Group) => void;
-  removeGroupFromCourse: (courseId: number, groupId: number) => void;
-  updateGroupInCourse: (
+  addTeamToCourse: (courseId: number, newTeam: Team) => void;
+  removeTeamFromCourse: (courseId: number, teamId: number) => void;
+  updateTeamInCourse: (
     courseId: number,
-    groupId: number,
-    updatedGroup: Group,
+    teamId: number,
+    updatedTeam: Team,
   ) => void;
   toggleFavoriteProfile: () => void;
   getCourseById: (id: number) => Course | undefined;
@@ -349,43 +387,96 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           title: 'Cambio aula per lezione di domani',
           content:
             'Gentili studenti e studentesse,si comunica che, a partire dalla data di lunedì 22 aprile 2025, le lezioni del corso di [Nome del Corso] tenute dal Prof. [Cognome Docente] non si svolgeranno più nell’aula originariamente prevista (Aula [vecchia]) bensì in Aula [nuova], situata presso il [nome edificio / piano].',
-          startDate: '2024-10-04',
+          startDate: '2024-04-10',
+          endDate: '2024-04-22',
           visible: true,
         },
         {
           id: 2,
           title: 'Avviso',
           content: 'Lezione di Matematica sospesa per il ponte del 1 Maggio.',
-          startDate: '2024-25-04',
+          alwaysVisible: true,
+          startDate: '2024-04-15',
+          visible: true,
+        },
+        {
+          id: 3,
+          title: 'Lezione annullata',
+          content: 'Lezione di Matematica annullata per motivi organizzativi.',
+          startDate: '2024-04-20',
+          visible: false,
+        },
+        {
+          id: 4,
+          title: 'Cambio aula dal 18/04/2026',
+          content:
+            'A partire dal 18/04/2026, la lezione del corso di Matematica si svolgerà in aula 5.',
+          startDate: '2026-04-18',
+          alwaysVisible: true,
           visible: true,
         },
       ],
       assignments: [
         {
           id: 1,
-          name: 'Laboratorio 1',
-          date: '2024-10-04',
-          size: 100,
-          student: 'S317657',
-          mimeType: 'pdf',
+          name: 'PresentationGroup03',
+          date: '2025-11-17',
+          size: 2048,
+          student: 's348759',
+          studentName: 'Annone Giuliana',
+          mimeType: 'zip',
+          unread: true,
+          description:
+            'Presentazione su robotica avanzata e automazione. Gruppo 03.',
         },
         {
           id: 2,
-          name: 'Laboratorio 1',
-          date: '2024-25-04',
-          size: 100,
-          student: 'S317658',
-          mimeType: 'pdf',
+          name: 'PresentationGroup02',
+          date: '2025-11-15',
+          size: 1536,
+          student: 's345658',
+          studentName: 'Giovenco Lorenzo',
+          mimeType: 'zip',
+        },
+        {
+          id: 3,
+          name: 'PresentationGroup01',
+          date: '2025-11-12',
+          size: 1024,
+          student: 's317657',
+          studentName: 'Rossi Mario',
+          mimeType: 'zip',
+          removalRequested: true,
         },
       ],
       staff: [
-        { id: 1, name: 'Tu', role: 'Titolare', access: 'Può eliminare' },
+        {
+          id: 1,
+          name: 'Tu',
+          role: 'Titolare',
+          access: 'Può eliminare',
+          idProfile: 0,
+        },
         {
           id: 2,
           name: 'Mario Rossi',
           role: 'Collaboratore',
           access: 'Può leggere',
           idProfile: 9,
+        },
+        {
+          id: 3,
+          name: 'Luca Rossi',
+          role: 'Collaboratore',
+          access: 'Può modificare',
+          idProfile: 1,
+        },
+        {
+          id: 4,
+          name: 'Giulia Verdi',
+          role: 'Collaboratore',
+          access: 'Può leggere',
+          idProfile: 2,
         },
       ],
       examcalls: [
@@ -451,10 +542,48 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           title: 'Lezione 1',
           date: '2024-10-04',
           time: '17:30-19:00',
+          status: 'compiled',
           content:
             'Spiegazione iniziale della struttura del corso. Slide da 1 a 89 del primo plico.',
           staff: [
-            { id: 1, name: 'Tu', role: 'Titolare', access: 'Completo' },
+            {
+              id: 1,
+              name: 'Tu',
+              role: 'Titolare',
+              access: 'Completo',
+              teachingType: 'TL',
+              idProfile: 0,
+            },
+            {
+              id: 2,
+              name: 'Mario Rossi',
+              role: 'Collaboratore',
+              access: 'Può leggere',
+              idProfile: 9,
+              teachingType: 'EA',
+            },
+          ],
+          room: 'Aula 3',
+          placeId: 'TO_CEN03-XPTE-E002',
+          language: 'Italiano',
+          team: 1,
+        },
+        {
+          id: 2,
+          title: 'Lezione 2',
+          date: '2024-10-05',
+          time: '17:30-19:00',
+          status: 'draft',
+          content:
+            'Spiegazione iniziale della struttura del corso. Slide da 1 a 89 del primo plico.',
+          staff: [
+            {
+              id: 1,
+              name: 'Tu',
+              role: 'Titolare',
+              access: 'Completo',
+              idProfile: 0,
+            },
             {
               id: 2,
               name: 'Mario Rossi',
@@ -464,6 +593,36 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
             },
           ],
           room: 'Aula 3',
+          placeId: 'TO_CEN03-XPTE-E002',
+          language: 'Italiano',
+          team: 2,
+        },
+        {
+          id: 3,
+          title: 'Lezione 3',
+          date: '2024-10-06',
+          time: '17:30-19:00',
+          status: 'to compile',
+          content:
+            'Spiegazione iniziale della struttura del corso. Slide da 1 a 89 del primo plico.',
+          staff: [
+            {
+              id: 1,
+              name: 'Tu',
+              role: 'Titolare',
+              access: 'Completo',
+              idProfile: 0,
+            },
+            {
+              id: 2,
+              name: 'Mario Rossi',
+              role: 'Collaboratore',
+              access: 'Può leggere',
+              idProfile: 9,
+            },
+          ],
+          room: 'Aula 3',
+          placeId: 'TO_CEN03-XPTE-E002',
           language: 'Italiano',
         },
       ],
@@ -473,7 +632,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Luca',
           surname: 'Bianchi',
           year: '2024',
-          exam: 'no',
+          exam: 'yes',
           cityOfBirth: 'Milano',
           degreeCourse: 'Informatica',
           passedExams: ['Matematica I', 'Programmazione', 'Fisica I'],
@@ -643,7 +802,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Andrea',
           surname: 'Mancini',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Modena',
           degreeCourse: 'Economia',
           passedExams: ['Microeconomia', 'Macroeconomia', 'Statistica'],
@@ -654,7 +813,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Sara',
           surname: 'Moretti',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Parma',
           degreeCourse: 'Biotecnologie',
           passedExams: ['Biologia Molecolare', 'Chimica', 'Bioinformatica'],
@@ -665,7 +824,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Gabriele',
           surname: 'Fontana',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Reggio Emilia',
           degreeCourse: 'Ingegneria',
           passedExams: ['Fisica I', 'Analisi I', 'Informatica'],
@@ -676,7 +835,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Ilaria',
           surname: 'Mariani',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Aosta',
           degreeCourse: 'Lingue',
           passedExams: ['Lingua Inglese', 'Linguistica', 'Letteratura'],
@@ -687,7 +846,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Nicola',
           surname: 'Rinaldi',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Trento',
           degreeCourse: 'Statistica',
           passedExams: ['Statistica I', 'Probabilità', 'Economia'],
@@ -698,24 +857,24 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Laura',
           surname: 'Fabbri',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Rimini',
           degreeCourse: 'Medicina',
           passedExams: ['Anatomia', 'Fisiologia', 'Biologia'],
           passedExamsDate: ['2024-01-21', '2024-02-15', '2024-03-01'],
         },
       ],
-      groups: [
+      teams: [
         {
           id: 1,
-          title: 'Gruppo 1',
+          title: 'Team 1',
           students: [
             {
               id: 'S317601',
               name: 'Luca',
               surname: 'Bianchi',
               year: '2024',
-              exam: 'no',
+              exam: 'yes',
               cityOfBirth: 'Milano',
               degreeCourse: 'Informatica',
               passedExams: ['Matematica I', 'Programmazione', 'Fisica I'],
@@ -758,7 +917,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
         },
         {
           id: 2,
-          title: 'Gruppo 2',
+          title: 'Team 2',
           students: [
             {
               id: 'S317605',
@@ -797,7 +956,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
         },
         {
           id: 3,
-          title: 'Gruppo 3',
+          title: 'Team 3',
           students: [
             {
               id: 'S317608',
@@ -848,7 +1007,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
         },
         {
           id: 4,
-          title: 'Gruppo 4',
+          title: 'Team 4',
           students: [
             {
               id: 'S317611',
@@ -891,7 +1050,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
         },
         {
           id: 5,
-          title: 'Gruppo 5',
+          title: 'Team 5',
           students: [
             {
               id: 'S317614',
@@ -913,7 +1072,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
               name: 'Andrea',
               surname: 'Mancini',
               year: '2024',
-              exam: 'si',
+              exam: 'yes',
               cityOfBirth: 'Modena',
               degreeCourse: 'Economia',
               passedExams: ['Microeconomia', 'Macroeconomia', 'Statistica'],
@@ -924,7 +1083,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
               name: 'Sara',
               surname: 'Moretti',
               year: '2024',
-              exam: 'si',
+              exam: 'yes',
               cityOfBirth: 'Parma',
               degreeCourse: 'Biotecnologie',
               passedExams: ['Biologia Molecolare', 'Chimica', 'Bioinformatica'],
@@ -934,14 +1093,14 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
         },
         {
           id: 6,
-          title: 'Gruppo 6',
+          title: 'Team 6',
           students: [
             {
               id: 'S317617',
               name: 'Gabriele',
               surname: 'Fontana',
               year: '2025',
-              exam: 'si',
+              exam: 'yes',
               cityOfBirth: 'Reggio Emilia',
               degreeCourse: 'Ingegneria',
               passedExams: ['Fisica I', 'Analisi I', 'Informatica'],
@@ -952,7 +1111,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
               name: 'Ilaria',
               surname: 'Mariani',
               year: '2024',
-              exam: 'si',
+              exam: 'yes',
               cityOfBirth: 'Aosta',
               degreeCourse: 'Lingue',
               passedExams: ['Lingua Inglese', 'Linguistica', 'Letteratura'],
@@ -963,7 +1122,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
               name: 'Nicola',
               surname: 'Rinaldi',
               year: '2025',
-              exam: 'si',
+              exam: 'yes',
               cityOfBirth: 'Trento',
               degreeCourse: 'Statistica',
               passedExams: ['Statistica I', 'Probabilità', 'Economia'],
@@ -973,21 +1132,21 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
         },
         {
           id: 7,
-          title: 'Gruppo 7',
+          title: 'Team 7',
           students: [
             {
               id: 'S317620',
               name: 'Laura',
               surname: 'Fabbri',
               year: '2024',
-              exam: 'si',
+              exam: 'yes',
               cityOfBirth: 'Rimini',
               degreeCourse: 'Medicina',
               passedExams: ['Anatomia', 'Fisiologia', 'Biologia'],
               passedExamsDate: ['2024-01-21', '2024-02-15', '2024-03-01'],
             },
             // Attenzione: nello snippet originale Nicola è presente in due gruppi,
-            // qui lo inserisco solo nel gruppo 6 per coerenza (ma puoi decidere tu)
+            // qui lo inserisco solo nel Team 6 per coerenza (ma puoi decidere tu)
           ],
         },
       ],
@@ -1007,7 +1166,13 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
       notices: [],
       assignments: [],
       staff: [
-        { id: 1, name: 'Tu', role: 'Titolare', access: 'Può eliminare' },
+        {
+          id: 1,
+          name: 'Tu',
+          role: 'Titolare',
+          access: 'Può eliminare',
+          idProfile: 0,
+        },
         {
           id: 2,
           name: 'Mario Rossi',
@@ -1094,7 +1259,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Luca',
           surname: 'Bianchi',
           year: '2024',
-          exam: 'no',
+          exam: 'yes',
           cityOfBirth: 'Milano',
           degreeCourse: 'Informatica',
           passedExams: ['Matematica I', 'Programmazione', 'Fisica I'],
@@ -1264,7 +1429,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Andrea',
           surname: 'Mancini',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Modena',
           degreeCourse: 'Economia',
           passedExams: ['Microeconomia', 'Macroeconomia', 'Statistica'],
@@ -1275,7 +1440,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Sara',
           surname: 'Moretti',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Parma',
           degreeCourse: 'Biotecnologie',
           passedExams: ['Biologia Molecolare', 'Chimica', 'Bioinformatica'],
@@ -1286,7 +1451,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Gabriele',
           surname: 'Fontana',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Reggio Emilia',
           degreeCourse: 'Ingegneria',
           passedExams: ['Fisica I', 'Analisi I', 'Informatica'],
@@ -1297,7 +1462,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Ilaria',
           surname: 'Mariani',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Aosta',
           degreeCourse: 'Lingue',
           passedExams: ['Lingua Inglese', 'Linguistica', 'Letteratura'],
@@ -1308,7 +1473,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Nicola',
           surname: 'Rinaldi',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Trento',
           degreeCourse: 'Statistica',
           passedExams: ['Statistica I', 'Probabilità', 'Economia'],
@@ -1319,14 +1484,14 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Laura',
           surname: 'Fabbri',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Rimini',
           degreeCourse: 'Medicina',
           passedExams: ['Anatomia', 'Fisiologia', 'Biologia'],
           passedExamsDate: ['2024-01-21', '2024-02-15', '2024-03-01'],
         },
       ],
-      groups: [],
+      teams: [],
     },
     {
       id: 3,
@@ -1351,7 +1516,13 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
       ],
       assignments: [],
       staff: [
-        { id: 1, name: 'Tu', role: 'Titolare', access: 'Può eliminare' },
+        {
+          id: 1,
+          name: 'Tu',
+          role: 'Titolare',
+          access: 'Può eliminare',
+          idProfile: 0,
+        },
         {
           id: 2,
           name: 'Mario Rossi',
@@ -1438,7 +1609,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Luca',
           surname: 'Bianchi',
           year: '2024',
-          exam: 'no',
+          exam: 'yes',
           cityOfBirth: 'Milano',
           degreeCourse: 'Informatica',
           passedExams: ['Matematica I', 'Programmazione', 'Fisica I'],
@@ -1608,7 +1779,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Andrea',
           surname: 'Mancini',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Modena',
           degreeCourse: 'Economia',
           passedExams: ['Microeconomia', 'Macroeconomia', 'Statistica'],
@@ -1619,7 +1790,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Sara',
           surname: 'Moretti',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Parma',
           degreeCourse: 'Biotecnologie',
           passedExams: ['Biologia Molecolare', 'Chimica', 'Bioinformatica'],
@@ -1630,7 +1801,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Gabriele',
           surname: 'Fontana',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Reggio Emilia',
           degreeCourse: 'Ingegneria',
           passedExams: ['Fisica I', 'Analisi I', 'Informatica'],
@@ -1641,7 +1812,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Ilaria',
           surname: 'Mariani',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Aosta',
           degreeCourse: 'Lingue',
           passedExams: ['Lingua Inglese', 'Linguistica', 'Letteratura'],
@@ -1652,7 +1823,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Nicola',
           surname: 'Rinaldi',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Trento',
           degreeCourse: 'Statistica',
           passedExams: ['Statistica I', 'Probabilità', 'Economia'],
@@ -1663,14 +1834,14 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Laura',
           surname: 'Fabbri',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Rimini',
           degreeCourse: 'Medicina',
           passedExams: ['Anatomia', 'Fisiologia', 'Biologia'],
           passedExamsDate: ['2024-01-21', '2024-02-15', '2024-03-01'],
         },
       ],
-      groups: [],
+      teams: [],
     },
     {
       id: 4,
@@ -1695,7 +1866,13 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
       ],
       assignments: [],
       staff: [
-        { id: 1, name: 'Tu', role: 'Titolare', access: 'Può eliminare' },
+        {
+          id: 1,
+          name: 'Tu',
+          role: 'Titolare',
+          access: 'Può eliminare',
+          idProfile: 0,
+        },
         {
           id: 2,
           name: 'Mario Rossi',
@@ -1782,7 +1959,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Luca',
           surname: 'Bianchi',
           year: '2024',
-          exam: 'no',
+          exam: 'yes',
           cityOfBirth: 'Milano',
           degreeCourse: 'Informatica',
           passedExams: ['Matematica I', 'Programmazione', 'Fisica I'],
@@ -1952,7 +2129,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Andrea',
           surname: 'Mancini',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Modena',
           degreeCourse: 'Economia',
           passedExams: ['Microeconomia', 'Macroeconomia', 'Statistica'],
@@ -1963,7 +2140,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Sara',
           surname: 'Moretti',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Parma',
           degreeCourse: 'Biotecnologie',
           passedExams: ['Biologia Molecolare', 'Chimica', 'Bioinformatica'],
@@ -1974,7 +2151,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Gabriele',
           surname: 'Fontana',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Reggio Emilia',
           degreeCourse: 'Ingegneria',
           passedExams: ['Fisica I', 'Analisi I', 'Informatica'],
@@ -1985,7 +2162,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Ilaria',
           surname: 'Mariani',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Aosta',
           degreeCourse: 'Lingue',
           passedExams: ['Lingua Inglese', 'Linguistica', 'Letteratura'],
@@ -1996,7 +2173,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Nicola',
           surname: 'Rinaldi',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Trento',
           degreeCourse: 'Statistica',
           passedExams: ['Statistica I', 'Probabilità', 'Economia'],
@@ -2007,14 +2184,14 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Laura',
           surname: 'Fabbri',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Rimini',
           degreeCourse: 'Medicina',
           passedExams: ['Anatomia', 'Fisiologia', 'Biologia'],
           passedExamsDate: ['2024-01-21', '2024-02-15', '2024-03-01'],
         },
       ],
-      groups: [],
+      teams: [],
     },
   ]);
 
@@ -2042,7 +2219,13 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
       ],
       assignments: [],
       staff: [
-        { id: 1, name: 'Tu', role: 'Collaboratore', access: 'Può eliminare' },
+        {
+          id: 1,
+          name: 'Tu',
+          role: 'Collaboratore',
+          access: 'Può eliminare',
+          idProfile: 0,
+        },
         {
           id: 2,
           name: 'Mario Rossi',
@@ -2129,7 +2312,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Luca',
           surname: 'Bianchi',
           year: '2024',
-          exam: 'no',
+          exam: 'yes',
           cityOfBirth: 'Milano',
           degreeCourse: 'Informatica',
           passedExams: ['Matematica I', 'Programmazione', 'Fisica I'],
@@ -2299,7 +2482,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Andrea',
           surname: 'Mancini',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Modena',
           degreeCourse: 'Economia',
           passedExams: ['Microeconomia', 'Macroeconomia', 'Statistica'],
@@ -2310,7 +2493,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Sara',
           surname: 'Moretti',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Parma',
           degreeCourse: 'Biotecnologie',
           passedExams: ['Biologia Molecolare', 'Chimica', 'Bioinformatica'],
@@ -2321,7 +2504,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Gabriele',
           surname: 'Fontana',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Reggio Emilia',
           degreeCourse: 'Ingegneria',
           passedExams: ['Fisica I', 'Analisi I', 'Informatica'],
@@ -2332,7 +2515,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Ilaria',
           surname: 'Mariani',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Aosta',
           degreeCourse: 'Lingue',
           passedExams: ['Lingua Inglese', 'Linguistica', 'Letteratura'],
@@ -2343,7 +2526,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Nicola',
           surname: 'Rinaldi',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Trento',
           degreeCourse: 'Statistica',
           passedExams: ['Statistica I', 'Probabilità', 'Economia'],
@@ -2354,14 +2537,14 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Laura',
           surname: 'Fabbri',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Rimini',
           degreeCourse: 'Medicina',
           passedExams: ['Anatomia', 'Fisiologia', 'Biologia'],
           passedExamsDate: ['2024-01-21', '2024-02-15', '2024-03-01'],
         },
       ],
-      groups: [],
+      teams: [],
     },
     {
       id: 6,
@@ -2387,7 +2570,13 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
       ],
       assignments: [],
       staff: [
-        { id: 1, name: 'Tu', role: 'Collaboratore', access: 'Può eliminare' },
+        {
+          id: 1,
+          name: 'Tu',
+          role: 'Collaboratore',
+          access: 'Può eliminare',
+          idProfile: 0,
+        },
         {
           id: 2,
           name: 'Mario Rossi',
@@ -2474,7 +2663,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Luca',
           surname: 'Bianchi',
           year: '2024',
-          exam: 'no',
+          exam: 'yes',
           cityOfBirth: 'Milano',
           degreeCourse: 'Informatica',
           passedExams: ['Matematica I', 'Programmazione', 'Fisica I'],
@@ -2644,7 +2833,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Andrea',
           surname: 'Mancini',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Modena',
           degreeCourse: 'Economia',
           passedExams: ['Microeconomia', 'Macroeconomia', 'Statistica'],
@@ -2655,7 +2844,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Sara',
           surname: 'Moretti',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Parma',
           degreeCourse: 'Biotecnologie',
           passedExams: ['Biologia Molecolare', 'Chimica', 'Bioinformatica'],
@@ -2666,7 +2855,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Gabriele',
           surname: 'Fontana',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Reggio Emilia',
           degreeCourse: 'Ingegneria',
           passedExams: ['Fisica I', 'Analisi I', 'Informatica'],
@@ -2677,7 +2866,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Ilaria',
           surname: 'Mariani',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Aosta',
           degreeCourse: 'Lingue',
           passedExams: ['Lingua Inglese', 'Linguistica', 'Letteratura'],
@@ -2688,7 +2877,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Nicola',
           surname: 'Rinaldi',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Trento',
           degreeCourse: 'Statistica',
           passedExams: ['Statistica I', 'Probabilità', 'Economia'],
@@ -2699,14 +2888,14 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Laura',
           surname: 'Fabbri',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Rimini',
           degreeCourse: 'Medicina',
           passedExams: ['Anatomia', 'Fisiologia', 'Biologia'],
           passedExamsDate: ['2024-01-21', '2024-02-15', '2024-03-01'],
         },
       ],
-      groups: [],
+      teams: [],
     },
   ]);
 
@@ -2714,10 +2903,10 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
     {
       id: 1,
       subject: 'Matematica',
-      date: 'Oggi',
+      date: '2026-01-18',
       endDate: 'Chiuse',
       period: 1,
-      where: 'Aula 3',
+      where: 'Lab 4',
       modality: 'Scritto',
       booked: 89,
       students: [
@@ -2726,7 +2915,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Luca',
           surname: 'Bianchi',
           year: '2024',
-          exam: 'no',
+          exam: 'yes',
           cityOfBirth: 'Milano',
           degreeCourse: 'Informatica',
           passedExams: ['Matematica I', 'Programmazione', 'Fisica I'],
@@ -2896,7 +3085,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Andrea',
           surname: 'Mancini',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Modena',
           degreeCourse: 'Economia',
           passedExams: ['Microeconomia', 'Macroeconomia', 'Statistica'],
@@ -2907,7 +3096,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Sara',
           surname: 'Moretti',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Parma',
           degreeCourse: 'Biotecnologie',
           passedExams: ['Biologia Molecolare', 'Chimica', 'Bioinformatica'],
@@ -2918,7 +3107,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Gabriele',
           surname: 'Fontana',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Reggio Emilia',
           degreeCourse: 'Ingegneria',
           passedExams: ['Fisica I', 'Analisi I', 'Informatica'],
@@ -2929,7 +3118,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Ilaria',
           surname: 'Mariani',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Aosta',
           degreeCourse: 'Lingue',
           passedExams: ['Lingua Inglese', 'Linguistica', 'Letteratura'],
@@ -2940,7 +3129,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Nicola',
           surname: 'Rinaldi',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Trento',
           degreeCourse: 'Statistica',
           passedExams: ['Statistica I', 'Probabilità', 'Economia'],
@@ -2951,7 +3140,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Laura',
           surname: 'Fabbri',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Rimini',
           degreeCourse: 'Medicina',
           passedExams: ['Anatomia', 'Fisiologia', 'Biologia'],
@@ -2962,10 +3151,10 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
     {
       id: 2,
       subject: 'Matematica',
-      date: '2025-10-05',
-      endDate: '2025-30-04',
+      date: '2026-10-05',
+      endDate: '2026-04-30',
       period: 2,
-      where: 'Aula 3',
+      where: 'Lab 1',
       modality: 'Scritto',
       booked: 89,
       students: [
@@ -2974,7 +3163,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Luca',
           surname: 'Bianchi',
           year: '2024',
-          exam: 'no',
+          exam: 'yes',
           cityOfBirth: 'Milano',
           degreeCourse: 'Informatica',
           passedExams: ['Matematica I', 'Programmazione', 'Fisica I'],
@@ -3144,7 +3333,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Andrea',
           surname: 'Mancini',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Modena',
           degreeCourse: 'Economia',
           passedExams: ['Microeconomia', 'Macroeconomia', 'Statistica'],
@@ -3155,7 +3344,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Sara',
           surname: 'Moretti',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Parma',
           degreeCourse: 'Biotecnologie',
           passedExams: ['Biologia Molecolare', 'Chimica', 'Bioinformatica'],
@@ -3166,7 +3355,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Gabriele',
           surname: 'Fontana',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Reggio Emilia',
           degreeCourse: 'Ingegneria',
           passedExams: ['Fisica I', 'Analisi I', 'Informatica'],
@@ -3177,7 +3366,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Ilaria',
           surname: 'Mariani',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Aosta',
           degreeCourse: 'Lingue',
           passedExams: ['Lingua Inglese', 'Linguistica', 'Letteratura'],
@@ -3188,7 +3377,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Nicola',
           surname: 'Rinaldi',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Trento',
           degreeCourse: 'Statistica',
           passedExams: ['Statistica I', 'Probabilità', 'Economia'],
@@ -3199,7 +3388,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Laura',
           surname: 'Fabbri',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Rimini',
           degreeCourse: 'Medicina',
           passedExams: ['Anatomia', 'Fisiologia', 'Biologia'],
@@ -3210,10 +3399,10 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
     {
       id: 3,
       subject: 'Fisica',
-      date: '2025-20-04',
-      endDate: '2025-10-04',
+      date: '2026-04-20',
+      endDate: '2026-10-04',
       period: 1,
-      where: 'Aula 3',
+      where: 'Room 2T',
       modality: 'Scritto',
       booked: 89,
       students: [
@@ -3222,7 +3411,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Luca',
           surname: 'Bianchi',
           year: '2024',
-          exam: 'no',
+          exam: 'yes',
           cityOfBirth: 'Milano',
           degreeCourse: 'Informatica',
           passedExams: ['Matematica I', 'Programmazione', 'Fisica I'],
@@ -3392,7 +3581,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Andrea',
           surname: 'Mancini',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Modena',
           degreeCourse: 'Economia',
           passedExams: ['Microeconomia', 'Macroeconomia', 'Statistica'],
@@ -3403,7 +3592,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Sara',
           surname: 'Moretti',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Parma',
           degreeCourse: 'Biotecnologie',
           passedExams: ['Biologia Molecolare', 'Chimica', 'Bioinformatica'],
@@ -3414,7 +3603,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Gabriele',
           surname: 'Fontana',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Reggio Emilia',
           degreeCourse: 'Ingegneria',
           passedExams: ['Fisica I', 'Analisi I', 'Informatica'],
@@ -3425,7 +3614,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Ilaria',
           surname: 'Mariani',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Aosta',
           degreeCourse: 'Lingue',
           passedExams: ['Lingua Inglese', 'Linguistica', 'Letteratura'],
@@ -3436,7 +3625,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Nicola',
           surname: 'Rinaldi',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Trento',
           degreeCourse: 'Statistica',
           passedExams: ['Statistica I', 'Probabilità', 'Economia'],
@@ -3447,7 +3636,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Laura',
           surname: 'Fabbri',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Rimini',
           degreeCourse: 'Medicina',
           passedExams: ['Anatomia', 'Fisiologia', 'Biologia'],
@@ -3458,8 +3647,8 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
     {
       id: 4,
       subject: 'Fisica',
-      date: '2025-20-05',
-      endDate: '2025-10-05',
+      date: '2026-05-20',
+      endDate: '2026-10-05',
       period: 2,
       where: 'Aula 3',
       modality: 'Scritto',
@@ -3470,7 +3659,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Luca',
           surname: 'Bianchi',
           year: '2024',
-          exam: 'no',
+          exam: 'yes',
           cityOfBirth: 'Milano',
           degreeCourse: 'Informatica',
           passedExams: ['Matematica I', 'Programmazione', 'Fisica I'],
@@ -3640,7 +3829,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Andrea',
           surname: 'Mancini',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Modena',
           degreeCourse: 'Economia',
           passedExams: ['Microeconomia', 'Macroeconomia', 'Statistica'],
@@ -3651,7 +3840,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Sara',
           surname: 'Moretti',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Parma',
           degreeCourse: 'Biotecnologie',
           passedExams: ['Biologia Molecolare', 'Chimica', 'Bioinformatica'],
@@ -3662,7 +3851,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Gabriele',
           surname: 'Fontana',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Reggio Emilia',
           degreeCourse: 'Ingegneria',
           passedExams: ['Fisica I', 'Analisi I', 'Informatica'],
@@ -3673,7 +3862,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Ilaria',
           surname: 'Mariani',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Aosta',
           degreeCourse: 'Lingue',
           passedExams: ['Lingua Inglese', 'Linguistica', 'Letteratura'],
@@ -3684,7 +3873,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Nicola',
           surname: 'Rinaldi',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Trento',
           degreeCourse: 'Statistica',
           passedExams: ['Statistica I', 'Probabilità', 'Economia'],
@@ -3695,7 +3884,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Laura',
           surname: 'Fabbri',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Rimini',
           degreeCourse: 'Medicina',
           passedExams: ['Anatomia', 'Fisiologia', 'Biologia'],
@@ -3706,8 +3895,8 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
     {
       id: 5,
       subject: 'Programmazione',
-      date: '2025-20-04',
-      endDate: '2025-10-04',
+      date: '2026-04-20',
+      endDate: '2026-10-04',
       period: 1,
       where: 'Aula 3',
       modality: 'Scritto',
@@ -3718,7 +3907,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Luca',
           surname: 'Bianchi',
           year: '2024',
-          exam: 'no',
+          exam: 'yes',
           cityOfBirth: 'Milano',
           degreeCourse: 'Informatica',
           passedExams: ['Matematica I', 'Programmazione', 'Fisica I'],
@@ -3888,7 +4077,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Andrea',
           surname: 'Mancini',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Modena',
           degreeCourse: 'Economia',
           passedExams: ['Microeconomia', 'Macroeconomia', 'Statistica'],
@@ -3899,7 +4088,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Sara',
           surname: 'Moretti',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Parma',
           degreeCourse: 'Biotecnologie',
           passedExams: ['Biologia Molecolare', 'Chimica', 'Bioinformatica'],
@@ -3910,7 +4099,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Gabriele',
           surname: 'Fontana',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Reggio Emilia',
           degreeCourse: 'Ingegneria',
           passedExams: ['Fisica I', 'Analisi I', 'Informatica'],
@@ -3921,7 +4110,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Ilaria',
           surname: 'Mariani',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Aosta',
           degreeCourse: 'Lingue',
           passedExams: ['Lingua Inglese', 'Linguistica', 'Letteratura'],
@@ -3932,7 +4121,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Nicola',
           surname: 'Rinaldi',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Trento',
           degreeCourse: 'Statistica',
           passedExams: ['Statistica I', 'Probabilità', 'Economia'],
@@ -3943,7 +4132,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Laura',
           surname: 'Fabbri',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Rimini',
           degreeCourse: 'Medicina',
           passedExams: ['Anatomia', 'Fisiologia', 'Biologia'],
@@ -3954,8 +4143,8 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
     {
       id: 6,
       subject: 'Programmazione',
-      date: '2025-20-05',
-      endDate: '2025-10-05',
+      date: '2026-05-20',
+      endDate: '2026-10-05',
       period: 2,
       where: 'Aula 3',
       modality: 'Scritto',
@@ -3966,7 +4155,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Luca',
           surname: 'Bianchi',
           year: '2024',
-          exam: 'no',
+          exam: 'yes',
           cityOfBirth: 'Milano',
           degreeCourse: 'Informatica',
           passedExams: ['Matematica I', 'Programmazione', 'Fisica I'],
@@ -4136,7 +4325,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Andrea',
           surname: 'Mancini',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Modena',
           degreeCourse: 'Economia',
           passedExams: ['Microeconomia', 'Macroeconomia', 'Statistica'],
@@ -4147,7 +4336,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Sara',
           surname: 'Moretti',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Parma',
           degreeCourse: 'Biotecnologie',
           passedExams: ['Biologia Molecolare', 'Chimica', 'Bioinformatica'],
@@ -4158,7 +4347,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Gabriele',
           surname: 'Fontana',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Reggio Emilia',
           degreeCourse: 'Ingegneria',
           passedExams: ['Fisica I', 'Analisi I', 'Informatica'],
@@ -4169,7 +4358,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Ilaria',
           surname: 'Mariani',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Aosta',
           degreeCourse: 'Lingue',
           passedExams: ['Lingua Inglese', 'Linguistica', 'Letteratura'],
@@ -4180,7 +4369,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Nicola',
           surname: 'Rinaldi',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Trento',
           degreeCourse: 'Statistica',
           passedExams: ['Statistica I', 'Probabilità', 'Economia'],
@@ -4191,7 +4380,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Laura',
           surname: 'Fabbri',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Rimini',
           degreeCourse: 'Medicina',
           passedExams: ['Anatomia', 'Fisiologia', 'Biologia'],
@@ -4202,8 +4391,8 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
     {
       id: 7,
       subject: 'Chimica',
-      date: '2025-20-04',
-      endDate: '2025-10-04',
+      date: '2026-04-20',
+      endDate: '2026-10-04',
       period: 1,
       where: 'Aula 3',
       modality: 'Scritto',
@@ -4214,7 +4403,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Luca',
           surname: 'Bianchi',
           year: '2024',
-          exam: 'no',
+          exam: 'yes',
           cityOfBirth: 'Milano',
           degreeCourse: 'Informatica',
           passedExams: ['Matematica I', 'Programmazione', 'Fisica I'],
@@ -4384,7 +4573,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Andrea',
           surname: 'Mancini',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Modena',
           degreeCourse: 'Economia',
           passedExams: ['Microeconomia', 'Macroeconomia', 'Statistica'],
@@ -4395,7 +4584,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Sara',
           surname: 'Moretti',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Parma',
           degreeCourse: 'Biotecnologie',
           passedExams: ['Biologia Molecolare', 'Chimica', 'Bioinformatica'],
@@ -4406,7 +4595,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Gabriele',
           surname: 'Fontana',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Reggio Emilia',
           degreeCourse: 'Ingegneria',
           passedExams: ['Fisica I', 'Analisi I', 'Informatica'],
@@ -4417,7 +4606,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Ilaria',
           surname: 'Mariani',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Aosta',
           degreeCourse: 'Lingue',
           passedExams: ['Lingua Inglese', 'Linguistica', 'Letteratura'],
@@ -4428,7 +4617,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Nicola',
           surname: 'Rinaldi',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Trento',
           degreeCourse: 'Statistica',
           passedExams: ['Statistica I', 'Probabilità', 'Economia'],
@@ -4439,7 +4628,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Laura',
           surname: 'Fabbri',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Rimini',
           degreeCourse: 'Medicina',
           passedExams: ['Anatomia', 'Fisiologia', 'Biologia'],
@@ -4450,8 +4639,8 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
     {
       id: 8,
       subject: 'Chimica',
-      date: '2025-20-05',
-      endDate: '2025-10-05',
+      date: '2026-05-20',
+      endDate: '2026-10-05',
       period: 2,
       where: 'Aula 3',
       modality: 'Scritto',
@@ -4462,7 +4651,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Luca',
           surname: 'Bianchi',
           year: '2024',
-          exam: 'no',
+          exam: 'yes',
           cityOfBirth: 'Milano',
           degreeCourse: 'Informatica',
           passedExams: ['Matematica I', 'Programmazione', 'Fisica I'],
@@ -4632,7 +4821,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Andrea',
           surname: 'Mancini',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Modena',
           degreeCourse: 'Economia',
           passedExams: ['Microeconomia', 'Macroeconomia', 'Statistica'],
@@ -4643,7 +4832,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Sara',
           surname: 'Moretti',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Parma',
           degreeCourse: 'Biotecnologie',
           passedExams: ['Biologia Molecolare', 'Chimica', 'Bioinformatica'],
@@ -4654,7 +4843,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Gabriele',
           surname: 'Fontana',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Reggio Emilia',
           degreeCourse: 'Ingegneria',
           passedExams: ['Fisica I', 'Analisi I', 'Informatica'],
@@ -4665,7 +4854,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Ilaria',
           surname: 'Mariani',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Aosta',
           degreeCourse: 'Lingue',
           passedExams: ['Lingua Inglese', 'Linguistica', 'Letteratura'],
@@ -4676,7 +4865,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Nicola',
           surname: 'Rinaldi',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Trento',
           degreeCourse: 'Statistica',
           passedExams: ['Statistica I', 'Probabilità', 'Economia'],
@@ -4687,7 +4876,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Laura',
           surname: 'Fabbri',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Rimini',
           degreeCourse: 'Medicina',
           passedExams: ['Anatomia', 'Fisiologia', 'Biologia'],
@@ -4698,8 +4887,8 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
     {
       id: 9,
       subject: 'Informatica Teorica',
-      date: '2025-20-04',
-      endDate: '2025-10-04',
+      date: '2026-04-20',
+      endDate: '2026-10-04',
       period: 1,
       where: 'Aula 3',
       modality: 'Scritto',
@@ -4710,7 +4899,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Luca',
           surname: 'Bianchi',
           year: '2024',
-          exam: 'no',
+          exam: 'yes',
           cityOfBirth: 'Milano',
           degreeCourse: 'Informatica',
           passedExams: ['Matematica I', 'Programmazione', 'Fisica I'],
@@ -4880,7 +5069,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Andrea',
           surname: 'Mancini',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Modena',
           degreeCourse: 'Economia',
           passedExams: ['Microeconomia', 'Macroeconomia', 'Statistica'],
@@ -4891,7 +5080,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Sara',
           surname: 'Moretti',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Parma',
           degreeCourse: 'Biotecnologie',
           passedExams: ['Biologia Molecolare', 'Chimica', 'Bioinformatica'],
@@ -4902,7 +5091,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Gabriele',
           surname: 'Fontana',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Reggio Emilia',
           degreeCourse: 'Ingegneria',
           passedExams: ['Fisica I', 'Analisi I', 'Informatica'],
@@ -4913,7 +5102,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Ilaria',
           surname: 'Mariani',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Aosta',
           degreeCourse: 'Lingue',
           passedExams: ['Lingua Inglese', 'Linguistica', 'Letteratura'],
@@ -4924,7 +5113,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Nicola',
           surname: 'Rinaldi',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Trento',
           degreeCourse: 'Statistica',
           passedExams: ['Statistica I', 'Probabilità', 'Economia'],
@@ -4935,7 +5124,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Laura',
           surname: 'Fabbri',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Rimini',
           degreeCourse: 'Medicina',
           passedExams: ['Anatomia', 'Fisiologia', 'Biologia'],
@@ -4946,8 +5135,8 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
     {
       id: 10,
       subject: 'Informatica Teorica',
-      date: '2025-20-05',
-      endDate: '2025-10-05',
+      date: '2026-05-20',
+      endDate: '2026-10-05',
       period: 2,
       where: 'Aula 3',
       modality: 'Scritto',
@@ -4958,7 +5147,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Luca',
           surname: 'Bianchi',
           year: '2024',
-          exam: 'no',
+          exam: 'yes',
           cityOfBirth: 'Milano',
           degreeCourse: 'Informatica',
           passedExams: ['Matematica I', 'Programmazione', 'Fisica I'],
@@ -5128,7 +5317,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Andrea',
           surname: 'Mancini',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Modena',
           degreeCourse: 'Economia',
           passedExams: ['Microeconomia', 'Macroeconomia', 'Statistica'],
@@ -5139,7 +5328,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Sara',
           surname: 'Moretti',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Parma',
           degreeCourse: 'Biotecnologie',
           passedExams: ['Biologia Molecolare', 'Chimica', 'Bioinformatica'],
@@ -5150,7 +5339,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Gabriele',
           surname: 'Fontana',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Reggio Emilia',
           degreeCourse: 'Ingegneria',
           passedExams: ['Fisica I', 'Analisi I', 'Informatica'],
@@ -5161,7 +5350,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Ilaria',
           surname: 'Mariani',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Aosta',
           degreeCourse: 'Lingue',
           passedExams: ['Lingua Inglese', 'Linguistica', 'Letteratura'],
@@ -5172,7 +5361,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Nicola',
           surname: 'Rinaldi',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Trento',
           degreeCourse: 'Statistica',
           passedExams: ['Statistica I', 'Probabilità', 'Economia'],
@@ -5183,7 +5372,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Laura',
           surname: 'Fabbri',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Rimini',
           degreeCourse: 'Medicina',
           passedExams: ['Anatomia', 'Fisiologia', 'Biologia'],
@@ -5194,8 +5383,8 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
     {
       id: 11,
       subject: 'Intelligenza Artificiale',
-      date: '2025-20-04',
-      endDate: '2025-10-04',
+      date: '2026-04-20',
+      endDate: '2026-10-04',
       period: 1,
       where: 'Aula 3',
       modality: 'Scritto',
@@ -5206,7 +5395,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Luca',
           surname: 'Bianchi',
           year: '2024',
-          exam: 'no',
+          exam: 'yes',
           cityOfBirth: 'Milano',
           degreeCourse: 'Informatica',
           passedExams: ['Matematica I', 'Programmazione', 'Fisica I'],
@@ -5376,7 +5565,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Andrea',
           surname: 'Mancini',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Modena',
           degreeCourse: 'Economia',
           passedExams: ['Microeconomia', 'Macroeconomia', 'Statistica'],
@@ -5387,7 +5576,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Sara',
           surname: 'Moretti',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Parma',
           degreeCourse: 'Biotecnologie',
           passedExams: ['Biologia Molecolare', 'Chimica', 'Bioinformatica'],
@@ -5398,7 +5587,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Gabriele',
           surname: 'Fontana',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Reggio Emilia',
           degreeCourse: 'Ingegneria',
           passedExams: ['Fisica I', 'Analisi I', 'Informatica'],
@@ -5409,7 +5598,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Ilaria',
           surname: 'Mariani',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Aosta',
           degreeCourse: 'Lingue',
           passedExams: ['Lingua Inglese', 'Linguistica', 'Letteratura'],
@@ -5420,7 +5609,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Nicola',
           surname: 'Rinaldi',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Trento',
           degreeCourse: 'Statistica',
           passedExams: ['Statistica I', 'Probabilità', 'Economia'],
@@ -5431,7 +5620,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Laura',
           surname: 'Fabbri',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Rimini',
           degreeCourse: 'Medicina',
           passedExams: ['Anatomia', 'Fisiologia', 'Biologia'],
@@ -5442,8 +5631,8 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
     {
       id: 12,
       subject: 'Intelligenza Artificiale',
-      date: '2025-20-05',
-      endDate: '2025-10-05',
+      date: '2026-05-20',
+      endDate: '2026-10-05',
       period: 2,
       where: 'Aula 3',
       modality: 'Scritto',
@@ -5454,7 +5643,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Luca',
           surname: 'Bianchi',
           year: '2024',
-          exam: 'no',
+          exam: 'yes',
           cityOfBirth: 'Milano',
           degreeCourse: 'Informatica',
           passedExams: ['Matematica I', 'Programmazione', 'Fisica I'],
@@ -5624,7 +5813,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Andrea',
           surname: 'Mancini',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Modena',
           degreeCourse: 'Economia',
           passedExams: ['Microeconomia', 'Macroeconomia', 'Statistica'],
@@ -5635,7 +5824,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Sara',
           surname: 'Moretti',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Parma',
           degreeCourse: 'Biotecnologie',
           passedExams: ['Biologia Molecolare', 'Chimica', 'Bioinformatica'],
@@ -5646,7 +5835,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Gabriele',
           surname: 'Fontana',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Reggio Emilia',
           degreeCourse: 'Ingegneria',
           passedExams: ['Fisica I', 'Analisi I', 'Informatica'],
@@ -5657,7 +5846,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Ilaria',
           surname: 'Mariani',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Aosta',
           degreeCourse: 'Lingue',
           passedExams: ['Lingua Inglese', 'Linguistica', 'Letteratura'],
@@ -5668,7 +5857,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Nicola',
           surname: 'Rinaldi',
           year: '2025',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Trento',
           degreeCourse: 'Statistica',
           passedExams: ['Statistica I', 'Probabilità', 'Economia'],
@@ -5679,7 +5868,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           name: 'Laura',
           surname: 'Fabbri',
           year: '2024',
-          exam: 'si',
+          exam: 'yes',
           cityOfBirth: 'Rimini',
           degreeCourse: 'Medicina',
           passedExams: ['Anatomia', 'Fisiologia', 'Biologia'],
@@ -6544,9 +6733,11 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
       prevCourses.map(course => {
         if (course.id !== courseId) return course;
 
-        const existingStaffIds = new Set(course.staff.map(member => member.id));
+        const existingStaffIds = new Set(
+          course.staff.map(member => member.idProfile ?? member.id),
+        );
         const uniqueNewStaff = newStaff.filter(
-          member => !existingStaffIds.has(member.id),
+          member => !existingStaffIds.has(member.idProfile ?? member.id),
         );
 
         return {
@@ -6558,10 +6749,10 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
 
     if (selectedCourse && selectedCourse.id === courseId) {
       const existingStaffIds = new Set(
-        selectedCourse.staff.map(member => member.id),
+        selectedCourse.staff.map(member => member.idProfile ?? member.id),
       );
       const uniqueNewStaff = newStaff.filter(
-        member => !existingStaffIds.has(member.id),
+        member => !existingStaffIds.has(member.idProfile ?? member.id),
       );
 
       setSelectedCourse(prev =>
@@ -6700,6 +6891,20 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           : course,
       ),
     );
+    setManagedCourses(prevCourses =>
+      prevCourses.map(course =>
+        course.id === courseId
+          ? {
+              ...course,
+              directories: course.directories.map(directory =>
+                directory.id === directoryId
+                  ? { ...directory, files: [...directory.files, file] }
+                  : directory,
+              ),
+            }
+          : course,
+      ),
+    );
 
     if (selectedCourse && selectedCourse.id === courseId) {
       setSelectedCourse(prevSelectedCourse =>
@@ -6770,11 +6975,11 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
     }
   };
 
-  const addGroupToCourse = (courseId: number, newGroup: Group) => {
+  const addTeamToCourse = (courseId: number, newTeam: Team) => {
     setFakeCourses(prevCourses =>
       prevCourses.map(course =>
         course.id === courseId
-          ? { ...course, groups: [...(course.groups || []), newGroup] }
+          ? { ...course, teams: [...(course.teams || []), newTeam] }
           : course,
       ),
     );
@@ -6784,20 +6989,20 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
         prevSelectedCourse
           ? {
               ...prevSelectedCourse,
-              groups: [...(prevSelectedCourse.groups || []), newGroup],
+              teams: [...(prevSelectedCourse.teams || []), newTeam],
             }
           : prevSelectedCourse,
       );
     }
   };
 
-  const removeGroupFromCourse = (courseId: number, groupId: number) => {
+  const removeTeamFromCourse = (courseId: number, teamId: number) => {
     setFakeCourses(prevCourses =>
       prevCourses.map(course =>
         course.id === courseId
           ? {
               ...course,
-              groups: course.groups?.filter(group => group.id !== groupId),
+              teams: course.teams?.filter(team => team.id !== teamId),
             }
           : course,
       ),
@@ -6808,26 +7013,26 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
         prevSelectedCourse
           ? {
               ...prevSelectedCourse,
-              groups: prevSelectedCourse.groups?.filter(
-                group => group.id !== groupId,
+              teams: prevSelectedCourse.teams?.filter(
+                team => team.id !== teamId,
               ),
             }
           : prevSelectedCourse,
       );
     }
   };
-  const updateGroupInCourse = (
+  const updateTeamInCourse = (
     courseId: number,
-    groupId: number,
-    updatedGroup: Group,
+    teamId: number,
+    updatedTeam: Team,
   ) => {
     setFakeCourses(prevCourses =>
       prevCourses.map(course =>
         course.id === courseId
           ? {
               ...course,
-              groups: course.groups?.map(group =>
-                group.id === groupId ? { ...group, ...updatedGroup } : group,
+              teams: course.teams?.map(team =>
+                team.id === teamId ? { ...team, ...updatedTeam } : team,
               ),
             }
           : course,
@@ -6839,8 +7044,8 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
         prevSelectedCourse
           ? {
               ...prevSelectedCourse,
-              groups: prevSelectedCourse.groups?.map(group =>
-                group.id === groupId ? { ...group, ...updatedGroup } : group,
+              teams: prevSelectedCourse.teams?.map(team =>
+                team.id === teamId ? { ...team, ...updatedTeam } : team,
               ),
             }
           : prevSelectedCourse,
@@ -6954,12 +7159,7 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
   const updateCourseNotice = (
     courseId: number,
     noticeId: number,
-    updatedNotice: {
-      title: string;
-      content: string;
-      startDate: string;
-      endDate: string;
-    },
+    updatedNotice: Notice,
   ) => {
     setFakeCourses(prevCourses =>
       prevCourses.map(course =>
@@ -6974,6 +7174,8 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
                       content: updatedNotice.content,
                       startDate: updatedNotice.startDate,
                       endDate: updatedNotice.endDate,
+                      alwaysVisible: updatedNotice.alwaysVisible,
+                      visible: updatedNotice.visible,
                     }
                   : notice,
               ),
@@ -6996,6 +7198,8 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
                       content: updatedNotice.content,
                       startDate: updatedNotice.startDate,
                       endDate: updatedNotice.endDate,
+                      alwaysVisible: updatedNotice.alwaysVisible,
+                      visible: updatedNotice.visible,
                     }
                   : notice,
               ),
@@ -7193,6 +7397,16 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
           : course,
       ),
     );
+    setManagedCourses(prevCourses =>
+      prevCourses.map(course =>
+        course.id === courseId
+          ? {
+              ...course,
+              directories: [...course.directories, newDirectory],
+            }
+          : course,
+      ),
+    );
 
     if (selectedCourse && selectedCourse.id === courseId) {
       setSelectedCourse(prevSelectedCourse =>
@@ -7280,9 +7494,9 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
         setSelectedExam,
         addDirectoryToCourse,
         removeDirectoryFromCourse,
-        addGroupToCourse,
-        removeGroupFromCourse,
-        updateGroupInCourse,
+        addTeamToCourse,
+        removeTeamFromCourse,
+        updateTeamInCourse,
         fakeProfiles,
         setFakeProfiles,
         selectedProfile,
