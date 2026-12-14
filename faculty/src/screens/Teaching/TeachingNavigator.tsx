@@ -15,6 +15,10 @@ import {
 import { NavigatorScreenParams } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import {
+  ExamsScreens,
+  ExamsStackParamList,
+} from '../../features/exams/navigation/ExamsScreens';
 import { ModifyFileScreen } from '../../features/files/screens/ModifyFileScreen';
 import {
   AddStudentsScreen,
@@ -25,10 +29,6 @@ import {
 } from '../../features/students';
 import { SpecialNeedsScreen } from '../../features/students/screens/SpecialNeedsScreen';
 import { StudentContact } from '../../features/students/screens/StudentContact';
-import { ExamScreen } from '../ExamScreen';
-import { ExamScreen2 } from '../ExamScreen2';
-import { ExamScreen3 } from '../ExamScreen3';
-import { ExamsScreen } from '../ExamsScreen';
 import { GradesScreen } from '../GradesScreen';
 import { AssignmentScreen } from './AssignmentScreen';
 import { ContactScreen2 } from './ContactScreen2';
@@ -56,45 +56,39 @@ export const TeachingScrollContext = createContext({
 
 export const useTeachingScroll = () => useContext(TeachingScrollContext);
 
-export type TeachingStackParamList = Omit<
-  CourseSharedScreensParamList,
-  'Course'
-> & {
-  Course: {
-    id?: number;
-    from?: string;
-    animated?: boolean;
-    title?: string;
-    uniqueShortcode?: string;
+export type TeachingStackParamList = ExamsStackParamList &
+  Omit<CourseSharedScreensParamList, 'Course'> & {
+    Course: {
+      id?: number;
+      from?: string;
+      animated?: boolean;
+      title?: string;
+      uniqueShortcode?: string;
+    };
+    Home: undefined;
+    MyCourses: undefined;
+    ManagedCourses: undefined;
+    PlacesTeachingStack: NavigatorScreenParams<PlacesStackParamList>;
+    Form: undefined;
+    Lecture: undefined;
+    Grades: undefined;
+    ModifyNotice: undefined;
+    ModifyFile: undefined;
+    ModifyLecture: undefined;
+    Staff: undefined;
+    StudentContact: undefined;
+    AddStudents: undefined;
+    SelectStudents: { initialSelectAll?: boolean } | undefined;
+    SelectContactMethod: { selectedIds: string[] };
+    EmailCompose: { selectedIds: string[] };
+    NotifyCompose: { selectedIds: string[] };
+    SpecialNeeds: undefined;
+    NoticeForm: undefined;
+    CourseDirectoryRoot: undefined;
+    LectureForm: undefined;
+    Contatto: undefined;
+    Assignment: { assignmentId: number };
   };
-  Home: undefined;
-  MyCourses: undefined;
-  ManagedCourses: undefined;
-  ExamsCalls: undefined;
-  PlacesTeachingStack: NavigatorScreenParams<PlacesStackParamList>;
-  Exam: { id: number };
-  Form: undefined;
-  Lecture: undefined;
-  Grades: undefined;
-  ModifyNotice: undefined;
-  ModifyFile: undefined;
-  ModifyLecture: undefined;
-  Staff: undefined;
-  Exam3: undefined;
-  Exam2: undefined;
-  StudentContact: undefined;
-  AddStudents: undefined;
-  SelectStudents: { initialSelectAll?: boolean } | undefined;
-  SelectContactMethod: { selectedIds: string[] };
-  EmailCompose: { selectedIds: string[] };
-  NotifyCompose: { selectedIds: string[] };
-  SpecialNeeds: undefined;
-  NoticeForm: undefined;
-  CourseDirectoryRoot: undefined;
-  LectureForm: undefined;
-  Contatto: undefined;
-  Assignment: { assignmentId: number };
-};
 
 const Stack = createNativeStackNavigator<
   TeachingStackParamList,
@@ -262,24 +256,6 @@ const TeachingNavigatorStack = memo(() => {
         }}
       />
       <Stack.Screen
-        name="ExamsCalls"
-        component={ExamsScreen}
-        options={{
-          headerTitle: t('other.appeals'),
-        }}
-      />
-      <Stack.Screen
-        name="Exam"
-        component={ExamScreen}
-        getId={({ params }) => `${params.id}`}
-        options={{
-          headerLargeTitle: false,
-          headerTitle: t('common.examCall'),
-        }}
-      />
-      <Stack.Screen name="Exam2" component={ExamScreen2} />
-      <Stack.Screen name="Exam3" component={ExamScreen3} />
-      <Stack.Screen
         name="Grades"
         component={GradesScreen}
         options={{
@@ -303,6 +279,7 @@ const TeachingNavigatorStack = memo(() => {
         {() => <PlacesNavigator unreadMessagesModal={View} />}
       </Stack.Screen>
       {CourseSharedScreens()}
+      {ExamsScreens()}
     </Stack.Navigator>
   );
 });

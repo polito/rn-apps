@@ -8,26 +8,18 @@ import {
   View,
 } from 'react-native';
 
-import { faLocationDot } from '@fortawesome/free-solid-svg-icons';
 import {
   IS_IOS,
-  formatDateFromString,
   useOfflineDisabled,
   usePreferencesContext,
 } from '@polito/lib/core';
 import {
   BottomBarSpacer,
-  Icon,
-  ListItem,
   OverviewList,
   RefreshControl,
-  Row,
-  ScreenDateTime,
   Section,
   SectionHeader,
-  Text,
   useStylesheet,
-  useTheme,
 } from '@polito/lib/ui';
 import type { Theme } from '@polito/lib/ui';
 import { useHeaderHeight } from '@react-navigation/elements';
@@ -40,7 +32,8 @@ import { SectionHeaderLink } from '../../core/components/SectionHeaderLink';
 import { useCourses } from '../../core/contexts/CoursesContext';
 import { useGetCourses } from '../../core/queries/courseHooks';
 import { AppPreferences } from '../../core/types/preferences';
-import { CourseIndicator } from './CourseIndicator';
+import { ExamListItem } from '../../features/exams/components/ExamListItem';
+import { useExams } from '../../features/exams/contexts/ExamsContext';
 import { CourseListItem } from './CourseListItem';
 import { TeachingStackParamList, useTeachingScroll } from './TeachingNavigator';
 
@@ -58,30 +51,16 @@ const getCurrentAcademicYearLabel = () => {
   return `${startYear}/${String(startYear + 1).slice(-2)}`;
 };
 
-const examTime = (date: string) => {
-  if (date === 'Oggi') return DateTime.now().startOf('day').toMillis();
-  const parsed = DateTime.fromISO(date);
-  return parsed.isValid ? parsed.toMillis() : Number.POSITIVE_INFINITY;
-};
-
-const isUpcomingExam = (date: string) => {
-  if (date === 'Oggi') return true;
-  const parsed = DateTime.fromISO(date);
-  return (
-    parsed.isValid && parsed.endOf('day').toMillis() > DateTime.now().toMillis()
-  );
-};
-
 export const TeachingScreen = () => {
   const { t } = useTranslation();
   const coursesQuery = useGetCourses();
   const isOffline = useOfflineDisabled();
   const { courses: coursePreferences } =
     usePreferencesContext<AppPreferences>();
-  const { fakeExams, setSelectedCourse, setSelectedExam } = useCourses();
+  const { setSelectedCourse } = useCourses();
+  const { exams: allExams } = useExams();
   const navigation =
     useNavigation<NativeStackNavigationProp<TeachingStackParamList>>();
-  const { colors } = useTheme();
   const styles = useStylesheet(createStyles);
   const headerHeight = useHeaderHeight();
   const { setIsScrolled } = useTeachingScroll();
@@ -130,19 +109,20 @@ export const TeachingScreen = () => {
         coursePreferences[key].isExamCallsHidden,
     );
 
-    return fakeExams
+    return allExams
       .filter(exam => {
         const course = coursesQuery.data?.find(
-          item => item.name === exam.subject,
+          item => item.id === exam.courseId,
         );
         const uniqueShortcode = course ? getUniqueShortcode(course) : '';
         return (
-          !hiddenCourses.includes(uniqueShortcode) && isUpcomingExam(exam.date)
+          !hiddenCourses.includes(uniqueShortcode) &&
+          DateTime.fromJSDate(exam.examStartsAt).endOf('day') > DateTime.now()
         );
       })
-      .sort((a, b) => examTime(a.date) - examTime(b.date))
+      .sort((a, b) => a.examStartsAt.getTime() - b.examStartsAt.getTime())
       .slice(0, 4);
-  }, [coursePreferences, coursesQuery.data, fakeExams]);
+  }, [allExams, coursePreferences, coursesQuery.data]);
 
   const getSeeAllLabel = (moreCount?: number) =>
     moreCount && moreCount > 0
@@ -152,7 +132,7 @@ export const TeachingScreen = () => {
   const myCoursesTitle = `${t('other.myCourses')} (${t('common.academicYearShort')} ${getCurrentAcademicYearLabel()})`;
   const myCoursesLinkLabel = getSeeAllLabel(hiddenCoursesCount);
   const examsLinkLabel = getSeeAllLabel(
-    coursesQuery.data ? fakeExams.length - exams.length : undefined,
+    coursesQuery.data ? allExams.length - exams.length : undefined,
   );
 
   return (
@@ -215,7 +195,7 @@ export const TeachingScreen = () => {
       <Section>
         <SectionHeader
           title={t('other.appeals')}
-          linkTo="ExamsCalls"
+          linkTo="Exams"
           accessibilityLabel={[t('other.appeals'), examsLinkLabel].join(', ')}
           trailingItem={<SectionHeaderLink label={examsLinkLabel} />}
         />
@@ -228,64 +208,15 @@ export const TeachingScreen = () => {
               : t('examsScreen.emptyState')
           }
         >
-          {exams.map(exam => {
-            const course = courses.find(item => item.name === exam.subject);
-            return (
-              <ListItem
-                key={exam.id}
-                title={exam.subject}
-                leadingItem={
-                  <CourseIndicator
-                    uniqueShortcode={course ? getUniqueShortcode(course) : ''}
-                  />
-                }
-                isAction
-                accessibilityRole="button"
-                accessibilityLabel={[
-                  exam.subject,
-                  exam.date === 'Oggi'
-                    ? t('other.today')
-                    : formatDateFromString(exam.date),
-                  exam.where,
-                ]
-                  .filter(Boolean)
-                  .join(', ')}
-                accessibilityHint={t('teachingScreen.examHint')}
-                subtitle={
-                  <Row gap={2} pt={1} align="center">
-                    <ScreenDateTime
-                      inListItem
-                      date={
-                        exam.date === 'Oggi'
-                          ? t('other.today')
-                          : formatDateFromString(exam.date)
-                      }
-                    />
-                    {exam.where ? (
-                      <Row gap={1} flexShrink={1} align="center">
-                        <Icon
-                          icon={faLocationDot}
-                          color={colors.secondaryText}
-                        />
-                        <Text
-                          variant="secondaryText"
-                          numberOfLines={1}
-                          ellipsizeMode="tail"
-                          style={styles.locationText}
-                        >
-                          {exam.where}
-                        </Text>
-                      </Row>
-                    ) : null}
-                  </Row>
-                }
-                onPress={() => {
-                  setSelectedExam(exam);
-                  navigation.navigate('Exam', { id: exam.id });
-                }}
-              />
-            );
-          })}
+          {exams.map((exam, index) => (
+            <ExamListItem
+              key={exam.id}
+              exam={exam}
+              index={index}
+              total={exams.length}
+              onPress={() => navigation.navigate('Exam', { id: exam.id })}
+            />
+          ))}
         </OverviewList>
       </Section>
 
@@ -298,8 +229,5 @@ const createStyles = (_theme: Theme) =>
   StyleSheet.create({
     topSpacer: {
       paddingTop: 20,
-    },
-    locationText: {
-      flexShrink: 1,
     },
   });
