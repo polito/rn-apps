@@ -57,11 +57,14 @@ export const TicketScreen = ({ route, navigation }: Props) => {
   const { id } = route.params;
   const styles = useStylesheet(createStyles);
   const ticketQuery = useGetTicket(id);
-  const { mutate: markAsRead } = useMarkTicketAsRead(id);
+  const markAsRead = useMarkTicketAsRead(id);
   const { mutateAsync: markTicketAsClosed } = useMarkTicketAsClosed(id);
   const { spacing } = useTheme();
   const bottomBarHeight = useBottomTabBarHeight();
   const ticket = ticketQuery.data;
+  const ticketId = ticket?.id;
+  const unreadCount = ticket?.unreadCount;
+  const { dataUpdatedAt } = ticketQuery;
   const refetchTicket = ticketQuery.refetch;
   const { paddingHorizontal } = useSafeAreaSpacing();
   const { clearNotificationScope } = useNotifications();
@@ -74,20 +77,22 @@ export const TicketScreen = ({ route, navigation }: Props) => {
     ticket?.message,
   ].join(', ');
 
-  const markAsReadIfNeeded = useCallback(async () => {
-    if (!ticket) {
-      return;
-    }
-    await clearNotificationScope(['services', 'tickets', ticket.id.toString()]);
-    if (!ticket.unreadCount) {
-      return;
-    }
-    markAsRead();
-  }, [markAsRead, clearNotificationScope, ticket]);
-
   useEffect(() => {
-    markAsReadIfNeeded();
-  }, [markAsReadIfNeeded]);
+    if (ticketId != null) {
+      clearNotificationScope([
+        'services',
+        'tickets',
+        ticketId.toString(),
+      ])?.catch(console.error);
+    }
+  }, [clearNotificationScope, ticketId]);
+
+  // A fresh ticket response can retry a failed read even if the count is unchanged.
+  useEffect(() => {
+    if (unreadCount) {
+      markAsRead();
+    }
+  }, [dataUpdatedAt, markAsRead, unreadCount]);
 
   const isAutoResolved = useMemo(
     () => ticket?.status === TicketStatus.Autoresolved,

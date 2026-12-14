@@ -2,6 +2,16 @@ import { useTranslation } from 'react-i18next';
 import { Platform } from 'react-native';
 
 import {
+  type EmergenciesStackParamList,
+  EmergencyDetails,
+  EmergencyScreen,
+} from '@polito/lib/features/emergencies';
+import {
+  NewsScreen as LibNewsScreen,
+  NewsItemScreen,
+  NewsStackParamList,
+} from '@polito/lib/features/news';
+import {
   ContactsScreen as LibContactsScreen,
   studentsUsefulContactsList,
 } from '@polito/lib/features/people';
@@ -19,6 +29,7 @@ import { TicketFAQ } from '@polito/student-api-client';
 import { NavigatorScreenParams } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { useNotifications } from '~/core/hooks/useNotifications';
 import { UnreadMessagesModal } from '~/features/user/screens/UnreadMessagesModal';
 
 import {
@@ -48,8 +59,6 @@ import { TicketsScreen } from '../../tickets/screens/TicketsScreen';
 import { BookingsScreen } from '../screens/BookingsScreen';
 import { JobOfferScreen } from '../screens/JobOfferScreen';
 import { JobOffersScreen } from '../screens/JobOffersScreen';
-import { NewsItemScreen } from '../screens/NewsItemScreen';
-import { NewsScreen } from '../screens/NewsScreen';
 import { ServicesScreen } from '../screens/ServicesScreen';
 
 export type OfferingStackParamList = SharedScreensParamList & {
@@ -57,53 +66,62 @@ export type OfferingStackParamList = SharedScreensParamList & {
   Degree: { id: string; year?: string };
 };
 
-export type ServiceStackParamList = OfferingStackParamList & {
-  Services: undefined;
-  Tickets: undefined;
-  Ticket: { id: number };
-  TicketInfo: { id: number };
-  TicketResolved: { ticketId: number; markAsResolved?: boolean };
-  TicketAutoResolved: { ticketId: number };
-  CreateTicket: {
-    topicId?: number;
-    subtopicId?: number;
+export type ServiceStackParamList = OfferingStackParamList &
+  NewsStackParamList &
+  EmergenciesStackParamList & {
+    Services: undefined;
+    Tickets: undefined;
+    Ticket: { id: number };
+    TicketInfo: { id: number };
+    TicketResolved: { ticketId: number; markAsResolved?: boolean };
+    TicketAutoResolved: { ticketId: number };
+    CreateTicket: {
+      topicId?: number;
+      subtopicId?: number;
+    };
+    TicketFaqs: undefined;
+    TicketFaq: { faq: TicketFAQ };
+    JobOffers: undefined;
+    JobOffer: {
+      id: number;
+    };
+    Contacts: undefined;
+    Bookings: undefined;
+    Booking: { id: number };
+    BookingTopic: undefined;
+    BookingSlot: { topicId: string; topicName: string };
+    BookingSlotsLegend: undefined;
+    BookingSeatSelection: {
+      slotId: string;
+      topicId: string;
+      startHour: string;
+      endHour: string;
+      day: string;
+      hasSeatSelection: boolean | undefined;
+    };
+    BookingSeat: {
+      bookingId: number;
+      topicId: string;
+      slotId: string;
+      seatId: number;
+    };
+    Guides: undefined;
+    Guide: { id: string };
+    Surveys: undefined;
+    SurveyList: { isCompiled: boolean };
+    PlacesAgendaStack: NavigatorScreenParams<PlacesStackParamList>;
   };
-  TicketFaqs: undefined;
-  TicketFaq: { faq: TicketFAQ };
-  JobOffers: undefined;
-  JobOffer: {
-    id: number;
-  };
-  News: undefined;
-  NewsItem: { id: number };
-  Contacts: undefined;
-  Bookings: undefined;
-  Booking: { id: number };
-  BookingTopic: undefined;
-  BookingSlot: { topicId: string; topicName: string };
-  BookingSlotsLegend: undefined;
-  BookingSeatSelection: {
-    slotId: string;
-    topicId: string;
-    startHour: string;
-    endHour: string;
-    day: string;
-    hasSeatSelection: boolean | undefined;
-  };
-  BookingSeat: {
-    bookingId: number;
-    topicId: string;
-    slotId: string;
-    seatId: number;
-  };
-  Guides: undefined;
-  Guide: { id: string };
-  Surveys: undefined;
-  SurveyList: { isCompiled: boolean };
-  PlacesAgendaStack: NavigatorScreenParams<PlacesStackParamList>;
-};
 
 const Stack = createNativeStackNavigator<ServiceStackParamList>();
+
+const NewsScreen = () => {
+  const { getUnreadsCount } = useNotifications();
+  return (
+    <LibNewsScreen
+      isUnread={id => !!getUnreadsCount(['services', 'news', id.toString()])}
+    />
+  );
+};
 
 export const ServicesNavigator = () => {
   const { t } = useTranslation();
@@ -366,6 +384,26 @@ export const ServicesNavigator = () => {
         options={{
           headerTitle: t('guidesScreen.title'),
           headerLargeTitle: false,
+        }}
+      />
+      <Stack.Screen
+        name="Emergency"
+        component={EmergencyScreen}
+        options={{
+          headerTitle: t('emergenciesScreen.title'),
+          headerTitleAlign: 'center',
+          headerLargeTitle: false,
+          headerBackButtonDisplayMode: 'minimal',
+        }}
+      />
+      <Stack.Screen
+        name="EmergencyDetails"
+        component={EmergencyDetails}
+        options={{
+          headerTitle: '',
+          headerTitleAlign: 'center',
+          headerLargeTitle: false,
+          headerBackButtonDisplayMode: 'minimal',
         }}
       />
       <Stack.Screen
