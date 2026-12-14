@@ -1,3 +1,27 @@
+const montserratVariants = {
+  Regular: '400Regular',
+  Italic: '400Regular_Italic',
+  Medium: '500Medium',
+  MediumItalic: '500Medium_Italic',
+  SemiBold: '600SemiBold',
+  SemiBoldItalic: '600SemiBold_Italic',
+  Bold: '700Bold',
+  BoldItalic: '700Bold_Italic',
+  ExtraBold: '800ExtraBold',
+  ExtraBoldItalic: '800ExtraBold_Italic',
+};
+
+const montserratFonts = Object.entries(montserratVariants).map(
+  ([name, variant]) => ({
+    fontFamily: `Montserrat-${name}`,
+    weight: parseInt(variant, 10),
+    style: variant.endsWith('_Italic') ? 'italic' : 'normal',
+    path: require.resolve(
+      `@expo-google-fonts/montserrat/${variant}/Montserrat_${variant}.ttf`,
+    ),
+  }),
+);
+
 module.exports = () => {
   const isDev = process.env.NODE_ENV !== 'production';
 
@@ -79,6 +103,34 @@ module.exports = () => {
         '@rnrepo/expo-config-plugin',
         'expo-asset',
         [
+          'expo-font',
+          {
+            ios: {
+              fonts: montserratFonts.map(({ path }) => path),
+            },
+            android: {
+              fonts: [
+                {
+                  fontFamily: 'Montserrat',
+                  fontDefinitions: montserratFonts.map(
+                    ({ path, weight, style }) => ({
+                      path,
+                      weight,
+                      style,
+                    }),
+                  ),
+                },
+                ...montserratFonts.map(
+                  ({ fontFamily, path, weight, style }) => ({
+                    fontFamily,
+                    fontDefinitions: [{ path, weight, style }],
+                  }),
+                ),
+              ],
+            },
+          },
+        ],
+        [
           'expo-splash-screen',
           {
             image: './assets/splash/logo_blue.png',
@@ -121,10 +173,13 @@ module.exports = () => {
             },
           },
         ],
-        ['../tools/CNGscripts/withFirebaseNotificationConfig.js', {
-          icon: './assets/icons/notification-icon.png',
-          color: '#002B49',
-        }],
+        [
+          '../tools/CNGscripts/withFirebaseNotificationConfig.js',
+          {
+            icon: './assets/icons/notification-icon.png',
+            color: '#002B49',
+          },
+        ],
         '../tools/CNGscripts/withAndroidManifestConfig.js',
         '../tools/CNGscripts/withAndroidGradleHeap.js',
       ],

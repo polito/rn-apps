@@ -22,6 +22,7 @@
     "update": "node ../tools/scripts/manageDeps.js"
   },
   "dependencies": {
+    "@expo-google-fonts/montserrat": "^0.4.2",
     "@formatjs/intl-datetimeformat": "^6.16.5",
     "@formatjs/intl-getcanonicallocales": "^2.5.3",
     "@formatjs/intl-locale": "^4.2.5",
@@ -62,6 +63,7 @@
     "expo-build-properties": "~1.0.10",
     "expo-constants": "~18.0.14",
     "expo-dev-client": "~6.0.21",
+    "expo-font": "~14.0.12",
     "expo-image": "~3.0.11",
     "expo-sharing": "~14.0.8",
     "expo-splash-screen": "~31.0.13",
