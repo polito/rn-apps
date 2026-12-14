@@ -10,7 +10,8 @@ import {
   faCompass,
   faUser,
 } from '@fortawesome/free-solid-svg-icons';
-import { usePreferencesContext } from '@polito/lib/core';
+import { usePreferencesContext, useSplashContext } from '@polito/lib/core';
+import { useCheckMfa } from '@polito/lib/features/auth';
 import {
   PlacesNavigator,
   useGetCurrentCampus,
@@ -24,7 +25,11 @@ import {
   useStylesheet,
   useTheme,
 } from '@polito/lib/ui';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import {
+  BottomTabNavigationProp,
+  createBottomTabNavigator,
+} from '@react-navigation/bottom-tabs';
+import { useNavigation } from '@react-navigation/native';
 
 import { AgendaNavigator } from '../../screens/Agenda/AgendaNavigator';
 import { ProfileNavigator } from '../../screens/Profile/ProfileNavigator';
@@ -41,8 +46,13 @@ export const RootNavigator = () => {
   const { colors } = useTheme();
   const { bottom } = useSafeAreaInsets();
   const styles = useStylesheet(createStyles);
-  const { updatePreference, accessibility } =
+  const { updatePreference, accessibility, politoAuthnEnrolmentStatus } =
     usePreferencesContext<AppPreferences>();
+  const { isSplashLoaded } = useSplashContext();
+  const { data: mfaStatus } = useCheckMfa();
+  const showMfaPrompt =
+    mfaStatus?.status === 'available' &&
+    !politoAuthnEnrolmentStatus?.hideInitialPrompt;
   const campus = useGetCurrentCampus();
   const { data: sites } = useGetSites();
   const [tabBarIconSize, setTabBarIconSize] = useState(20);
@@ -65,6 +75,17 @@ export const RootNavigator = () => {
     animation: 'timing' as const,
     config: { duration: 0 },
   };
+
+  const rootNavigation =
+    useNavigation<BottomTabNavigationProp<RootParamList>>();
+  useEffect(() => {
+    if (!isSplashLoaded || !showMfaPrompt) return;
+    rootNavigation.navigate('ProfileTab', {
+      screen: 'PolitoAuthenticator',
+      params: { activeView: 'enroll' },
+      initial: false,
+    });
+  }, [isSplashLoaded, showMfaPrompt, rootNavigation]);
 
   const androidTabBarBottom = useMemo(
     () =>

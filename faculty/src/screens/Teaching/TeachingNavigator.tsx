@@ -86,7 +86,7 @@ export type TeachingStackParamList = ExamsStackParamList &
     NoticeForm: undefined;
     CourseDirectoryRoot: undefined;
     LectureForm: undefined;
-    Contatto: undefined;
+    Contact: undefined;
     Assignment: { assignmentId: number };
   };
 
@@ -263,7 +263,7 @@ const TeachingNavigatorStack = memo(() => {
         }}
       />
       <Stack.Screen
-        name="Contatto"
+        name="Contact"
         component={ContactScreen2}
         options={{
           headerTitle: t('common.transcript'),

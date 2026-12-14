@@ -241,7 +241,7 @@ export const DefineAccessModal = () => {
     if (!profile) return;
 
     setSelectedProfile(profile);
-    navigation.navigate('Contatto');
+    navigation.navigate('Contact');
   };
 
   const openAccessStaffModal = (staffIndex: number) => {

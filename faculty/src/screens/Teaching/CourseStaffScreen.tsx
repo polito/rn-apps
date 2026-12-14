@@ -60,7 +60,7 @@ export const StaffScreen = () => {
     if (!profile) return;
 
     setSelectedProfile(profile);
-    navigation.navigate('Contatto');
+    navigation.navigate('Contact');
   };
 
   if (!course) {

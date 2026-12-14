@@ -105,7 +105,7 @@ export const SingleBooking2 = () => {
                 style: 'destructive',
                 onPress: () => {
                   removeBooking(selectedBooking.id);
-                  navigation.navigate('PrenotaSpaziStrutture');
+                  navigation.navigate('BookStructureRoom');
                 },
               },
             ]);

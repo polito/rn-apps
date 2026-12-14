@@ -178,7 +178,7 @@ export const SingleBooking0 = () => {
                 style: 'destructive',
                 onPress: () => {
                   removeBooking(selectedBooking.id);
-                  navigation.navigate('PrenotaAula');
+                  navigation.navigate('BookRoom');
                 },
               },
             ]);

@@ -110,7 +110,7 @@ export const BookEventsRoomScreen = () => {
       <CtaButton
         title={t('other.newRequest')}
         action={() => {
-          navigation.navigate('PrenotaEventiForm');
+          navigation.navigate('BookEventsForm');
         }}
         absolute={false}
         variant="filled"

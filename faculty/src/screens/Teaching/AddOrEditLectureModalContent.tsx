@@ -465,7 +465,7 @@ export const AddOrEditLectureModalContent = () => {
     if (!profile) return;
 
     setSelectedProfile(profile);
-    navigation.navigate('Contatto');
+    navigation.navigate('Contact');
   };
 
   const canPublish = useMemo(() => {

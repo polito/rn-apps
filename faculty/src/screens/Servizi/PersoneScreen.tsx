@@ -90,7 +90,7 @@ export const PersoneScreen = () => {
               subtitle={item.role}
               onPress={() => {
                 setSelectedProfile(item);
-                navigation.navigate('Contatto');
+                navigation.navigate('Contact');
               }}
               leadingItem={<FontAwesomeIcon icon={faPerson} size={20} />}
             />
@@ -118,7 +118,7 @@ export const PersoneScreen = () => {
                 subtitle={item.role}
                 onPress={() => {
                   setSelectedProfile(item);
-                  navigation.navigate('Contatto');
+                  navigation.navigate('Contact');
                 }}
                 leadingItem={<FontAwesomeIcon icon={faPerson} size={20} />}
               />
