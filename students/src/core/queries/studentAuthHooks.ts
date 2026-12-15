@@ -8,7 +8,7 @@ import {
   usePreferencesContext,
 } from '@polito/lib/core';
 import {
-  AuthApi as StudentAuthApi,
+  StudentAuthApi,
   SwitchCareerRequest,
 } from '@polito/student-api-client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';

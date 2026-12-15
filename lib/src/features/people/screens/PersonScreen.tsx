@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Image,
@@ -41,7 +41,7 @@ import { Text } from '../../../ui/components/Text';
 import { useStylesheet } from '../../../ui/hooks/useStylesheet';
 import { useTheme } from '../../../ui/hooks/useTheme';
 import { Theme } from '../../../ui/types/Theme';
-import { useGetPerson } from '../queries/peopleHooks';
+import { useGetPerson, useGetPersonPicture } from '../queries/peopleHooks';
 import { PeoplePreferences, PeopleStackParamList } from '../types';
 import {
   isPersonPreferred,
@@ -65,6 +65,9 @@ export const PersonScreen = ({
   const { colors, fontSizes } = useTheme();
   const styles = useStylesheet(createStyles);
   const personQuery = useGetPerson(id);
+  const { data: picture } = useGetPersonPicture(id);
+  const [pictureFailed, setPictureFailed] = useState(false);
+  const showPicture = !!picture && !pictureFailed;
   const { peoplePreferred = [], updatePreference } =
     usePreferencesContext<PeoplePreferences>();
   const { accessibilityListLabel } = useAccessibility();
@@ -109,16 +112,17 @@ export const PersonScreen = ({
         )}
       </Row>
       {(!person ||
-        person?.picture ||
+        showPicture ||
         person?.role ||
         person?.facilityShortName ||
         person?.profileUrl) && (
         <Row gap={6}>
           <View accessible={true} accessibilityLabel={t('common.profilePic')}>
-            {person?.picture ? (
+            {showPicture ? (
               <Image
-                source={{ uri: person.picture }}
+                source={{ uri: picture }}
                 style={styles.profileImage}
+                onError={() => setPictureFailed(true)}
               />
             ) : (
               <View style={styles.profileImagePlaceholder}>
