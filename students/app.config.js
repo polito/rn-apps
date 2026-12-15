@@ -82,6 +82,9 @@ module.exports = () => {
         buildNumber: '1',
         icon: iconPath,
         googleServicesFile: './GoogleService-Info.plist',
+        entitlements: {
+          'aps-environment': isDev ? 'development' : 'production',
+        },
         infoPlist: {
           CFBundleName: appName,
           NSCameraUsageDescription: 'Scan documents',
