@@ -57,14 +57,14 @@ try {
     process.exit(1);
   }
 
-  const rvmrc = fs.readFileSync('.ruby-version', 'utf-8').trim();
+  const rubyVerFile = fs.readFileSync('.ruby-version', 'utf-8').trim();
   const rubyVersion = execSync('ruby -e "puts RUBY_VERSION"').toString().trim();
-  if (rubyVersion !== rvmrc) {
+  if (rubyVersion !== rubyVerFile) {
     console.log(
-      `⚠️  Ruby version ${rubyVersion} does not match .ruby-version version ${rvmrc}.`,
+      `⚠️  Ruby version ${rubyVersion} does not match Gemfile version ${rubyVerFile}.`,
     );
     console.log(
-      `Use rvm install ${rvmrc} && rvm use ${rvmrc} to switch to the correct version.`,
+      `Use rvm install 'ruby-${rubyVerFile}' && rvm use to switch to the correct version.`,
     );
     process.exit(1);
   }
@@ -127,7 +127,7 @@ try {
       process.chdir(iosPath);
       console.log(`📦 Installing pods for workspace: ${workspace}`);
       try {
-        run('bundle exec pod install', undefined, false);
+        run('bundle exec pod install', undefined, false); //TO DO: remove when we switch also faculty and base to expo CNG
       } catch (error) {
         console.log(
           '🛁 Pod install failed, trying to remove Podfile.lock and retry',
