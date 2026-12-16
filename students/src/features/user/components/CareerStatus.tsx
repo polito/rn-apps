@@ -4,7 +4,7 @@ import {
   findIconDefinition,
 } from '@fortawesome/fontawesome-svg-core';
 import { Icon, Row, Text, useTheme } from '@polito/lib/ui';
-import { Symbol } from '@polito/student-api-client';
+import { StudentCareerState } from '@polito/student-api-client';
 
 import { useSymbolColor } from '../hooks/useSymbolColor.ts';
 
@@ -18,7 +18,7 @@ const resolveIcon = (value?: string) => {
 };
 
 type Props = {
-  status: Symbol;
+  status: StudentCareerState;
 };
 
 export const CareerStatus = ({ status }: Props) => {

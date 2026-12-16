@@ -5,13 +5,13 @@ import { notNullish, pluckData, usePreferencesContext } from '@polito/lib/core';
 import { courseColors } from '@polito/lib/features/courses';
 import {
   CourseOverview as ApiCourseOverview,
-  CourseAllOfVcOtherCourses,
   CourseDirectory,
   CourseDirectoryEntry,
   CourseFileOverview,
   CourseModuleEdition,
   CoursePreferencesRequest,
-  Symbol as CourseStyle,
+  CourseStylePreferencesPatch,
+  CourseV2AllOfVcOtherCourses,
   CoursesApi,
   UploadCourseAssignmentRequest,
 } from '@polito/student-api-client';
@@ -514,7 +514,7 @@ export const useGetCourseVirtualClassrooms = (courseId: number) => {
 };
 
 export const useGetCourseRelatedVirtualClassrooms = (
-  relatedVCs: (CourseModuleEdition | CourseAllOfVcOtherCourses)[],
+  relatedVCs: (CourseModuleEdition | CourseV2AllOfVcOtherCourses)[],
 ) => {
   const coursesClient = useCoursesClient();
 
@@ -560,7 +560,7 @@ export const useGetCourseLectures = (courseId: number) => {
   const vcPreviousYears = courseQuery.data?.vcPreviousYears ?? [];
   const relatedVCDefinitions: (
     | CourseModuleEdition
-    | CourseAllOfVcOtherCourses
+    | CourseV2AllOfVcOtherCourses
   )[] = [...vcPreviousYears, ...(courseQuery.data?.vcOtherCourses ?? [])];
 
   const relatedVCQueries =
@@ -628,10 +628,6 @@ export const useGetCourseExams = (
   });
 };
 
-export type CourseStyleRequest = Omit<CourseStyle, 'color'> & {
-  color?: string;
-};
-
 export const useUpdateCourseStyle = () => {
   const coursesClient = useCoursesClient();
 
@@ -641,12 +637,12 @@ export const useUpdateCourseStyle = () => {
       style,
     }: {
       courseId: number;
-      style: CourseStyleRequest | null;
+      style: CourseStylePreferencesPatch;
     }) =>
-      coursesClient.updateCoursePreferences(
-        { courseId, coursePreferencesRequest: {} },
-        async () => ({ body: { style } as unknown as RequestInit['body'] }),
-      ),
+      coursesClient.updateCoursePreferences({
+        courseId,
+        coursePreferencesRequest: { style },
+      }),
   });
 };
 

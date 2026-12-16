@@ -2,20 +2,19 @@ import { useEffect, useRef } from 'react';
 
 import { usePreferencesContext } from '@polito/lib/core';
 import { courseColors } from '@polito/lib/features/courses';
-import { Symbol as CourseStyle } from '@polito/student-api-client';
-
 import {
-  CourseStyleRequest,
-  useGetCourses,
-  useUpdateCourseStyle,
-} from '../queries/courseHooks';
+  CourseModuleStyle,
+  CourseStylePreferencesPatch,
+} from '@polito/student-api-client';
+
+import { useGetCourses, useUpdateCourseStyle } from '../queries/courseHooks';
 import { CourseOverview } from '../types/api';
 import { AppPreferences, CoursePreferencesProps } from '../types/preferences';
 
 type StyleEntry = {
   courseId: number;
   uniqueShortcode: string;
-  style: CourseStyle | null;
+  style: CourseModuleStyle | null;
 };
 
 const getStyleEntries = (courses: CourseOverview[]): StyleEntry[] =>
@@ -49,7 +48,7 @@ const toCourseStyle = ({
   color,
   icon,
   shortName,
-}: CoursePreferencesProps): CourseStyleRequest => ({
+}: CoursePreferencesProps): CourseStylePreferencesPatch => ({
   color,
   icon: icon ?? undefined,
   label: shortName ?? '',
@@ -76,7 +75,7 @@ export const useSyncCoursesAppearance = () => {
         | undefined;
 
       if (isServerUpdate && style) {
-        const color = style.color?.light ?? local?.color;
+        const color = style.color ?? local?.color;
         const serverKey = styleKey(color, style.icon, style.label);
         const pending = pendingStyles.current[uniqueShortcode];
         if (pending && pending !== serverKey) return;
