@@ -162,7 +162,6 @@ module.exports = () => {
           '@rnmapbox/maps',
           {
             RNMapboxMapsImpl: 'mapbox',
-            RNMapboxMapsDownloadToken: process.env.MAPBOX_TOKEN,
           },
         ],
         [

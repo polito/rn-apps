@@ -5,6 +5,7 @@
     "types": ["node"],
     "paths": {
       "~/*": ["./src/*"],
+      "assets/*": ["./assets/*"],
       "@polito/lib/core": ["../lib/src/core"],
       "@polito/lib/ui": ["../lib/src/ui"],
       "@polito/lib/features/*": ["../lib/src/features/*"]

@@ -2,22 +2,22 @@ name: Fastlane
 on:
   push:
     tags:
-      - 'students/v*'
+      - "students/v*"
   pull_request:
     types:
       - opened
       - reopened
       - synchronize
     paths:
-      - 'students/**'
-      - 'tools/**'
-      - 'Gemfile'
-      - 'Gemfile.lock'
-      - '.ruby-version'
-      - '.nvmrc'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/build-students.yaml'
+      - "students/**"
+      - "tools/**"
+      - "Gemfile"
+      - "Gemfile.lock"
+      - ".ruby-version"
+      - ".nvmrc"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/build-students.yaml"
   workflow_dispatch: # allow manual run
     inputs:
       push_to_testflight:
@@ -29,7 +29,7 @@ on:
         type: choice
         description: Push to PlayStore
         options:
-          - 'false'
+          - "false"
           - internal
           - beta
           - production
@@ -55,7 +55,7 @@ concurrency:
 
 env:
   LANG: en_US.UTF-8
-  CI: 'true'
+  CI: "true"
 
 jobs:
   configure:
@@ -156,9 +156,9 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version-file: '${{ github.workspace }}/.nvmrc'
+          node-version-file: "${{ github.workspace }}/.nvmrc"
           registry-url: https://npm.pkg.github.com
-          scope: '@polito'
+          scope: "@polito"
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci
@@ -171,11 +171,11 @@ jobs:
     runs-on: ubuntu-24.04
     defaults:
       run:
-        working-directory: './tools'
+        working-directory: "./tools"
     env:
       BUILD_NO: ${{ needs.configure.outputs.build_no }}
       APP_VERSION: ${{ needs.configure.outputs.version }}
-      CCACHE_CONFIGPATH: '${{ github.workspace }}/node_modules/react-native/scripts/xcode/ccache.conf'
+      CCACHE_CONFIGPATH: "${{ github.workspace }}/node_modules/react-native/scripts/xcode/ccache.conf"
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -196,9 +196,9 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version-file: '${{ github.workspace }}/.nvmrc'
+          node-version-file: "${{ github.workspace }}/.nvmrc"
           registry-url: https://npm.pkg.github.com
-          scope: '@polito'
+          scope: "@polito"
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci
@@ -229,13 +229,13 @@ jobs:
             echo "SENTRY_PROPERTIES_PATH=$RUNNER_TEMP/sentry.properties" >> "$GITHUB_ENV"
           fi
           printf "%s\n" "$FASTLANE_ENV" > fastlane/.env
-          echo "MAPBOX_TOKEN=$MAPBOX_TOKEN" >> "$STUDENTS_PATH/.env"
+          echo "EXPO_PUBLIC_MAPBOX_TOKEN=$MAPBOX_TOKEN" >> "$STUDENTS_PATH/.env"
           echo "FL_GIT_SECRETS_REPO=$(grep -oP '^FL_GIT_SECRETS_URL=.*git@github\.com:\K[^"]+?(?=\.git)' fastlane/.env)" >> "$GITHUB_ENV"
       - name: Fetch keystore
         uses: actions/checkout@v7
         with:
-          repository: '${{ env.FL_GIT_SECRETS_REPO }}'
-          ssh-key: '${{ secrets.MATCH_GIT_AUTH_PK }}'
+          repository: "${{ env.FL_GIT_SECRETS_REPO }}"
+          ssh-key: "${{ secrets.MATCH_GIT_AUTH_PK }}"
           sparse-checkout: android/students-keystore.jks
           sparse-checkout-cone-mode: false
           path: ${{ github.workspace }}/tools/fastlane/secrets
@@ -263,19 +263,19 @@ jobs:
     runs-on: [macos-15]
     defaults:
       run:
-        working-directory: './tools'
+        working-directory: "./tools"
     env:
       BUILD_NO: ${{ needs.configure.outputs.build_no }}
       APP_VERSION: ${{ needs.configure.outputs.version }}
       MATCH_PASSWORD: ${{ secrets.FASTLANE_MATCH_KEY }}
-      SUPPLY_GOOGLE_SERVICE_INFO_PLIST_PATH: '${{ github.workspace }}/students/GoogleService-Info.plist'
-      MATCH_GIT_PRIVATE_KEY: '${{ github.workspace }}/tools/github_access.pk'
-      CCACHE_CONFIGPATH: '${{ github.workspace }}/node_modules/react-native/scripts/xcode/ccache.conf'
+      SUPPLY_GOOGLE_SERVICE_INFO_PLIST_PATH: "${{ github.workspace }}/students/GoogleService-Info.plist"
+      MATCH_GIT_PRIVATE_KEY: "${{ github.workspace }}/tools/github_access.pk"
+      CCACHE_CONFIGPATH: "${{ github.workspace }}/node_modules/react-native/scripts/xcode/ccache.conf"
     steps:
       - name: Select Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: '26.3'
+          xcode-version: "26.3"
       - name: Checkout
         uses: actions/checkout@v7
       - name: Setup Ruby
@@ -285,9 +285,9 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version-file: '${{ github.workspace }}/.nvmrc'
+          node-version-file: "${{ github.workspace }}/.nvmrc"
           registry-url: https://npm.pkg.github.com
-          scope: '@polito'
+          scope: "@polito"
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci
@@ -326,7 +326,7 @@ jobs:
           fi
           printf "%s\n" "$FASTLANE_ENV" > fastlane/.env
           chmod 600 "$MATCH_GIT_PRIVATE_KEY"
-          echo "MAPBOX_TOKEN=$MAPBOX_TOKEN" >> "$STUDENTS_PATH/.env"
+          echo "EXPO_PUBLIC_MAPBOX_TOKEN=$MAPBOX_TOKEN" >> "$STUDENTS_PATH/.env"
       - name: Fastlane ${{ needs.configure.outputs.fastlane_lane }} lane
         env:
           PUSH_TESTFLIGHT: ${{ needs.configure.outputs.push_to_testflight }}

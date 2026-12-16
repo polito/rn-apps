@@ -1,7 +1,7 @@
 import { initReactI18next } from 'react-i18next';
+import DeviceInfo from 'react-native-device-info';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { APP_VERSION, BUILD_NO } from '@env';
 import { library } from '@fortawesome/fontawesome-svg-core';
 import { fab } from '@fortawesome/free-brands-svg-icons';
 import { far } from '@fortawesome/free-regular-svg-icons';
@@ -43,7 +43,7 @@ import { getFcmToken } from './core/utils/firebase';
 extendSuperJSON();
 library.add(fas, far, fab);
 
-Mapbox.setAccessToken(process.env.MAPBOX_TOKEN! || 'no_token');
+Mapbox.setAccessToken(process.env.EXPO_PUBLIC_MAPBOX_TOKEN! || 'no_token');
 
 i18n.use(initReactI18next).init({
   compatibilityJSON: 'v3',
@@ -62,14 +62,12 @@ initSentry({
   dsn: 'https://0b3fe6c2fc0bd91481a14b1ad5c6b00d@sentry.k8s.polito.it/3',
   enabled: isEnvProduction,
   appName: 'students',
-  version: APP_VERSION,
-  dist: BUILD_NO,
+  version: DeviceInfo.getVersion(),
+  dist: DeviceInfo.getBuildNumber(),
   environment: process.env.NODE_ENV,
 });
 
 extendSuperJSON();
-
-Mapbox.setAccessToken(process.env.MAPBOX_TOKEN || 'no_token');
 
 const appConfig = {
   id: 'students',
