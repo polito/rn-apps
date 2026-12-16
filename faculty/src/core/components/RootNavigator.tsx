@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { faCalendar } from '@fortawesome/free-regular-svg-icons';
 import {
   faBookOpen,
   faCircleInfo,
@@ -31,7 +30,6 @@ import {
 } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
 
-import { AgendaNavigator } from '../../screens/Agenda/AgendaNavigator';
 import { ProfileNavigator } from '../../screens/Profile/ProfileNavigator';
 import { ServiceNavigator } from '../../screens/Servizi/ServiceNavigator';
 import { TeachingNavigator } from '../../screens/Teaching/TeachingNavigator';
@@ -122,16 +120,6 @@ export const RootNavigator = () => {
           tabBarLabel: t('teachingScreen.title'),
           tabBarIcon: ({ color }) => (
             <Icon icon={faBookOpen} color={color} size={tabBarIconSize} />
-          ),
-        }}
-      />
-      <TabNavigator.Screen
-        name="AgendaTab"
-        component={AgendaNavigator}
-        options={{
-          tabBarLabel: t('agendaScreen.title'),
-          tabBarIcon: ({ color }) => (
-            <Icon icon={faCalendar} color={color} size={tabBarIconSize} />
           ),
         }}
       />

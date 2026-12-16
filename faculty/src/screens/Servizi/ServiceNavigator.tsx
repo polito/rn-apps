@@ -3,6 +3,7 @@ import { Platform, TouchableOpacity } from 'react-native';
 
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { IS_IOS } from '@polito/lib/core';
 import {
   EmergencyDetails,
   EmergencyScreen,
@@ -22,13 +23,12 @@ import { useTheme, useTitlesStyles } from '@polito/lib/ui';
 import { useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-import { BookEventsForm } from './BookEventsForm';
-import { BookEventsRoomScreen } from './BookEventsRoomScreen';
-import { BookRoomForm } from './BookRoomForm';
-import { BookRoomScreen } from './BookRoomScreen';
-import { BookStructureForm } from './BookStructureForm';
-import { BookStructureRoomScreen } from './BookStructureRoomScreen';
-import { BookingScreen } from './BookingScreen';
+import { BookingScreen } from '../../features/bookings/screens/BookingScreen';
+import { FacilitySpaceCalendarScreen } from '../../features/bookings/screens/FacilitySpaceCalendarScreen';
+import { FacilitySpaceTimelineScreen } from '../../features/bookings/screens/FacilitySpaceTimelineScreen';
+import { NewFacilityBookingScreen } from '../../features/bookings/screens/NewFacilityBookingScreen';
+import { NewReservationScreen } from '../../features/bookings/screens/NewReservationScreen';
+import { RequestDetailsScreen } from '../../features/bookings/screens/RequestDetailsScreen';
 import { ContactScreen } from './ContactScreen';
 import { DigitalSignatureScreen } from './DigitalSignatureScreen';
 import { IssueDetails } from './IssueDetails';
@@ -36,9 +36,6 @@ import { IssueReport } from './IssueReport';
 import { IssueReportForm } from './IssueReportForm';
 import { ServiceScreen } from './ServiceScreen';
 import { SignatureScreen } from './SignatureScreen';
-import { SingleBooking0 } from './SingleBooking0';
-import { SingleBooking1 } from './SingleBooking1';
-import { SingleBooking2 } from './SingleBooking2';
 import { SupportScreen } from './SupportScreen';
 
 export type ProfileStackParamList = NewsStackParamList & {
@@ -49,16 +46,12 @@ export type ProfileStackParamList = NewsStackParamList & {
   UsefulContact: { id: string };
   Support: undefined;
   Booking: undefined;
-  BookStructureRoom: undefined;
-  BookRoom: undefined;
-  BookEventsRoom: undefined;
-  BookRoomForm: undefined;
-  BookEventsForm: undefined;
-  BookStructureForm: undefined;
+  NuovaPrenotazione: undefined;
+  CalendarioSpaziStrutture: undefined;
+  VistaCalendarioSpazio: { spaceId: string };
+  NuovaPrenotazioneSpazio: { spaceId: string; eventId?: string } | undefined;
   DigitalSignature: undefined;
-  Booking0: undefined;
-  Booking1: undefined;
-  Booking2: undefined;
+  RequestDetails: undefined;
   SignatureScreen: undefined;
   Emergency: undefined;
   EmergencyDetails: { id: string };
@@ -87,7 +80,13 @@ const Stack = createNativeStackNavigator<ProfileStackParamList>();
 export const ServiceNavigator = () => {
   const { t } = useTranslation();
   const theme = useTheme();
-  const { colors } = theme;
+  const { colors, dark } = theme;
+  const bookingsHeaderStyle = {
+    backgroundColor: Platform.select({
+      ios: undefined,
+      android: dark ? colors.background : colors.headersBackground,
+    }),
+  };
   const ContactsScreen = () => (
     <LibContactsScreen
       usefulContacts={defaultUsefulContactsList}
@@ -182,62 +181,69 @@ export const ServiceNavigator = () => {
         name="Booking"
         component={BookingScreen}
         options={{
-          headerLeft: () => <CustomBackButton2 />,
           headerShown: true,
+          headerTitle: t('bookingsScreen.title'),
+          headerTitleAlign: 'center',
+          headerBackTitle: t('common.services'),
+          headerTransparent: IS_IOS,
+          headerShadowVisible: true,
+          headerStyle: bookingsHeaderStyle,
         }}
       />
 
       <Stack.Screen
-        name="BookRoom"
-        component={BookRoomScreen}
+        name="NuovaPrenotazione"
+        component={NewReservationScreen}
         options={{
-          headerLeft: () => <CustomBackButton2 />,
           headerShown: true,
+          headerTitle: t('bookingsScreen.title'),
+          headerTitleAlign: 'center',
+          headerBackTitle: t('common.services'),
+          headerTransparent: IS_IOS,
+          headerShadowVisible: true,
+          headerStyle: bookingsHeaderStyle,
         }}
       />
 
       <Stack.Screen
-        name="BookEventsRoom"
-        component={BookEventsRoomScreen}
+        name="CalendarioSpaziStrutture"
+        component={FacilitySpaceCalendarScreen}
         options={{
-          headerLeft: () => <CustomBackButton2 />,
           headerShown: true,
+          headerLargeTitle: false,
+          headerTitle: t('bookingsScreen.facilitySpaceCalendar'),
+          headerTitleAlign: 'center',
+          headerBackTitle: '',
+          headerBackButtonDisplayMode: 'minimal',
+          headerTransparent: IS_IOS,
+          headerShadowVisible: true,
+          headerStyle: bookingsHeaderStyle,
         }}
       />
 
       <Stack.Screen
-        name="BookStructureRoom"
-        component={BookStructureRoomScreen}
+        name="VistaCalendarioSpazio"
+        component={FacilitySpaceTimelineScreen}
         options={{
-          headerLeft: () => <CustomBackButton2 />,
           headerShown: true,
+          headerLargeTitle: false,
         }}
       />
 
       <Stack.Screen
-        name="BookRoomForm"
-        component={BookRoomForm}
+        name="NuovaPrenotazioneSpazio"
+        component={NewFacilityBookingScreen}
         options={{
-          headerLeft: () => <CustomBackButton2 />,
+          presentation: 'modal',
           headerShown: true,
-        }}
-      />
-
-      <Stack.Screen
-        name="BookEventsForm"
-        component={BookEventsForm}
-        options={{
-          headerLeft: () => <CustomBackButton2 />,
-          headerShown: true,
-        }}
-      />
-
-      <Stack.Screen
-        name="BookStructureForm"
-        component={BookStructureForm}
-        options={{
-          headerLeft: () => <CustomBackButton2 />,
-          headerShown: true,
+          headerLargeTitle: false,
+          headerTitle: '',
+          headerBackButtonDisplayMode: 'minimal',
+          headerShadowVisible: true,
+          headerTransparent: false,
+          contentStyle: {
+            backgroundColor: theme.colors.background,
+          },
         }}
       />
 
@@ -251,29 +257,16 @@ export const ServiceNavigator = () => {
       />
 
       <Stack.Screen
-        name="Booking0"
-        component={SingleBooking0}
+        name="RequestDetails"
+        component={RequestDetailsScreen}
         options={{
-          headerLeft: () => <CustomBackButton2 />,
           headerShown: true,
-        }}
-      />
-
-      <Stack.Screen
-        name="Booking1"
-        component={SingleBooking1}
-        options={{
-          headerLeft: () => <CustomBackButton2 />,
-          headerShown: true,
-        }}
-      />
-
-      <Stack.Screen
-        name="Booking2"
-        component={SingleBooking2}
-        options={{
-          headerLeft: () => <CustomBackButton2 />,
-          headerShown: true,
+          headerTitle: t('other.requestRoom'),
+          headerTitleAlign: 'center',
+          headerBackTitle: t('common.services'),
+          headerTransparent: IS_IOS,
+          headerShadowVisible: true,
+          headerStyle: bookingsHeaderStyle,
         }}
       />
 
