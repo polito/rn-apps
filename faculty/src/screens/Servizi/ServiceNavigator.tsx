@@ -5,6 +5,15 @@ import { faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { IS_IOS } from '@polito/lib/core';
 import {
+  BookingSeatScreen,
+  BookingSeatSelectionScreen,
+  BookingSlotScreen,
+  BookingSlotsLegendScreen,
+  BookingTopicScreen,
+  BookingsScreen,
+  BookingsStackParamList,
+} from '@polito/lib/features/bookings';
+import {
   EmergencyDetails,
   EmergencyScreen,
 } from '@polito/lib/features/emergencies';
@@ -19,7 +28,11 @@ import {
   UsefulContactScreen,
   defaultUsefulContactsList,
 } from '@polito/lib/features/people';
-import { useTheme, useTitlesStyles } from '@polito/lib/ui';
+import {
+  createHeaderCloseButton,
+  useTheme,
+  useTitlesStyles,
+} from '@polito/lib/ui';
 import { useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
@@ -29,6 +42,7 @@ import { FacilitySpaceTimelineScreen } from '../../features/bookings/screens/Fac
 import { NewFacilityBookingScreen } from '../../features/bookings/screens/NewFacilityBookingScreen';
 import { NewReservationScreen } from '../../features/bookings/screens/NewReservationScreen';
 import { RequestDetailsScreen } from '../../features/bookings/screens/RequestDetailsScreen';
+import { BookingDetailScreen } from './BookingDetailScreen';
 import { ContactScreen } from './ContactScreen';
 import { DigitalSignatureScreen } from './DigitalSignatureScreen';
 import { IssueDetails } from './IssueDetails';
@@ -38,27 +52,28 @@ import { ServiceScreen } from './ServiceScreen';
 import { SignatureScreen } from './SignatureScreen';
 import { SupportScreen } from './SupportScreen';
 
-export type ProfileStackParamList = NewsStackParamList & {
-  Services: undefined;
-  Contact: undefined;
-  Contacts: undefined;
-  Person: { id: number };
-  UsefulContact: { id: string };
-  Support: undefined;
-  Booking: undefined;
-  NuovaPrenotazione: undefined;
-  CalendarioSpaziStrutture: undefined;
-  VistaCalendarioSpazio: { spaceId: string };
-  NuovaPrenotazioneSpazio: { spaceId: string; eventId?: string } | undefined;
-  DigitalSignature: undefined;
-  RequestDetails: undefined;
-  SignatureScreen: undefined;
-  Emergency: undefined;
-  EmergencyDetails: { id: string };
-  IssueReport: undefined;
-  IssueDetails: undefined;
-  IssueReportForm: undefined;
-};
+export type ProfileStackParamList = NewsStackParamList &
+  BookingsStackParamList & {
+    Services: undefined;
+    Contact: undefined;
+    Contacts: undefined;
+    Person: { id: number };
+    UsefulContact: { id: string };
+    Support: undefined;
+    Prenotazione: undefined;
+    NuovaPrenotazione: undefined;
+    CalendarioSpaziStrutture: undefined;
+    VistaCalendarioSpazio: { spaceId: string };
+    NuovaPrenotazioneSpazio: { spaceId: string; eventId?: string } | undefined;
+    DigitalSignature: undefined;
+    RequestDetails: undefined;
+    SignatureScreen: undefined;
+    Emergency: undefined;
+    EmergencyDetails: { id: string };
+    IssueReport: undefined;
+    IssueDetails: undefined;
+    IssueReportForm: undefined;
+  };
 
 const CustomBackButton2 = () => {
   const navigation = useNavigation();
@@ -178,7 +193,87 @@ export const ServiceNavigator = () => {
       />
 
       <Stack.Screen
+        name="Bookings"
+        component={BookingsScreen}
+        options={{
+          headerTitle: t('other.bookActivities'),
+          headerShown: true,
+          headerBackButtonDisplayMode: 'minimal',
+        }}
+      />
+
+      <Stack.Screen
         name="Booking"
+        component={BookingDetailScreen}
+        getId={({ params: { id } }) => id.toString()}
+        options={{
+          headerTitle: t('common.booking'),
+          headerShown: true,
+          headerBackButtonDisplayMode: 'minimal',
+        }}
+      />
+
+      <Stack.Screen
+        name="BookingTopic"
+        component={BookingTopicScreen}
+        options={{
+          headerTitle: t('bookingsScreen.newBooking'),
+          headerShown: true,
+          headerBackButtonDisplayMode: 'minimal',
+        }}
+      />
+
+      <Stack.Screen
+        name="BookingSlot"
+        component={BookingSlotScreen}
+        options={({ route }) => ({
+          headerTitle: route.params.topicName,
+          headerShown: true,
+          headerBackButtonDisplayMode: 'minimal',
+          headerShadowVisible: false,
+        })}
+      />
+
+      <Stack.Screen
+        name="BookingSlotsLegend"
+        component={BookingSlotsLegendScreen}
+        options={({ navigation }) => ({
+          presentation: Platform.OS === 'ios' ? 'formSheet' : 'modal',
+          ...(Platform.OS === 'ios'
+            ? {
+                sheetAllowedDetents: 'fitToContents',
+                sheetGrabberVisible: true,
+              }
+            : {}),
+          headerTitle: t('common.legend'),
+          headerShown: true,
+          headerShadowVisible: false,
+          headerRight: createHeaderCloseButton(navigation),
+        })}
+      />
+
+      <Stack.Screen
+        name="BookingSeatSelection"
+        component={BookingSeatSelectionScreen}
+        options={{
+          headerTitle: t('bookingSeatScreen.title'),
+          headerShown: true,
+          headerBackButtonDisplayMode: 'minimal',
+        }}
+      />
+
+      <Stack.Screen
+        name="BookingSeat"
+        component={BookingSeatScreen}
+        options={{
+          headerTitle: t('common.seat'),
+          headerShown: true,
+          headerBackButtonDisplayMode: 'minimal',
+        }}
+      />
+
+      <Stack.Screen
+        name="Prenotazione"
         component={BookingScreen}
         options={{
           headerShown: true,

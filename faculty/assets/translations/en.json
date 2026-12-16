@@ -50,6 +50,7 @@
     "bookingStatus": {
       "available": "Available",
       "booked": "Booked",
+      "concluded": "Concluded",
       "full": "Full",
       "notAvailable": "Not available",
       "notAvailableBooking": "Not bookable"
@@ -123,7 +124,8 @@
       "pending": "Pending",
       "rejected": "Rejected"
     },
-    "title": "Booking tool"
+    "title": "Booking tool",
+    "emptyWeek": "You have no events available during this week"
   },
   "colors": {
     "amber": "Amber",
@@ -1227,6 +1229,7 @@
     "enterMail": "Enter your mail",
     "enterPrivateMail": "Enter your private mail",
     "places": "Places",
+    "bookActivities": "Book Activities",
     "bookPlaces": "Book Places",
     "support": "Audio-video support in the classroom",
     "lookForPersone": "Look for someone...",

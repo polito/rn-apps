@@ -50,6 +50,7 @@
     "bookingStatus": {
       "available": "Prenotabile",
       "booked": "Prenotato",
+      "concluded": "Concluso",
       "full": "Non prenotabile",
       "notAvailable": "Non ancora prenotabile",
       "notAvailableBooking": "Non prenotabile"
@@ -92,6 +93,7 @@
     "emptyEventsCaption": "Prenotane uno se ti serve.",
     "emptyState": "Non hai prenotazioni attive",
     "emptyStateCaption": "Creane una se ti serve.",
+    "emptyWeek": "Non hai eventi disponibili in questa settimana",
     "newBooking": "Nuova prenotazione",
     "recentReservations": "Prenotazioni recenti",
     "requestSpaceLabel": "Richiedi uno spazio o un'aula",
@@ -1223,6 +1225,7 @@
     "enterMail": "Inserisci la tua mail",
     "enterPrivateMail": "Inserisci la tua mail privata",
     "places": "Luoghi",
+    "bookActivities": "Prenotazione Attività",
     "bookPlaces": "Prenotazione Spazi",
     "support": "Supporto audio-video in aula",
     "lookForPersone": "Cerca persona...",
