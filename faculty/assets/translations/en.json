@@ -85,7 +85,7 @@
     "zoomInToEnableSeatSelection": "Zoom in to enable seat selection"
   },
   "bookingsScreen": {
-    "bookEventComingSoon": "This feature will be developed soon.",
+    "bookEventComingSoon": "This feature will be available soon.",
     "bookEventLabel": "Reserve your spot at an event",
     "bookEventTitle": "Book an event",
     "bookedEvents": "Booked events",
@@ -790,6 +790,7 @@
     "sortByName": "Sort by name",
     "notAvailable": "Not available",
     "specialNeeds": "Compensatory measures",
+    "hasNotes": "Has notes",
     "openStudentHint": "Opens the student details",
     "details": {
       "studentId": "Student ID:",

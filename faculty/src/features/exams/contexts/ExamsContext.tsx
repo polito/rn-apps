@@ -96,6 +96,7 @@ const fromApiStudent = (student: ExamEnrolledStudent): ExamStudent => ({
   hasExtraTime: student.hasSpecialNeeds,
   hasAttendanceDebt: false,
   isFirstAttendance: false,
+  notes: student.notes,
 });
 
 const toAttendanceStatus = (

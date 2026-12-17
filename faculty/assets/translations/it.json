@@ -85,7 +85,7 @@
     "zoomInToEnableSeatSelection": "Zoom in per abilitare la selezione del posto"
   },
   "bookingsScreen": {
-    "bookEventComingSoon": "Questa funzionalità sarà sviluppata a breve.",
+    "bookEventComingSoon": "Questa funzionalità sarà disponibile a breve.",
     "bookEventLabel": "Prenota il tuo posto a un evento",
     "bookEventTitle": "Prenota un evento",
     "bookedEvents": "Eventi prenotati",
@@ -793,6 +793,7 @@
     "sortByName": "Ordina per nome",
     "notAvailable": "Non disponibile",
     "specialNeeds": "Misure compensative",
+    "hasNotes": "Con note",
     "openStudentHint": "Apre il dettaglio dello studente",
     "details": {
       "studentId": "Matricola:",

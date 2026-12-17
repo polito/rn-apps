@@ -104,6 +104,7 @@ const ApiCourseInfo = ({ courseId }: { courseId: number }) => {
   return (
     <ScrollView
       style={styles.container}
+      contentContainerStyle={styles.content}
       contentInsetAdjustmentBehavior="automatic"
       refreshControl={
         <RefreshControl
@@ -242,6 +243,7 @@ const FakeCourseInfo = () => {
   return (
     <ScrollView
       style={styles.container}
+      contentContainerStyle={styles.content}
       contentInsetAdjustmentBehavior="automatic"
     >
       <SafeAreaView>
@@ -375,6 +377,9 @@ const createStyles = ({ colors, spacing, shapes, palettes }: Theme) =>
   StyleSheet.create({
     container: {
       paddingTop: spacing[5],
+    },
+    content: {
+      paddingBottom: spacing[5],
     },
     loader: {
       marginVertical: spacing[8],

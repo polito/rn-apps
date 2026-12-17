@@ -13,6 +13,7 @@ export type ExamStudent = {
   hasAttendanceDebt: boolean;
   isFirstAttendance: boolean;
   hasExtraTime: boolean;
+  notes?: string[];
   lastResult?: { date: Date; grade: string };
 };
 

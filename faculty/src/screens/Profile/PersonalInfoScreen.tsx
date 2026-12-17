@@ -183,15 +183,21 @@ export const PersonalInfoScreen = ({ navigation }: Props) => {
         onPress ? (
           trailing(trailingIcon)
         ) : comingSoon ? (
-          <Badge
-            text={t('common.comingSoon')}
-            backgroundColor={palettes.primary[100]}
-            foregroundColor={palettes.primary[700]}
-          />
+          // why: "Coming soon" badge next to the pencil hidden for now, may come back
+          <Icon icon={faPen} size={fontSizes.md} color={colors.disableTitle} />
         ) : undefined
       }
-      onPress={onPress}
-      accessibilityRole={onPress ? 'button' : undefined}
+      onPress={
+        onPress ??
+        (comingSoon
+          ? () =>
+              Alert.alert(
+                t('common.comingSoon'),
+                t('bookingsScreen.bookEventComingSoon'),
+              )
+          : undefined)
+      }
+      accessibilityRole={onPress || comingSoon ? 'button' : undefined}
       accessibilityLabel={[
         title,
         subtitle || t('common.noValue'),

@@ -6,6 +6,7 @@ import {
   faEnvelope,
   faGraduationCap,
   faHandHoldingHeart,
+  faNoteSticky,
 } from '@fortawesome/free-solid-svg-icons';
 import { HighlightedText } from '@polito/lib/features/people';
 import {
@@ -60,6 +61,12 @@ export const ExamEnrolledStudentListItem = ({
       text: t('examStudentsList.filters.attendanceDebt'),
       icon: faClipboardList,
       palette: palettes.orange,
+    },
+    !!student.notes?.length && {
+      key: 'notes',
+      text: t('examEnrolledStudentsScreen.hasNotes'),
+      icon: faNoteSticky,
+      palette: palettes.gray,
     },
   ].filter((tag): tag is Exclude<typeof tag, false> => !!tag);
   const details = [
