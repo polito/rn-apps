@@ -13,15 +13,14 @@ import {
 } from '@polito/lib/ui';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { useGetFacultyCourseStudents } from '~/core/queries/facultyCourseHooks';
+
 import { ExamStudentListItem } from '../components/ExamStudentListItem';
 import { ExamStudentsSheet } from '../components/ExamStudentsSheet';
-import { useExam, useExams } from '../contexts/ExamsContext';
+import { useExam } from '../contexts/ExamsContext';
 import { useStudentSearch } from '../hooks/useStudentSearch';
 import { ExamsStackParamList } from '../navigation/ExamsScreens';
-import {
-  useEnrollExamStudents,
-  useGetCourseStudents,
-} from '../queries/examHooks';
+import { useEnrollExamStudents } from '../queries/examHooks';
 import { ExamStudent } from '../types/exams';
 import { toggleId } from '../utils/students';
 
@@ -33,33 +32,29 @@ export const ExamAddStudentsScreen = ({ navigation, route }: Props) => {
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
   const { setFeedback } = useFeedbackContext();
-  const { addBookedStudents } = useExams();
-  const { exam, courseStudents } = useExam(id);
-  const fromApi = !!exam?.fromApi;
-  const apiCourseStudents = useGetCourseStudents(exam?.courseId ?? 0, fromApi);
+  const { exam } = useExam(id);
+  const apiCourseStudents = useGetFacultyCourseStudents(exam?.courseId);
   const enrollStudents = useEnrollExamStudents(id);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const candidates = useMemo(() => {
-    const source: ExamStudent[] = fromApi
-      ? (apiCourseStudents.data ?? [])
-          .filter(student => !student.hasTakenExam)
-          .map(student => ({
-            id: String(student.id),
-            firstName: student.firstName,
-            lastName: student.lastName,
-            email: student.email,
-            hasSpecialNeeds: !!student.hasSpecialNeeds,
-            isGraduating: !!student.isGraduating,
-            hasExtraTime: !!student.hasSpecialNeeds,
-            hasAttendanceDebt: false,
-            isFirstAttendance: false,
-          }))
-      : courseStudents;
+    const source: ExamStudent[] = (apiCourseStudents.data ?? [])
+      .filter(student => !student.hasTakenExam)
+      .map(student => ({
+        id: String(student.id),
+        firstName: student.firstName,
+        lastName: student.lastName,
+        email: student.email,
+        hasSpecialNeeds: student.hasSpecialNeeds,
+        isGraduating: student.isGraduating,
+        hasExtraTime: student.hasSpecialNeeds,
+        hasAttendanceDebt: false,
+        isFirstAttendance: false,
+      }));
     return source.filter(
       student => !exam?.bookedStudentIds.includes(student.id),
     );
-  }, [apiCourseStudents.data, courseStudents, exam?.bookedStudentIds, fromApi]);
+  }, [apiCourseStudents.data, exam?.bookedStudentIds]);
   const selectedStudents = useMemo(
     () => candidates.filter(student => selectedIds.has(student.id)),
     [candidates, selectedIds],
@@ -79,14 +74,6 @@ export const ExamAddStudentsScreen = ({ navigation, route }: Props) => {
 
   const onConfirm = async () => {
     const ids = Array.from(selectedIds);
-    if (!fromApi) {
-      addBookedStudents(exam.id, ids);
-      setFeedback({
-        text: t('examAddStudentsScreen.added', { count: ids.length }),
-      });
-      navigation.goBack();
-      return;
-    }
     const failedIds = await enrollStudents.mutateAsync(ids);
     if (failedIds.length > 0) {
       setSelectedIds(new Set(failedIds));
@@ -138,7 +125,7 @@ export const ExamAddStudentsScreen = ({ navigation, route }: Props) => {
       <View accessibilityRole="list">
         <OverviewList
           indented
-          loading={fromApi && apiCourseStudents.isLoading}
+          loading={apiCourseStudents.isLoading}
           emptyStateText={t('examStudentsList.noStudentsFound')}
         >
           {unselectedStudents.map((student, index) => (

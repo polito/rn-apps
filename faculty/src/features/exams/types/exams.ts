@@ -50,7 +50,6 @@ export type Exam = {
   places: ExamPlace[];
   bookedStudentIds: string[];
   attendance: Record<string, ExamAttendanceStatus>;
-  fromApi?: boolean;
   capacity?: number;
   courseInstanceId?: number;
   aggregatedCourses?: ExamAggregatedCourse[];

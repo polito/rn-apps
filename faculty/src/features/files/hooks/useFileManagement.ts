@@ -1,6 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Alert } from 'react-native';
+import { open } from 'react-native-file-viewer-turbo';
+import { CachesDirectoryPath, exists } from 'react-native-fs';
 
+import { CoursesApi } from '@polito/faculty-api-client';
+import { useFeedbackContext, withNativeDownloader } from '@polito/lib/core';
 import { FileDownloadStatus } from '@polito/lib/ui';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MenuAction } from '@react-native-menu/menu';
@@ -23,7 +28,15 @@ export type FileSortMode = (typeof FILE_SORT_MODES)[number];
 const isFileSortMode = (value: unknown): value is FileSortMode =>
   FILE_SORT_MODES.includes(value as FileSortMode);
 
+// shortcut: files are saved in the caches folder, which the OS may clear; move to a persistent folder when the students download system moves to lib
+const localFileName = (courseId: number, file: FileEntry) =>
+  `course-${courseId}-file-${file.id}-${file.name.replace(/[\\/]/g, '_')}`;
+
+const localFilePath = (courseId: number, file: FileEntry) =>
+  `${CachesDirectoryPath}/${localFileName(courseId, file)}`;
+
 interface UseFileManagementOptions {
+  courseId: number;
   files: FileEntry[];
   directories: Directory[];
   initialSortMode?: FileSortMode;
@@ -31,12 +44,14 @@ interface UseFileManagementOptions {
 }
 
 export const useFileManagement = ({
+  courseId,
   files,
   directories,
   initialSortMode = 'oldestFirst',
   storageKey,
 }: UseFileManagementOptions) => {
   const { t } = useTranslation();
+  const { setFeedback } = useFeedbackContext();
   const [search, setSearch] = useState('');
   const sortStorageKey = storageKey
     ? `@files_sort_mode_${storageKey}`
@@ -50,16 +65,29 @@ export const useFileManagement = ({
   const [statusOverrides, setStatusOverrides] = useState<
     Record<string, FileDownloadStatus>
   >({});
-  const downloadTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>(
-    {},
-  );
 
   useEffect(() => {
+    let cancelled = false;
+    Promise.all(
+      files.map(async file =>
+        (await exists(localFilePath(courseId, file))) ? file.id : undefined,
+      ),
+    )
+      .then(ids => {
+        if (cancelled) return;
+        setStatusOverrides(prev => {
+          const next = { ...prev };
+          ids.forEach(id => {
+            if (id && !next[id]) next[id] = 'downloaded';
+          });
+          return next;
+        });
+      })
+      .catch(() => undefined);
     return () => {
-      Object.values(downloadTimers.current).forEach(clearTimeout);
-      downloadTimers.current = {};
+      cancelled = true;
     };
-  }, []);
+  }, [courseId, files]);
 
   useEffect(() => {
     if (!sortStorageKey) {
@@ -148,24 +176,55 @@ export const useFileManagement = ({
     });
   }, [directories, normalizedSearch, sortMode]);
 
-  const startDownload = useCallback((fileId: string) => {
-    setStatusOverrides(prev => ({
-      ...prev,
-      [fileId]: 'syncing',
-    }));
+  const startDownload = useCallback(
+    async (fileId: string) => {
+      const file = files.find(item => item.id === fileId);
+      if (!file) return false;
+      const setStatus = (status: FileDownloadStatus) =>
+        setStatusOverrides(prev => ({ ...prev, [fileId]: status }));
+      setStatus('syncing');
+      try {
+        await withNativeDownloader(
+          CoursesApi,
+          client => client.getCourseFile({ courseId, fileId }),
+          localFileName(courseId, file),
+        );
+        setStatus('downloaded');
+        return true;
+      } catch {
+        setStatus('idle');
+        setFeedback({ text: t('common.downloadError'), isError: true });
+        return false;
+      }
+    },
+    [courseId, files, setFeedback, t],
+  );
 
-    if (downloadTimers.current[fileId]) {
-      clearTimeout(downloadTimers.current[fileId]);
-    }
-
-    downloadTimers.current[fileId] = setTimeout(() => {
-      setStatusOverrides(prev => ({
-        ...prev,
-        [fileId]: 'downloaded',
-      }));
-      delete downloadTimers.current[fileId];
-    }, 2000);
-  }, []);
+  const openFile = useCallback(
+    async (fileId: string) => {
+      const file = files.find(item => item.id === fileId);
+      if (!file) return;
+      if (
+        statusOverrides[fileId] !== 'downloaded' &&
+        !(await startDownload(fileId))
+      )
+        return;
+      try {
+        await open(localFilePath(courseId, file));
+      } catch (e) {
+        // why: same messages as the students app
+        Alert.alert(
+          t('common.error'),
+          e instanceof Error &&
+            e.message === 'No app associated with this mime type'
+            ? `Cannot open file: ${e.message}`
+            : t('common.downloadError'),
+          [{ text: t('common.ok') }],
+        );
+      }
+    },
+    [courseId, files, startDownload, statusOverrides, t],
+  );
 
   const getFileStatus = useCallback(
     (fileId: string): FileDownloadStatus => {
@@ -184,6 +243,7 @@ export const useFileManagement = ({
     sortedFiles,
     sortedDirectories,
     startDownload,
+    openFile,
     getFileStatus,
   };
 };

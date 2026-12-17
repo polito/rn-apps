@@ -121,8 +121,10 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
     sortedFiles,
     sortedDirectories,
     startDownload,
+    openFile,
     getFileStatus,
   } = useFileManagement({
+    courseId,
     files,
     directories,
     storageKey: String(courseId),
@@ -379,6 +381,9 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
                 subtitle={entry ? getEntrySubtitle(entry) : undefined}
                 mimeType={file.mimeType}
                 isDownloaded={status === 'downloaded'}
+                onPress={
+                  status === 'syncing' ? undefined : () => openFile(file.id)
+                }
                 onLongPress={() => openMultiSelect([file.id])}
                 trailingItem={
                   <IconButton

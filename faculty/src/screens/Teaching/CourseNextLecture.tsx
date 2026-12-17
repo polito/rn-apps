@@ -18,7 +18,6 @@ import { useNavigation } from '@react-navigation/native';
 
 import { DateTime } from 'luxon';
 
-import { SectionHeaderLink } from '../../core/components/SectionHeaderLink';
 import { Lesson } from '../../core/contexts/CoursesContext';
 
 type Props = {
@@ -54,7 +53,6 @@ export const CourseNextLecture = ({ lessons }: Props) => {
   }, [lessons]);
 
   const title = t('courseInfoTab.nextLectureTitle');
-  const showAllLabel = t('courseInfoTab.showAll');
 
   const weekDay = nextLecture?.start.setLocale(i18n.language).toFormat('ccc');
   const dayOfMonth = nextLecture?.start.toFormat('d');
@@ -64,12 +62,8 @@ export const CourseNextLecture = ({ lessons }: Props) => {
 
   return (
     <Section>
-      <SectionHeader
-        title={title}
-        linkTo="CourseRegisterScreen"
-        accessibilityLabel={[title, showAllLabel].join(', ')}
-        trailingItem={<SectionHeaderLink label={showAllLabel} />}
-      />
+      {/* why: "show all" link removed while the register tab is hidden */}
+      <SectionHeader title={title} />
       <OverviewList
         indented
         style={styles.listContainer}

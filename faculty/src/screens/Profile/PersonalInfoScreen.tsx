@@ -164,12 +164,14 @@ export const PersonalInfoScreen = ({ navigation }: Props) => {
     icon,
     onPress,
     trailingIcon = faPen,
+    comingSoon,
   }: {
     title: string;
     subtitle?: string;
     icon: IconDefinition;
     onPress?: () => void;
     trailingIcon?: IconDefinition;
+    comingSoon?: boolean;
   }): ReactElement => (
     <ListItem
       key={title}
@@ -177,10 +179,26 @@ export const PersonalInfoScreen = ({ navigation }: Props) => {
       subtitle={subtitle || '-'}
       subtitleProps={{ numberOfLines: 2 }}
       leadingItem={leading(icon)}
-      trailingItem={onPress ? trailing(trailingIcon) : undefined}
+      trailingItem={
+        onPress ? (
+          trailing(trailingIcon)
+        ) : comingSoon ? (
+          <Badge
+            text={t('common.comingSoon')}
+            backgroundColor={palettes.primary[100]}
+            foregroundColor={palettes.primary[700]}
+          />
+        ) : undefined
+      }
       onPress={onPress}
       accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={`${title}, ${subtitle || t('common.noValue')}`}
+      accessibilityLabel={[
+        title,
+        subtitle || t('common.noValue'),
+        comingSoon ? t('common.comingSoon') : undefined,
+      ]
+        .filter(Boolean)
+        .join(', ')}
       accessibilityHint={
         onPress
           ? t(
@@ -360,6 +378,7 @@ export const PersonalInfoScreen = ({ navigation }: Props) => {
                   title: t('personalInfoScreen.residence'),
                   subtitle: formatAddress(personalData?.residenceAddress),
                   icon: faHouse,
+                  comingSoon: true,
                 })}
               </OverviewList>
             </View>
@@ -540,11 +559,13 @@ export const PersonalInfoScreen = ({ navigation }: Props) => {
                 title: t('personalInfoScreen.iban'),
                 subtitle: profile?.taxData.iban,
                 icon: faCreditCard,
+                comingSoon: true,
               })}
               {editableItem({
                 title: t('personalInfoScreen.taxDomicile'),
                 subtitle: formatAddress(profile?.taxData.taxDomicileAddress),
                 icon: faBuildingColumns,
+                comingSoon: true,
               })}
             </OverviewList>
           </Section>

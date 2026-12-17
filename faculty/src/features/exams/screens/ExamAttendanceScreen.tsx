@@ -42,24 +42,22 @@ export const ExamAttendanceScreen = ({ navigation, route }: Props) => {
           accessibilityHint={t('examAttendanceScreen.confirmHint')}
           disabled={checkAttendance.isPending}
           onPress={async () => {
-            if (exam.fromApi) {
-              try {
-                await checkAttendance.mutateAsync(
-                  bookedStudents.map(student => ({
-                    studentId: student.id,
-                    isPresent: attendance[student.id]
-                      ? attendance[student.id] === 'present'
-                      : null,
-                    isWithdrawn: attendance[student.id] === 'withdrawn',
-                  })),
-                );
-              } catch {
-                setFeedback({
-                  text: t('examAttendanceScreen.saveError'),
-                  isError: true,
-                });
-                return;
-              }
+            try {
+              await checkAttendance.mutateAsync(
+                bookedStudents.map(student => ({
+                  studentId: student.id,
+                  isPresent: attendance[student.id]
+                    ? attendance[student.id] === 'present'
+                    : null,
+                  isWithdrawn: attendance[student.id] === 'withdrawn',
+                })),
+              );
+            } catch {
+              setFeedback({
+                text: t('examAttendanceScreen.saveError'),
+                isError: true,
+              });
+              return;
             }
             saveAttendance(exam.id, attendance);
             setFeedback({ text: t('examAttendanceScreen.saved') });

@@ -1,9 +1,8 @@
 import { StyleSheet, View, ViewStyle } from 'react-native';
 
 import { faUser } from '@fortawesome/free-solid-svg-icons';
+import { StudentsApi } from '@polito/faculty-api-client';
 import { ApiImage, Icon, Theme, useStylesheet } from '@polito/lib/ui';
-
-import { FacultyExamsApi } from '../queries/examHooks';
 
 type Props = {
   studentId: string;
@@ -28,8 +27,10 @@ export const ExamStudentPhoto = ({
       importantForAccessibility="no-hide-descendants"
     >
       <ApiImage
-        api={FacultyExamsApi}
-        request={(client, id) => client.getStudentPicture(id)}
+        api={StudentsApi}
+        request={(client, id) =>
+          client.getStudentPicture({ studentId: Number(id.replace(/^s/i, '')) })
+        }
         params={studentId}
         fileName={`student-picture-${studentId}.jpg`}
         style={StyleSheet.absoluteFill}

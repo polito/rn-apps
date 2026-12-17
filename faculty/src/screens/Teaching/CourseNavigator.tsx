@@ -26,10 +26,11 @@ import { StudentsNavigator } from '../../features/students';
 import { CourseAssignmentsTab } from './CourseAssignmentsTab';
 import { CourseContext } from './CourseContext';
 import { CourseInfoScreen } from './CourseInfoScreen';
-import { CourseLecturesTab } from './CourseLecturesTab';
+// why: register and staff tabs hidden until they are developed
+// import { CourseLecturesTab } from './CourseLecturesTab';
 import { CourseNoticesTab } from './CourseNoticesTab';
 import { CourseSharedScreensParamList } from './CourseSharedScreens';
-import { StaffScreen } from './CourseStaffScreen';
+// import { StaffScreen } from './CourseStaffScreen';
 import { TeachingStackParamList } from './TeachingNavigator';
 
 export interface CourseTabsParamList
@@ -128,11 +129,13 @@ export const CourseNavigator = ({ navigation, route }: Props) => {
           initialParams={{ courseId: route.params?.id }}
           options={{ title: t('courseInfoTab.title') }}
         />
+        {/* why: staff tab hidden until it is developed
         <TopTabs.Screen
           name="CourseStaffScreen"
           component={StaffScreen}
           options={{ title: t('courseStaffTab.title') }}
         />
+        */}
         <TopTabs.Screen
           name="CourseNoticesScreen"
           component={CourseNoticesTab}
@@ -143,11 +146,13 @@ export const CourseNavigator = ({ navigation, route }: Props) => {
           component={FileNavigator}
           options={{ title: t('courseFilesTab.title') }}
         />
+        {/* why: register tab hidden until it is developed
         <TopTabs.Screen
           name="CourseRegisterScreen"
           component={CourseLecturesTab}
           options={{ title: t('courseLecturesScreen.title') }}
         />
+        */}
         <TopTabs.Screen
           name="CourseStudentsScreen"
           component={StudentsNavigator}

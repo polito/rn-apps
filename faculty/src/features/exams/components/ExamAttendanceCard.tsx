@@ -106,6 +106,9 @@ export const ExamAttendanceCard = ({
                 accessibilityLabel={`${label}, ${fullName}`}
               >
                 <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
                   weight={selected ? 'semibold' : 'normal'}
                   style={selected ? styles.selectedText : styles.segmentText}
                 >
@@ -145,11 +148,13 @@ const createStyles = ({ colors, dark, palettes, spacing, shapes }: Theme) =>
       backgroundColor: dark ? palettes.gray[700] : palettes.gray[200],
     },
     segment: {
-      flex: 1,
+      // why: content-based widths so "Presente" gets the room the shorter labels don't need
+      flexGrow: 1,
+      flexShrink: 1,
       minHeight: 32,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: spacing[2],
+      paddingHorizontal: spacing[1],
       borderRadius: shapes.sm,
     },
     presentSelected: {

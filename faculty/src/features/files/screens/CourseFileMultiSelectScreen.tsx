@@ -317,6 +317,8 @@ export const CourseFileMultiSelectScreen = ({ route, navigation }: Props) => {
             disabled={selectedCount === 0}
             absolute={false}
             containerStyle={styles.ctaButtonContainer}
+            style={styles.ctaButton}
+            textStyle={styles.ctaButtonText}
           />
           <CtaButton
             title={t('courseFilesTab.moveCount', { count: selectedCount })}
@@ -325,6 +327,8 @@ export const CourseFileMultiSelectScreen = ({ route, navigation }: Props) => {
             disabled={selectedCount === 0}
             absolute={false}
             containerStyle={styles.ctaButtonContainer}
+            style={styles.ctaButton}
+            textStyle={styles.ctaButtonText}
           />
         </Row>
       </KeyboardAvoidingView>
@@ -376,5 +380,14 @@ const createStyles = ({ colors, spacing, shapes }: Theme) =>
     },
     ctaButtonContainer: {
       flex: 1,
+      padding: 0,
+    },
+    ctaButton: {
+      flexGrow: 1,
+      justifyContent: 'center',
+      paddingHorizontal: spacing[3],
+    },
+    ctaButtonText: {
+      flexShrink: 1,
     },
   });

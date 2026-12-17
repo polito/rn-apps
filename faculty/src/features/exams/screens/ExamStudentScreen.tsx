@@ -40,8 +40,8 @@ export const ExamStudentScreen = ({ route }: Props) => {
   const { t } = useTranslation();
   const { colors, fontSizes } = useTheme();
   const styles = useStylesheet(createStyles);
-  const { exam, courseStudents } = useExam(examId);
-  const student = courseStudents.find(item => item.id === studentId);
+  const { exam, bookedStudents } = useExam(examId);
+  const student = bookedStudents.find(item => item.id === studentId);
 
   if (!exam || !student) {
     return (

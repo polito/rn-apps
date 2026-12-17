@@ -7,18 +7,13 @@ import {
   useState,
 } from 'react';
 
+import { ExamEnrolledStudent } from '@polito/faculty-api-client';
 import { usePreferencesContext } from '@polito/lib/core';
 
 import { useGetCourses } from '~/core/queries/courseHooks';
 import { AppPreferences } from '~/core/types/preferences';
 
-import { mockCourseStudents, mockExams } from '../data/mockExams';
-import {
-  ApiExam,
-  ApiExamStudent,
-  useGetExamStudents,
-  useGetExams,
-} from '../queries/examHooks';
+import { ApiExam, useGetExamStudents, useGetExams } from '../queries/examHooks';
 import {
   Exam,
   ExamAggregatedCourse,
@@ -30,12 +25,10 @@ import {
 type ExamsContextProps = {
   exams: Exam[];
   isLoading: boolean;
-  getCourseStudents: (courseId: number) => ExamStudent[];
   saveAttendance: (
     examId: number,
     attendance: Record<string, ExamAttendanceStatus>,
   ) => void;
-  addBookedStudents: (examId: number, studentIds: string[]) => void;
 };
 
 const ExamsContext = createContext<ExamsContextProps | undefined>(undefined);
@@ -68,7 +61,6 @@ const fromApiExam = (
   })),
   bookedStudentIds: [],
   attendance: {},
-  fromApi: true,
   capacity:
     exam.availableCount === null
       ? undefined
@@ -94,20 +86,20 @@ const fromApiExam = (
   ),
 });
 
-const fromApiStudent = (student: ApiExamStudent): ExamStudent => ({
+const fromApiStudent = (student: ExamEnrolledStudent): ExamStudent => ({
   id: student.studentId,
   firstName: student.name,
   lastName: student.surname,
   attendanceYear: student.attendanceYear,
-  hasSpecialNeeds: !!(student.hasSpecialNeeds ?? student.needsExtraTime),
+  hasSpecialNeeds: student.hasSpecialNeeds,
   isGraduating: student.isGraduating,
-  hasExtraTime: !!(student.needsExtraTime ?? student.hasSpecialNeeds),
+  hasExtraTime: student.hasSpecialNeeds,
   hasAttendanceDebt: false,
   isFirstAttendance: false,
 });
 
 const toAttendanceStatus = (
-  student: ApiExamStudent,
+  student: ExamEnrolledStudent,
   isAttendanceTaken: boolean,
 ): ExamAttendanceStatus | undefined => {
   if (student.isWithdrawn) return 'withdrawn';
@@ -118,7 +110,6 @@ const toAttendanceStatus = (
 };
 
 export const ExamsProvider = ({ children }: PropsWithChildren) => {
-  const [mocks, setMocks] = useState<Exam[]>(mockExams);
   const [savedAttendance, setSavedAttendance] = useState<
     Record<number, Record<string, ExamAttendanceStatus>>
   >({});
@@ -128,44 +119,26 @@ export const ExamsProvider = ({ children }: PropsWithChildren) => {
     usePreferencesContext<AppPreferences>();
 
   const exams = useMemo(() => {
-    const source = examsQuery.data
-      ? examsQuery.data.map(exam => {
-          const course = coursesQuery.data?.find(
-            item => item.id === exam.courseId,
-          );
-          const period = course?.teachingPeriod?.split('-')[0];
-          const preferenceKey =
-            course &&
-            (course.modules && course.modules.length > 0
-              ? course.shortcode
-              : `${course.shortcode}1`);
-          return fromApiExam(
-            exam,
-            Number(period) || 1,
-            preferenceKey ? coursesPreferences[preferenceKey] : undefined,
-          );
-        })
-      : __DEV__ && examsQuery.isError
-        ? mocks
-        : [];
+    const source = (examsQuery.data ?? []).map(exam => {
+      const course = coursesQuery.data?.find(item => item.id === exam.courseId);
+      const period = course?.teachingPeriod?.split('-')[0];
+      const preferenceKey =
+        course &&
+        (course.modules && course.modules.length > 0
+          ? course.shortcode
+          : `${course.shortcode}1`);
+      return fromApiExam(
+        exam,
+        Number(period) || 1,
+        preferenceKey ? coursesPreferences[preferenceKey] : undefined,
+      );
+    });
     return source.map(exam =>
       savedAttendance[exam.id]
         ? { ...exam, attendance: savedAttendance[exam.id] }
         : exam,
     );
-  }, [
-    coursesPreferences,
-    coursesQuery.data,
-    examsQuery.data,
-    examsQuery.isError,
-    mocks,
-    savedAttendance,
-  ]);
-
-  const getCourseStudents = useCallback(
-    (courseId: number) => mockCourseStudents[courseId] ?? [],
-    [],
-  );
+  }, [coursesPreferences, coursesQuery.data, examsQuery.data, savedAttendance]);
 
   const saveAttendance = useCallback(
     (examId: number, attendance: Record<string, ExamAttendanceStatus>) =>
@@ -173,41 +146,13 @@ export const ExamsProvider = ({ children }: PropsWithChildren) => {
     [],
   );
 
-  const addBookedStudents = useCallback(
-    (examId: number, studentIds: string[]) =>
-      setMocks(prev =>
-        prev.map(exam =>
-          exam.id === examId
-            ? {
-                ...exam,
-                bookedStudentIds: [
-                  ...exam.bookedStudentIds,
-                  ...studentIds.filter(
-                    id => !exam.bookedStudentIds.includes(id),
-                  ),
-                ],
-              }
-            : exam,
-        ),
-      ),
-    [],
-  );
-
   const value = useMemo(
     () => ({
       exams,
       isLoading: examsQuery.isLoading,
-      getCourseStudents,
       saveAttendance,
-      addBookedStudents,
     }),
-    [
-      exams,
-      examsQuery.isLoading,
-      getCourseStudents,
-      saveAttendance,
-      addBookedStudents,
-    ],
+    [exams, examsQuery.isLoading, saveAttendance],
   );
 
   return (
@@ -224,33 +169,23 @@ export const useExams = () => {
 };
 
 export const useExam = (examId: number) => {
-  const { exams, getCourseStudents } = useExams();
+  const { exams } = useExams();
   const baseExam = exams.find(item => item.id === examId);
-  const fromApi = !!baseExam?.fromApi;
-  const studentsQuery = useGetExamStudents(examId, fromApi);
-
-  const courseStudents = useMemo(() => {
-    if (!baseExam) return [];
-    if (fromApi)
-      return (studentsQuery.data?.students ?? []).map(student => ({
-        ...fromApiStudent(student),
-        courseCode: baseExam.courseCode,
-      }));
-    return getCourseStudents(baseExam.courseId);
-  }, [baseExam, fromApi, getCourseStudents, studentsQuery.data]);
+  const studentsQuery = useGetExamStudents(examId);
 
   const bookedStudents = useMemo(
     () =>
-      fromApi
-        ? courseStudents
-        : courseStudents.filter(student =>
-            baseExam?.bookedStudentIds.includes(student.id),
-          ),
-    [baseExam, courseStudents, fromApi],
+      baseExam
+        ? (studentsQuery.data?.students ?? []).map(student => ({
+            ...fromApiStudent(student),
+            courseCode: baseExam.courseCode,
+          }))
+        : [],
+    [baseExam, studentsQuery.data],
   );
 
   const exam = useMemo(() => {
-    if (!baseExam || !fromApi) return baseExam;
+    if (!baseExam) return baseExam;
     const apiStudents = studentsQuery.data?.students ?? [];
     const isAttendanceTaken = apiStudents.some(
       student => student.isPresent === true || student.isWithdrawn,
@@ -266,11 +201,11 @@ export const useExam = (examId: number) => {
       bookedStudentIds: bookedStudents.map(student => student.id),
       attendance: { ...apiAttendance, ...baseExam.attendance },
     };
-  }, [baseExam, bookedStudents, fromApi, studentsQuery.data]);
+  }, [baseExam, bookedStudents, studentsQuery.data]);
 
   const summary = useMemo((): ExamStudentsSummary => {
     const apiSummary = studentsQuery.data?.summary;
-    if (fromApi && apiSummary) {
+    if (apiSummary) {
       return {
         firstAttendance: apiSummary.firstAttendanceCount,
         specialNeeds: apiSummary.extraTimeCount,
@@ -286,16 +221,15 @@ export const useExam = (examId: number) => {
       attendanceDebt: count(student => student.hasAttendanceDebt),
       graduating: count(student => student.isGraduating),
     };
-  }, [bookedStudents, fromApi, studentsQuery.data]);
+  }, [bookedStudents, studentsQuery.data]);
 
   const totalCount = exam?.capacity ?? bookedStudents.length;
 
   return {
     exam,
-    courseStudents,
     bookedStudents,
     summary,
     totalCount,
-    isLoadingStudents: studentsQuery.isLoading && fromApi,
+    isLoadingStudents: studentsQuery.isLoading,
   };
 };

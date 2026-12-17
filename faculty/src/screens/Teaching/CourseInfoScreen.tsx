@@ -28,7 +28,6 @@ import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
 import { DateTime } from 'luxon';
 
-import { SectionHeaderLink } from '../../core/components/SectionHeaderLink';
 import { Lesson, useCourses } from '../../core/contexts/CoursesContext';
 import {
   useGetCourse,
@@ -45,17 +44,8 @@ import { getStaffRole } from './courseRole';
 
 const StaffSectionHeader = () => {
   const { t } = useTranslation();
-  const title = t('courseInfoTab.staffSectionTitle');
-  const editLabel = t('common.edit');
-
-  return (
-    <SectionHeader
-      title={title}
-      linkTo="CourseStaffScreen"
-      accessibilityLabel={[title, editLabel].join(', ')}
-      trailingItem={<SectionHeaderLink label={editLabel} />}
-    />
-  );
+  // why: edit link removed while the staff tab is hidden
+  return <SectionHeader title={t('courseInfoTab.staffSectionTitle')} />;
 };
 
 const ApiCourseInfo = ({ courseId }: { courseId: number }) => {
