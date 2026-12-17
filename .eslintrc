@@ -22,7 +22,7 @@
   },
   "overrides": [
     {
-      "files": ["*.config.js", "tools/scripts/*.js"],
+      "files": ["*.config.js", "tools/**/*.js"],
       "parserOptions": {
         "requireConfigFile": false
       }

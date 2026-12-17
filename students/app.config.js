@@ -174,14 +174,14 @@ module.exports = () => {
           },
         ],
         [
-          '../tools/CNGscripts/withFirebaseNotificationConfig.js',
+          '../tools/scripts/cng/withFirebaseNotificationConfig.js',
           {
             icon: './assets/icons/notification-icon.png',
             color: '#002B49',
           },
         ],
-        '../tools/CNGscripts/withAndroidManifestConfig.js',
-        '../tools/CNGscripts/withAndroidGradleHeap.js',
+        '../tools/scripts/cng/withAndroidManifestConfig.js',
+        '../tools/scripts/cng/withAndroidGradleHeap.js',
       ],
     },
   };

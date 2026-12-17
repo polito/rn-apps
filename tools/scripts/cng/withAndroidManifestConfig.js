@@ -1,14 +1,12 @@
-/* eslint-disable */
 const { withAndroidManifest } = require('expo/config-plugins');
 
 module.exports = config =>
-  withAndroidManifest(config, config => {
-    const { manifest } = config.modResults;
+  withAndroidManifest(config, cfg => {
+    const { manifest } = cfg.modResults;
 
     const features = (manifest['uses-feature'] ??= []);
     const camera = features.find(
-      feature =>
-        feature.$['android:name'] === 'android.hardware.camera',
+      feature => feature.$['android:name'] === 'android.hardware.camera',
     );
 
     if (camera) {
@@ -27,13 +25,8 @@ module.exports = config =>
       query.intent?.some(
         intent =>
           intent.action?.some(
-            action =>
-              action.$['android:name'] ===
-              'android.intent.action.VIEW',
-          ) &&
-          intent.data?.some(
-            data => data.$['android:mimeType'] === '*/*',
-          ),
+            action => action.$['android:name'] === 'android.intent.action.VIEW',
+          ) && intent.data?.some(data => data.$['android:mimeType'] === '*/*'),
       ),
     );
 
@@ -41,16 +34,12 @@ module.exports = config =>
       queries.push({
         intent: [
           {
-            action: [
-              { $: { 'android:name': 'android.intent.action.VIEW' } },
-            ],
-            data: [
-              { $: { 'android:mimeType': '*/*' } },
-            ],
+            action: [{ $: { 'android:name': 'android.intent.action.VIEW' } }],
+            data: [{ $: { 'android:mimeType': '*/*' } }],
           },
         ],
       });
     }
 
-    return config;
+    return cfg;
   });

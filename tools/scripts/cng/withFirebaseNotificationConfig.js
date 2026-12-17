@@ -1,4 +1,3 @@
-/* eslint-disable */
 const {
   AndroidConfig,
   withAndroidManifest,
@@ -14,59 +13,51 @@ const RESOURCE_NAME = 'firebase_notification';
 const FCM_PREFIX = 'com.google.firebase.messaging';
 
 const withNotificationManifest = config =>
-  withAndroidManifest(config, config => {
-    const { manifest } = config.modResults;
-    const application =
-      AndroidConfig.Manifest.getMainApplicationOrThrow(
-        config.modResults,
-      );
+  withAndroidManifest(config, cfg => {
+    const { manifest } = cfg.modResults;
+    const application = AndroidConfig.Manifest.getMainApplicationOrThrow(
+      cfg.modResults,
+    );
 
-    manifest.$['xmlns:tools'] =
-      'http://schemas.android.com/tools';
+    manifest.$['xmlns:tools'] = 'http://schemas.android.com/tools';
 
     for (const [name, resource] of [
       ['icon', `@drawable/${RESOURCE_NAME}`],
       ['color', `@color/${RESOURCE_NAME}`],
     ]) {
-      const metadata =
-        AndroidConfig.Manifest.addMetaDataItemToMainApplication(
-          application,
-          `${FCM_PREFIX}.default_notification_${name}`,
-          resource,
-          'resource',
-        );
+      AndroidConfig.Manifest.addMetaDataItemToMainApplication(
+        application,
+        `${FCM_PREFIX}.default_notification_${name}`,
+        resource,
+        'resource',
+      );
 
       const item = application['meta-data'].find(
-        item =>
-          item.$['android:name'] ===
-          `${FCM_PREFIX}.default_notification_${name}`,
+        i =>
+          i.$['android:name'] === `${FCM_PREFIX}.default_notification_${name}`,
       );
 
       item.$['tools:replace'] = 'android:resource';
     }
 
-    return config;
+    return cfg;
   });
 
 const withNotificationColor = (config, { color }) =>
-  withAndroidColors(config, config => {
-    config.modResults = AndroidConfig.Colors.assignColorValue(
-      config.modResults,
-      {
-        name: RESOURCE_NAME,
-        value: color,
-      },
-    );
+  withAndroidColors(config, cfg => {
+    cfg.modResults = AndroidConfig.Colors.assignColorValue(cfg.modResults, {
+      name: RESOURCE_NAME,
+      value: color,
+    });
 
-    return config;
+    return cfg;
   });
 
 const withNotificationIcon = (config, { icon }) =>
   withDangerousMod(config, [
     'android',
-    async config => {
-      const { projectRoot, platformProjectRoot } =
-        config.modRequest;
+    async cfg => {
+      const { projectRoot, platformProjectRoot } = cfg.modRequest;
 
       const drawableDir = path.join(
         platformProjectRoot,
@@ -80,7 +71,7 @@ const withNotificationIcon = (config, { icon }) =>
         path.join(drawableDir, `${RESOURCE_NAME}.png`),
       );
 
-      return config;
+      return cfg;
     },
   ]);
 
