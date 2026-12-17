@@ -4,5 +4,6 @@ import { FileEntry } from './FileEntry';
 export type Directory = {
   id: string;
   name: string;
+  parentId?: string | null;
   files: FileEntry[];
 };

@@ -1,18 +1,21 @@
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useMemo } from 'react';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView, ScrollView, StyleSheet, View } from 'react-native';
 
-import { usePreferencesContext } from '@polito/lib/core';
+import { APP_TIMEZONE, usePreferencesContext } from '@polito/lib/core';
+import { resolvePlaceId } from '@polito/lib/features/places';
 import {
   ActivityIndicator,
   BottomBarSpacer,
   Card,
   GlobalStyles,
   IndentedDivider,
+  ListItem,
   Metric,
   OverviewList,
   PersonListItem,
+  RefreshControl,
   Row,
   ScreenTitle,
   Section,
@@ -23,14 +26,21 @@ import { Theme, useStylesheet, useTheme } from '@polito/lib/ui';
 import { Person } from '@polito/student-api-client';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
+import { DateTime } from 'luxon';
+
 import { SectionHeaderLink } from '../../core/components/SectionHeaderLink';
-import { useCourses } from '../../core/contexts/CoursesContext';
-import { useGetCourse } from '../../core/queries/courseHooks';
+import { Lesson, useCourses } from '../../core/contexts/CoursesContext';
+import {
+  useGetCourse,
+  useGetCourseExams,
+  useGetNextLecture,
+} from '../../core/queries/courseHooks';
 import { useGetPersons } from '../../core/queries/peopleHooks';
 import { CourseTabsParamList } from './CourseNavigator';
 import { CourseNextLecture } from './CourseNextLecture';
 import { ExamListItem } from './ExamListItem';
-import { MoodleStatusBadge } from './MoodleStatusBagde';
+// Moodle hidden until the integration is implemented
+// import { MoodleStatusBadge } from './MoodleStatusBagde';
 import { getStaffRole } from './courseRole';
 
 const StaffSectionHeader = () => {
@@ -50,21 +60,39 @@ const StaffSectionHeader = () => {
 
 const ApiCourseInfo = ({ courseId }: { courseId: number }) => {
   const { t } = useTranslation();
-  const { palettes, fontFamilies } = useTheme();
   const styles = useStylesheet(createStyles);
-  const { setOptions } = useNavigation();
+  const navigation = useNavigation();
   const courseQuery = useGetCourse(courseId);
+  const nextLectureQuery = useGetNextLecture(courseId);
   const course = courseQuery.data;
+  const examsQuery = useGetCourseExams(courseId);
   const staffIds = course?.staff.map(member => member.id);
   const { queries: staffQueries } = useGetPersons(staffIds);
 
+  const nextLessons: Lesson[] = useMemo(() => {
+    const lecture = nextLectureQuery.data;
+    if (!lecture) return [];
+    const start = DateTime.fromJSDate(lecture.startsAt).setZone(APP_TIMEZONE);
+    const end = DateTime.fromJSDate(lecture.endsAt).setZone(APP_TIMEZONE);
+    return [
+      {
+        id: lecture.id,
+        title: lecture.courseName,
+        date: start.toISODate() ?? '',
+        time: `${start.toFormat('HH:mm')}-${end.toFormat('HH:mm')}`,
+        room: lecture.place?.name,
+        placeId: lecture.place ? resolvePlaceId(lecture.place) : undefined,
+      },
+    ];
+  }, [nextLectureQuery.data]);
+
   useLayoutEffect(() => {
     const headerTitle = course?.name ?? t('common.course');
-    setOptions({
+    navigation.setOptions({
       headerTitle,
       headerBackTitleVisible: headerTitle.length <= 20,
     });
-  }, [course?.name, setOptions, t]);
+  }, [course?.name, navigation, t]);
 
   if (courseQuery.isLoading) {
     return <ActivityIndicator style={styles.loader} />;
@@ -74,10 +102,25 @@ const ApiCourseInfo = ({ courseId }: { courseId: number }) => {
     return null;
   }
 
+  const periodLabel = `${course.teachingPeriod ?? '--'} - ${course.year ?? '--'}`;
+  const periodMetric = (
+    <Metric
+      title={t('common.period')}
+      value={periodLabel}
+      style={styles.periodMetric}
+    />
+  );
+
   return (
     <ScrollView
       style={styles.container}
       contentInsetAdjustmentBehavior="automatic"
+      refreshControl={
+        <RefreshControl
+          queries={[courseQuery, nextLectureQuery, examsQuery, ...staffQueries]}
+          manual
+        />
+      }
     >
       <SafeAreaView>
         <Section style={styles.screenTitle}>
@@ -92,17 +135,13 @@ const ApiCourseInfo = ({ courseId }: { courseId: number }) => {
         <Card style={styles.metricsCard}>
           <View style={GlobalStyles.grow}>
             <Row justify="space-between" align="center">
-              <Metric
-                title={t('common.period')}
-                value={`${course.teachingPeriod ?? '--'} - ${course.year ?? '--'}`}
-                valueStyle={{ fontFamily: fontFamilies.heading }}
-                style={styles.periodMetric}
-                color={palettes.secondary[700]}
-              />
-              <MoodleStatusBadge />
+              {periodMetric}
+              {/* Moodle hidden until the integration is implemented: <MoodleStatusBadge /> */}
             </Row>
           </View>
         </Card>
+
+        <CourseNextLecture lessons={nextLessons} />
 
         {course.staff.length > 0 && (
           <Section>
@@ -110,17 +149,18 @@ const ApiCourseInfo = ({ courseId }: { courseId: number }) => {
             <OverviewList indented style={styles.listContainer}>
               {course.staff.map((member, index) => {
                 const person = staffQueries[index]?.data;
-                if (!person) return null;
+                const roleLabel = t(
+                  member.role === 'teacher'
+                    ? 'teachingScreen.owner'
+                    : 'teachingScreen.collaborator',
+                );
                 return (
-                  <React.Fragment key={member.id}>
-                    <PersonListItem
-                      person={person}
-                      subtitle={t(
-                        member.role === 'Titolare'
-                          ? 'teachingScreen.owner'
-                          : 'teachingScreen.collaborator',
-                      )}
-                    />
+                  <React.Fragment key={`${member.id}-${index}`}>
+                    {person ? (
+                      <PersonListItem person={person} subtitle={roleLabel} />
+                    ) : (
+                      <ListItem title={member.name} subtitle={roleLabel} />
+                    )}
                     {index < course.staff.length - 1 && <IndentedDivider />}
                   </React.Fragment>
                 );
@@ -128,6 +168,35 @@ const ApiCourseInfo = ({ courseId }: { courseId: number }) => {
             </OverviewList>
           </Section>
         )}
+
+        <Section>
+          <SectionHeader title={t('examsScreen.title')} />
+          <OverviewList
+            indented
+            loading={examsQuery.isLoading}
+            style={styles.listContainer}
+            emptyStateText={t('examsScreen.emptyState')}
+          >
+            {examsQuery.data?.map((exam, index) => (
+              <React.Fragment key={`${exam.id}-${exam.moduleNumber}`}>
+                <ExamListItem exam={exam} />
+                {index < (examsQuery.data?.length ?? 0) - 1 && (
+                  <IndentedDivider />
+                )}
+              </React.Fragment>
+            ))}
+          </OverviewList>
+        </Section>
+
+        <Section>
+          <SectionHeader title={t('courseInfoTab.moreSectionTitle')} />
+          <OverviewList style={styles.listContainer}>
+            <ListItem
+              title={t('courseGuideScreen.title')}
+              linkTo={{ screen: 'CourseGuide', params: { courseId } }}
+            />
+          </OverviewList>
+        </Section>
 
         <BottomBarSpacer />
       </SafeAreaView>
@@ -211,7 +280,7 @@ const FakeCourseInfo = () => {
                 style={styles.periodMetric}
                 color={palettes.secondary[700]}
               />
-              <MoodleStatusBadge />
+              {/* Moodle hidden until the integration is implemented: <MoodleStatusBadge /> */}
             </Row>
           </View>
         </Card>
@@ -325,7 +394,7 @@ const createStyles = ({ colors, spacing, shapes, palettes }: Theme) =>
     },
     metricsCard: {
       justifyContent: 'space-between',
-      paddingHorizontal: spacing[5],
+      paddingHorizontal: 18,
       paddingVertical: spacing[3],
       marginTop: 0,
       marginBottom: spacing[5], // This overwrites the default vertical margin of Card

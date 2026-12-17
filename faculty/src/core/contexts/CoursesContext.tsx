@@ -77,7 +77,7 @@ interface File {
   dirId: number;
 }
 
-export interface Assignment {
+interface Assignment {
   id: number;
   name: string;
   date: string;
@@ -360,12 +360,6 @@ interface CoursesContextType {
     courseId: number,
     noticeId: number,
     updatedNotice: Notice,
-  ) => void;
-  updateCourseFile: (
-    courseId: number,
-    fileId: number,
-    updatedFile: File,
-    dirId: number,
   ) => void;
   updateCourseLecture: (
     courseId: number,
@@ -7282,84 +7276,6 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
     }
   };
 
-  const updateCourseFile = (
-    courseId: number,
-    fileId: number,
-    updatedFile: File,
-    newDirectoryId: number,
-  ) => {
-    setFakeCourses(prevCourses =>
-      prevCourses.map(course => {
-        if (course.id !== courseId) return course; // Se non è il corso giusto, restituiscilo invariato
-
-        // Rimuovi il file dalla directory attuale
-        let fileToMove: File | null = null;
-        const updatedDirectories = course.directories.map(directory => {
-          if (directory.files.some(file => file.id === fileId)) {
-            fileToMove =
-              directory.files.find(file => file.id === fileId) || null;
-            return {
-              ...directory,
-              files: directory.files.filter(file => file.id !== fileId), // Rimuovi file
-            };
-          }
-          return directory;
-        });
-
-        // Se non troviamo il file, esci
-        if (!fileToMove) return course;
-
-        // Trova la nuova directory e aggiungi il file aggiornato
-        const finalDirectories = updatedDirectories.map(directory => {
-          if (directory.id === newDirectoryId) {
-            return {
-              ...directory,
-              files: [...directory.files, { ...fileToMove, ...updatedFile }], // Aggiungi file aggiornato
-            };
-          }
-          return directory;
-        });
-
-        return { ...course, directories: finalDirectories };
-      }),
-    );
-
-    if (selectedCourse && selectedCourse.id === courseId) {
-      setSelectedCourse(prevSelectedCourse => {
-        if (!prevSelectedCourse) return prevSelectedCourse;
-
-        let fileToMove: File | null = null;
-        const updatedDirectories = prevSelectedCourse.directories.map(
-          directory => {
-            if (directory.files.some(file => file.id === fileId)) {
-              fileToMove =
-                directory.files.find(file => file.id === fileId) || null;
-              return {
-                ...directory,
-                files: directory.files.filter(file => file.id !== fileId),
-              };
-            }
-            return directory;
-          },
-        );
-
-        if (!fileToMove) return prevSelectedCourse;
-
-        const finalDirectories = updatedDirectories.map(directory => {
-          if (directory.id === newDirectoryId) {
-            return {
-              ...directory,
-              files: [...directory.files, { ...fileToMove, ...updatedFile }],
-            };
-          }
-          return directory;
-        });
-
-        return { ...prevSelectedCourse, directories: finalDirectories };
-      });
-    }
-  };
-
   const updateCourseLecture = (
     courseId: number,
     lectureId: number,
@@ -7553,7 +7469,6 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
         addMaterialToCourse,
         addExam,
         addStaffToCourse,
-        updateCourseFile,
         removeExam,
         setSelectedCourse,
         setSelectedNotice,

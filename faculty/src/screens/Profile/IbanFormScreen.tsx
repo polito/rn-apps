@@ -22,7 +22,7 @@ import {
   UploadRow,
   confirmAlert,
   countries,
-  pickFileName,
+  pickFile,
 } from './ProfileFormFields';
 import { ProfileStackParamList } from './ProfileNavigator';
 
@@ -85,8 +85,8 @@ export const IbanFormScreen = ({ navigation }: Props) => {
       : !!normalized && !!nationId && !!bic.trim() && !!bankDescription.trim());
 
   const pickDocument = async () => {
-    const name = await pickFileName([types.pdf, types.images]);
-    if (name) setDocument(name);
+    const file = await pickFile([types.pdf, types.images]);
+    if (file?.name) setDocument(file.name);
   };
 
   const save = () => {

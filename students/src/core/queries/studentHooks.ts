@@ -5,7 +5,11 @@ import {
   GetAccessTokenAcceptEnum,
   TokenType,
 } from '@polito/auth-api-client';
-import { pluckData, toOASTruncable } from '@polito/lib/core';
+import {
+  pluckData,
+  toOASTruncable,
+  withNativeDownloader,
+} from '@polito/lib/core';
 import {
   ExamGrade,
   Message,
@@ -26,7 +30,7 @@ import {
 import { DateTime } from 'luxon';
 
 import { filterUnread } from '../../utils/messages';
-import { getProfilePictureFile } from '../../utils/profilePicture';
+import { getProfilePictureFileName } from '../../utils/profilePicture';
 import { useMfaChallengeHandler } from '../hooks/useMfaChallengeHandler';
 import { UpdateNotificationPreferencesRequestKey } from '../types/notificationTypes';
 import { COURSE_QUERY_PREFIX } from './courseHooks';
@@ -66,32 +70,16 @@ export const useGetSmartCard = () =>
     gcTime: Infinity,
   });
 
-const blobToBase64 = (blob: Blob) =>
-  new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(reader.error);
-    reader.onload = () => {
-      const result = reader.result as string;
-      resolve(result.slice(result.indexOf(',') + 1));
-    };
-    reader.readAsDataURL(blob);
-  });
-
 export const useGetProfilePicture = (username?: string) =>
   useQuery({
     queryKey: [...PROFILE_PICTURE_QUERY_KEY, username],
     enabled: !!username,
-    queryFn: async () => {
-      const blob = await new AuthApi().getProfilePicture();
-      const base64 = await blobToBase64(blob);
-      const file = getProfilePictureFile(username!);
-      if (file.exists) {
-        file.delete();
-      }
-      file.create();
-      file.write(base64, { encoding: 'base64' });
-      return file.uri;
-    },
+    queryFn: () =>
+      withNativeDownloader(
+        AuthApi,
+        client => client.getProfilePicture(),
+        getProfilePictureFileName(username!),
+      ),
     staleTime: Infinity,
     gcTime: Infinity,
     refetchOnMount: false,

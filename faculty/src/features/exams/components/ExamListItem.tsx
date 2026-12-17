@@ -3,10 +3,7 @@ import { StyleSheet } from 'react-native';
 
 import { faCalendar } from '@fortawesome/free-regular-svg-icons';
 import { faLocationDot } from '@fortawesome/free-solid-svg-icons';
-import { usePreferencesContext } from '@polito/lib/core';
 import { Icon, ListItem, Row, Text, useTheme } from '@polito/lib/ui';
-
-import { AppPreferences } from '~/core/types/preferences';
 
 import { CourseIcon } from '../../../screens/Teaching/CourseIcon';
 import { Exam } from '../types/exams';
@@ -22,9 +19,6 @@ type Props = {
 export const ExamListItem = ({ exam, index, total, onPress }: Props) => {
   const { t } = useTranslation();
   const { colors, fontSizes } = useTheme();
-  const { courses: coursesPreferences } =
-    usePreferencesContext<AppPreferences>();
-  const coursePreferences = coursesPreferences[exam.courseId];
   const day = formatExamDay(exam.examStartsAt, t);
   const places = formatExamPlaces(exam.places);
 
@@ -60,10 +54,7 @@ export const ExamListItem = ({ exam, index, total, onPress }: Props) => {
         </Row>
       }
       leadingItem={
-        <CourseIcon
-          color={coursePreferences?.color ?? exam.courseColor}
-          icon={coursePreferences?.icon ?? exam.courseIcon}
-        />
+        <CourseIcon color={exam.courseColor} icon={exam.courseIcon} />
       }
       isAction
       onPress={onPress}

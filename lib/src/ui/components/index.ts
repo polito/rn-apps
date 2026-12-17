@@ -2,6 +2,7 @@ export * from './AccessibilitySettingsScreen';
 export * from './ActivityIndicator';
 export * from './AgendaCard';
 export * from './AgendaIcon';
+export * from './ApiImage';
 export * from './Badge';
 export * from './BottomBarSpacer';
 export * from './BottomModal';

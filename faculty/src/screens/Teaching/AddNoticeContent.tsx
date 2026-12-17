@@ -16,20 +16,23 @@ import {
   useHideTabs,
 } from '@polito/lib/ui';
 import { Theme, useStylesheet } from '@polito/lib/ui';
-import { useNavigation } from '@react-navigation/native';
+import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
 import { AppPreferences } from '~/core/types/preferences';
 
 import { DateTime } from 'luxon';
 
 import { ModalHeader } from '../../core/components/ModalHeader';
-import { useCourses } from '../../core/contexts/CoursesContext';
+import { useCreateCourseNotice } from '../../core/queries/facultyCourseHooks';
+import { CourseSharedScreensParamList } from './CourseSharedScreens';
 import { NoticeDateCard } from './NoticeDateCard';
 
 export const AddNoticeContent = () => {
   useHideTabs();
   const navigation = useNavigation();
-  const { addNoticeToCourse, selectedCourse } = useCourses();
+  const { params } =
+    useRoute<RouteProp<CourseSharedScreensParamList, 'AddNoticeContent'>>();
+  const { mutateAsync: createNotice } = useCreateCourseNotice(params.courseId);
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
 
@@ -44,7 +47,6 @@ export const AddNoticeContent = () => {
   const [activeDateField, setActiveDateField] = useState<
     'start' | 'end' | null
   >(null);
-  const alwaysVisible = endDate === null;
 
   const handleDateChange = useCallback(
     (selectedDate: Date) => {
@@ -63,11 +65,20 @@ export const AddNoticeContent = () => {
   const hasDescription = description.trim().length > 0;
   const canPublish = hasDescription;
 
+  const submitNotice = useCallback(
+    (isDraft: boolean) =>
+      createNotice({
+        content: description,
+        visibleFrom: startDate,
+        visibleUntil: endDate,
+        isDraft,
+      })
+        .then(() => navigation.goBack())
+        .catch(() => Alert.alert(t('common.error'))),
+    [createNotice, description, startDate, endDate, navigation, t],
+  );
+
   const handlePublishPress = () => {
-    const lastNoticeId =
-      selectedCourse?.notices
-        .map(n => n.id)
-        .reduce((maxId, id) => Math.max(maxId, id), 0) ?? 0;
     Alert.alert(t('common.confirm'), t('other.alertPublishNotice'), [
       {
         text: t('common.no'),
@@ -75,49 +86,12 @@ export const AddNoticeContent = () => {
       },
       {
         text: t('common.yes'),
-        onPress: () => {
-          selectedCourse &&
-            addNoticeToCourse(selectedCourse?.id, {
-              title: '',
-              id: lastNoticeId + 1,
-              content: description,
-              startDate: startDate.toISOString().split('T')[0],
-              endDate: endDate ? endDate.toISOString().split('T')[0] : '',
-              visible: true,
-              alwaysVisible: alwaysVisible,
-            });
-          navigation.goBack();
-        },
+        onPress: () => submitNotice(false),
       },
     ]);
   };
 
-  const handleSaveDraft = useCallback(() => {
-    const lastNoticeId =
-      selectedCourse?.notices
-        .map(n => n.id)
-        .reduce((maxId, id) => Math.max(maxId, id), 0) ?? 0;
-
-    selectedCourse &&
-      addNoticeToCourse(selectedCourse?.id, {
-        title: '',
-        id: lastNoticeId + 1,
-        content: description,
-        startDate: startDate.toISOString().split('T')[0],
-        endDate: endDate ? endDate.toISOString().split('T')[0] : '',
-        visible: false,
-        alwaysVisible: alwaysVisible,
-      });
-    navigation.goBack();
-  }, [
-    selectedCourse,
-    addNoticeToCourse,
-    description,
-    startDate,
-    alwaysVisible,
-    endDate,
-    navigation,
-  ]);
+  const handleSaveDraft = useCallback(() => submitNotice(true), [submitNotice]);
 
   useLayoutEffect(() => {
     navigation.setOptions({

@@ -19,7 +19,9 @@ export const formatExamDay = (date: Date, t: TFunction) =>
   isToday(date) ? t('common.today') : formatDate(date);
 
 export const formatExamTimeRange = (startsAt: Date, endsAt: Date) =>
-  `${formatHHmm(startsAt)} - ${formatHHmm(endsAt)}`;
+  endsAt.getTime() > startsAt.getTime()
+    ? `${formatHHmm(startsAt)} - ${formatHHmm(endsAt)}`
+    : formatHHmm(startsAt);
 
 export const formatExamPlaces = (places: ExamPlace[]) =>
   places.map(place => place.name).join(', ');

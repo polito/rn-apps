@@ -23,13 +23,17 @@ import {
 } from '@polito/lib/ui';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { useSendStudentsMessage } from '../../../core/queries/facultyCourseHooks';
 import type { StudentsStackParamList } from '../navigation/StudentsNavigator';
 
 const NOTIFY_MAX_CHARACTERS = 4000;
 
 type Props = NativeStackScreenProps<StudentsStackParamList, 'NotifyCompose'>;
 
-export const NotifyComposeScreen = ({ navigation }: Props) => {
+export const NotifyComposeScreen = ({ navigation, route }: Props) => {
+  const { courseId, selectedIds } = route.params;
+  const { mutateAsync: sendMessage, isPending } =
+    useSendStudentsMessage(courseId);
   useHideTabs();
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
@@ -42,9 +46,7 @@ export const NotifyComposeScreen = ({ navigation }: Props) => {
 
   const dismissCompose = useCallback(() => {
     const { index, routes } = navigation.getState();
-    const courseIndex = routes.findIndex(
-      route => (route.name as string) === 'Course',
-    );
+    const courseIndex = routes.findIndex(r => (r.name as string) === 'Course');
     if (courseIndex >= 0 && index > courseIndex) {
       navigation.pop(index - courseIndex);
       return;
@@ -67,11 +69,25 @@ export const NotifyComposeScreen = ({ navigation }: Props) => {
       return;
     }
 
-    setFeedback({
-      text: t('other.comingSoon', { defaultValue: 'Coming soon.' }),
-    });
-    dismissCompose();
-  }, [dismissCompose, isSendEnabled, message.length, setFeedback, t]);
+    sendMessage({
+      studentIds: selectedIds,
+      channel: 'notify',
+      message: message.trim(),
+    })
+      .then(() => {
+        setFeedback({ text: t('other.messageSent') });
+        dismissCompose();
+      })
+      .catch(() => setFeedback({ text: t('common.error'), isError: true }));
+  }, [
+    dismissCompose,
+    isSendEnabled,
+    message,
+    selectedIds,
+    sendMessage,
+    setFeedback,
+    t,
+  ]);
 
   return (
     <SafeAreaView style={styles.root} edges={['bottom']}>
@@ -138,7 +154,8 @@ export const NotifyComposeScreen = ({ navigation }: Props) => {
           <CtaButton
             title={t('other.send', { defaultValue: 'Send' })}
             action={handleSend}
-            disabled={!isSendEnabled}
+            disabled={!isSendEnabled || isPending}
+            loading={isPending}
             absolute={false}
             containerStyle={styles.ctaButtonContainer}
           />

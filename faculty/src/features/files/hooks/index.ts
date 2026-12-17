@@ -1,6 +1,2 @@
 export { useCourseFilesData } from './useCourseFilesData';
-export {
-  useFileManagement,
-  type FileSortMode,
-  type FileViewMode,
-} from './useFileManagement';
+export { useFileManagement, type FileSortMode } from './useFileManagement';

@@ -442,6 +442,18 @@
     "fileSaved": "File salvato in {{cachedFilePath}}"
   },
   "courseFilesTab": {
+    "folderName": "Nome cartella",
+    "location": "Posizione: {{folder}}",
+    "moveCount": "Sposta {{count}} elemento",
+    "moveCount_plural": "Sposta {{count}} elementi",
+    "moveHere": "Sposta qui",
+    "moveHereHint": "Sposta gli elementi selezionati in {{folder}}",
+    "movedFeedback": "{{count}} elemento spostato in {{folder}}",
+    "movedFeedback_plural": "{{count}} elementi spostati in {{folder}}",
+    "newSubfolder": "Nuova sottocartella",
+    "noSubfolders": "Nessuna sottocartella",
+    "openFolder": "Apri la cartella {{name}}",
+    "uploadHere": "Carica qui",
     "addFileOrFolder": "Aggiungi file o cartella",
     "addFile": "Aggiungi file",
     "addMoreFiles": "Aggiungi altri file",
@@ -456,12 +468,14 @@
     "createFolder": "Crea cartella",
     "createYourFolder": "Crea la tua cartella",
     "delete": "Elimina",
+    "deleteForStudents": "Elimina solo per gli studenti",
+    "deleteFromDeviceTitle": "Elimina file",
+    "deleteLocalFile": "Elimina solo dal dispositivo",
     "download": "Scarica",
     "empty": "Non ci sono file",
-    "filesUploaded": "file caricati",
     "folder": "Cartella",
-    "filesUploaded_one": "{{count}} file caricato",
-    "filesUploaded_other": "{{count}} file caricati",
+    "filesUploaded": "{{count}} file caricato",
+    "filesUploaded_plural": "{{count}} file caricati",
     "fileTitle": "Titolo del file",
     "insertFileTitle": "Inserisci il titolo del file",
     "manageFiles": "Gestisci file",
@@ -738,22 +752,30 @@
     "addStudents": "Aggiungi studente",
     "checkAttendance": "Rileva presenze",
     "checkAttendanceHint": "Apre l’elenco degli studenti iscritti per segnare le presenze",
-    "enrolledStudents": "Studenti iscritti all’appello",
-    "enrolledOfTotal": "{{enrolled}}/{{total}} studenti",
     "enrolledStudentsHint": "Apre l’elenco degli studenti iscritti all’appello",
     "openPlaces": "Clicca qui per aprire Luoghi",
-    "openPlacesHint": "Apre la sezione Luoghi"
+    "openPlacesHint": "Apre la sezione Luoghi",
+    "viewEnrolledStudents": "Iscritti ({{count}})",
+    "aggregatedCourses": "Corsi aggregati",
+    "showAggregatedCourses": "Tocca per vedere tutti i corsi aggregati",
+    "hideAggregatedCourses": "Tocca per nascondere i corsi aggregati"
   },
   "examAttendanceScreen": {
-    "title": "Presenze",
+    "title": "Segna presenze",
     "present": "Presente",
     "absent": "Assente",
     "saved": "Presenze salvate",
-    "absentCount": "Segnati come assenti: {{count}}/{{total}}",
     "studentId": "Matricola:",
-    "course": "Corso:",
     "attendanceOf": "Presenza di {{name}}",
-    "confirmHint": "Salva le presenze e chiude la schermata"
+    "confirmHint": "Salva le presenze e chiude la schermata",
+    "withdrawn": "Ritirato",
+    "counters": {
+      "present": "Presenti",
+      "absent": "Assenti",
+      "withdrawn": "Ritirati",
+      "unmarked": "Da segnare"
+    },
+    "saveError": "Impossibile salvare le presenze, riprova"
   },
   "examEnrolledStudentsScreen": {
     "title": "Studenti iscritti",
@@ -761,31 +783,58 @@
     "summary": {
       "attendanceDebt": "Debito di frequenza",
       "firstAttendance": "Studenti alla prima frequenza",
-      "extraTime": "Studenti con tempo aggiuntivo",
-      "graduating": "Laureandi"
+      "graduating": "Laureandi",
+      "specialNeeds": "Con misure compensative"
     },
     "graduating": "Laureando",
-    "extraTime": "Tempo aggiuntivo",
     "contact": "Contatta {{name}}",
-    "contactActionHint": "Usa le azioni disponibili per contattare lo studente",
     "expandHint": "Mostra il riepilogo degli studenti iscritti",
     "collapseHint": "Nasconde il riepilogo degli studenti iscritti",
-    "select": "Seleziona",
     "sortByName": "Ordina per nome",
-    "ascending": "Ascendente",
-    "descending": "Discendente"
+    "notAvailable": "Non disponibile",
+    "specialNeeds": "Misure compensative",
+    "openStudentHint": "Apre il dettaglio dello studente",
+    "details": {
+      "studentId": "Matricola:",
+      "course": "Corso:",
+      "attendanceYear": "Frequenza:"
+    },
+    "contactStudents": "Comunica con gli studenti",
+    "sortById": "Ordina per matricola"
   },
   "examSelectStudentsScreen": {
-    "title": "Selezionati: {{count}}/{{total}}",
-    "toggleHint": "Seleziona o deseleziona lo studente",
-    "contactSelected": "Contatta selezionati"
+    "toggleHint": "Seleziona o deseleziona lo studente"
+  },
+  "examMessageScreen": {
+    "title": "Nuovo messaggio",
+    "recipients": "Destinatari",
+    "recipientTypes": {
+      "all": "Tutti gli iscritti",
+      "graduating": "Laureandi",
+      "specialNeeds": "Con misure compensative",
+      "courses": "Studenti per corso"
+    },
+    "chooseCourses": "Scegli i corsi",
+    "unavailableHint": "Non disponibile per questo appello",
+    "channel": "Tipo di messaggio",
+    "channels": {
+      "email": "Email",
+      "notification": "Notifica"
+    },
+    "subject": "Oggetto",
+    "defaultSubject": "Appello del {{date}}",
+    "text": "Testo",
+    "textPlaceholder": "Scrivi qualcosa",
+    "characterCount": "{{count}} caratteri"
   },
   "examAddStudentsScreen": {
     "title": "Aggiungi studenti",
     "addHint": "Aggiunge lo studente alla selezione",
     "removeHint": "Rimuove lo studente dalla selezione",
     "added": "{{count}} studente iscritto all’appello",
-    "added_plural": "{{count}} studenti iscritti all’appello"
+    "added_plural": "{{count}} studenti iscritti all’appello",
+    "addError": "Impossibile aggiungere {{count}} studente: {{ids}}",
+    "addError_plural": "Impossibile aggiungere {{count}} studenti: {{ids}}"
   },
   "examStudentsList": {
     "searchLabel": "Cerca nome o matricola",
@@ -801,10 +850,28 @@
     "filters": {
       "all": "Tutti",
       "none": "Nessuno",
-      "specialNeeds": "Special Needs",
+      "specialNeeds": "Misure compensative",
       "graduating": "Laureandi",
-      "attendanceDebt": "In debito di frequenza"
+      "attendanceDebt": "In debito di frequenza",
+      "firstAttendance": "Prima frequenza",
+      "present": "Presenti",
+      "absent": "Assenti",
+      "withdrawn": "Ritirati"
     }
+  },
+  "examStudentScreen": {
+    "title": "Studente",
+    "notFound": "Studente non trovato",
+    "course": "Insegnamento",
+    "degree": "Corso di studi",
+    "info": "Info",
+    "specialNeeds": "Esigenze particolari",
+    "specialNeedsSubtitle": "Elenco di tutte le misure compensative",
+    "email": "Email",
+    "emailHint": "Scrivi una email allo studente",
+    "examResult": "Esito esame",
+    "citizenship": "Cittadinanza",
+    "attendanceYear": "Anno di frequenza"
   },
   "examsScreen": {
     "emptyState": "Non ci sono appelli disponibili",
@@ -1193,6 +1260,7 @@
     "speedSectionTitle": "Velocità"
   },
   "other": {
+    "messageSent": "Messaggio inviato",
     "course": "Corso",
     "email": "Email",
     "exams": "Esami",

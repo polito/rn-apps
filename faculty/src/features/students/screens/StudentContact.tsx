@@ -2,14 +2,12 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { faCircleUser } from '@fortawesome/free-regular-svg-icons';
 import {
   faAward,
   faCalendarCheck,
   faEnvelope,
   faFlag,
   faHandHoldingHeart,
-  faPersonHalfDress,
 } from '@fortawesome/free-solid-svg-icons';
 import { formatDateFromString } from '@polito/lib/core';
 import {
@@ -31,30 +29,32 @@ import {
 } from '@polito/lib/ui';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { useCourses } from '../../../core/contexts/CoursesContext';
+import { useGetFacultyCourseStudent } from '../../../core/queries/facultyCourseHooks';
+import { ExamStudentPhoto } from '../../exams/components/ExamStudentPhoto';
 import type { StudentsStackParamList } from '../navigation/StudentsNavigator';
-import { getStudentEnrollmentYear } from '../utils';
 
 const profileImageSize = 120;
 
 type Props = NativeStackScreenProps<StudentsStackParamList, 'StudentContact'>;
 
-export const StudentContact = ({ navigation }: Props) => {
+export const StudentContact = ({ navigation, route }: Props) => {
+  const { courseId, studentId } = route.params;
   const { colors, fontSizes, palettes, dark, shapes } = useTheme();
   const styles = useStylesheet(createStyles);
-  const { selectedStudent, selectedCourse } = useCourses();
+  const { data: selectedStudent } = useGetFacultyCourseStudent(
+    courseId,
+    studentId,
+  );
   const { t } = useTranslation();
 
   if (!selectedStudent) return null;
 
-  const courseCode = selectedCourse
-    ? `${selectedCourse.code} - ${selectedCourse.cfu} CFU`
+  const courseCode = `${selectedStudent.course.shortcode} - ${selectedStudent.course.cfu} CFU`;
+  const studentEmail = selectedStudent.email;
+  const latestExamDate = selectedStudent.examResult
+    ? formatDateFromString(selectedStudent.examResult.date.toISOString())
     : '—';
-  const studentEmail = `${selectedStudent.id}@studenti.polito.it`;
-  const latestExamDate = selectedStudent.passedExamsDate[0]
-    ? formatDateFromString(selectedStudent.passedExamsDate[0])
-    : '—';
-  const subscriptionYear = getStudentEnrollmentYear(selectedStudent.year);
+  const subscriptionYear = selectedStudent.attendanceYear;
   const iconColor = dark ? palettes.gray[50] : colors.heading;
 
   return (
@@ -67,10 +67,10 @@ export const StudentContact = ({ navigation }: Props) => {
         <Col pt={4} pb={5}>
           <Col ph={5} gap={1} mb={6}>
             <Text weight="bold" variant="title" style={styles.title}>
-              {selectedStudent.name} {selectedStudent.surname}
+              {selectedStudent.firstName} {selectedStudent.lastName}
             </Text>
             <Text variant="secondaryText" uppercase weight="bold">
-              {selectedStudent.id}
+              {selectedStudent.username}
             </Text>
           </Col>
           <Card style={styles.profileCard}>
@@ -80,12 +80,12 @@ export const StudentContact = ({ navigation }: Props) => {
                 accessibilityLabel={t('common.profilePic', {
                   defaultValue: 'Profile picture',
                 })}
-                style={styles.profileImagePlaceholder}
+                accessibilityRole="image"
               >
-                <Icon
-                  icon={faCircleUser}
-                  size={fontSizes['3xl']}
-                  color={colors.title}
+                <ExamStudentPhoto
+                  studentId={selectedStudent.username}
+                  size={profileImageSize}
+                  round
                 />
               </View>
               <Col style={styles.info}>
@@ -98,7 +98,7 @@ export const StudentContact = ({ navigation }: Props) => {
                 />
                 <Metric
                   title={t('other.cds', { defaultValue: 'Cds' })}
-                  value={selectedStudent.degreeCourse}
+                  value={selectedStudent.degreeName}
                   color={palettes.primary[dark ? 400 : 500]}
                   valueStyle={styles.metricValue}
                 />
@@ -109,23 +109,27 @@ export const StudentContact = ({ navigation }: Props) => {
           <Section>
             <SectionHeader title={t('other.info', { defaultValue: 'Info' })} />
             <OverviewList indented>
-              <ListItem
-                title={t('other.specialNeeds', {
-                  defaultValue: 'Special Needs',
-                })}
-                subtitle={t('other.specialNeedsSubtitle', {
-                  defaultValue: 'List of all compensative measures',
-                })}
-                leadingItem={
-                  <Icon
-                    icon={faHandHoldingHeart}
-                    size={fontSizes.xl}
-                    color={iconColor}
-                  />
-                }
-                isAction
-                onPress={() => navigation.navigate('SpecialNeeds')}
-              />
+              {selectedStudent.hasSpecialNeeds && (
+                <ListItem
+                  title={t('other.specialNeeds', {
+                    defaultValue: 'Special Needs',
+                  })}
+                  subtitle={t('other.specialNeedsSubtitle', {
+                    defaultValue: 'List of all compensative measures',
+                  })}
+                  leadingItem={
+                    <Icon
+                      icon={faHandHoldingHeart}
+                      size={fontSizes.xl}
+                      color={iconColor}
+                    />
+                  }
+                  isAction
+                  onPress={() =>
+                    navigation.navigate('SpecialNeeds', { courseId, studentId })
+                  }
+                />
+              )}
               <ListItem
                 title={t('other.email', { defaultValue: 'Email' })}
                 subtitle={studentEmail}
@@ -138,6 +142,7 @@ export const StudentContact = ({ navigation }: Props) => {
                 }
                 onPress={() =>
                   navigation.navigate('EmailCompose', {
+                    courseId,
                     selectedIds: [selectedStudent.id],
                   })
                 }
@@ -149,9 +154,9 @@ export const StudentContact = ({ navigation }: Props) => {
                   <Icon icon={faAward} size={fontSizes.xl} color={iconColor} />
                 }
                 trailingItem={
-                  selectedStudent.exam === 'yes' ? (
+                  selectedStudent.examResult ? (
                     <Badge
-                      text="30L"
+                      text={selectedStudent.examResult.grade}
                       backgroundColor={
                         dark ? palettes.gray[500] : colors.background
                       }
@@ -180,23 +185,9 @@ export const StudentContact = ({ navigation }: Props) => {
                 title={t('other.citizenship', {
                   defaultValue: 'Citizenship',
                 })}
-                subtitle={
-                  selectedStudent.countryOfBirth ||
-                  t('other.countryFallback', { defaultValue: 'Italy' })
-                }
+                subtitle={selectedStudent.citizenship || '—'}
                 leadingItem={
                   <Icon icon={faFlag} size={fontSizes.xl} color={iconColor} />
-                }
-              />
-              <ListItem
-                title={t('other.gender', { defaultValue: 'Gender' })}
-                subtitle={selectedStudent.gender || '—'}
-                leadingItem={
-                  <Icon
-                    icon={faPersonHalfDress}
-                    size={fontSizes.xl}
-                    color={iconColor}
-                  />
                 }
               />
             </OverviewList>
@@ -208,14 +199,8 @@ export const StudentContact = ({ navigation }: Props) => {
   );
 };
 
-const createStyles = ({ spacing, colors, fontSizes }: Theme) => {
-  const profileImage = {
-    width: profileImageSize,
-    height: profileImageSize,
-    borderRadius: profileImageSize,
-  };
-
-  return StyleSheet.create({
+const createStyles = ({ spacing, fontSizes }: Theme) =>
+  StyleSheet.create({
     scroll: {
       flex: 1,
     },
@@ -231,12 +216,6 @@ const createStyles = ({ spacing, colors, fontSizes }: Theme) => {
       flex: 1,
       justifyContent: 'center',
     },
-    profileImagePlaceholder: {
-      ...profileImage,
-      backgroundColor: colors.background,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
     spaceBottom: {
       marginBottom: spacing[2],
     },
@@ -244,4 +223,3 @@ const createStyles = ({ spacing, colors, fontSizes }: Theme) => {
       textTransform: 'uppercase',
     },
   });
-};

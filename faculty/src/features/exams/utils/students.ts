@@ -1,4 +1,8 @@
-import { ExamStudent, ExamStudentFilter } from '../types/exams';
+import {
+  ExamAttendanceStatus,
+  ExamStudent,
+  ExamStudentFilter,
+} from '../types/exams';
 
 export const getStudentFullName = (student: ExamStudent) =>
   `${student.firstName} ${student.lastName}`;
@@ -16,6 +20,7 @@ export const toggleId = (ids: Set<string>, id: string) => {
 export const matchesStudentFilter = (
   student: ExamStudent,
   filter: ExamStudentFilter,
+  status?: ExamAttendanceStatus,
 ) => {
   switch (filter) {
     case 'specialNeeds':
@@ -24,16 +29,28 @@ export const matchesStudentFilter = (
       return student.isGraduating;
     case 'attendanceDebt':
       return student.hasAttendanceDebt;
+    case 'firstAttendance':
+      return student.isFirstAttendance;
+    case 'present':
+    case 'absent':
+    case 'withdrawn':
+      return status === filter;
     default:
       return true;
   }
 };
 
-export const sortStudentsByName = (
+export type StudentSortKey = 'name' | 'id';
+
+export const sortStudents = (
   students: ExamStudent[],
+  key: StudentSortKey,
   ascending: boolean,
 ) =>
   [...students].sort((a, b) => {
-    const result = getStudentFullName(a).localeCompare(getStudentFullName(b));
+    const result =
+      key === 'id'
+        ? a.id.localeCompare(b.id, undefined, { numeric: true })
+        : getStudentFullName(a).localeCompare(getStudentFullName(b));
     return ascending ? result : -result;
   });

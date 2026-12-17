@@ -11,8 +11,9 @@ import {
 import { ExamAddStudentsScreen } from '../screens/ExamAddStudentsScreen';
 import { ExamAttendanceScreen } from '../screens/ExamAttendanceScreen';
 import { ExamEnrolledStudentsScreen } from '../screens/ExamEnrolledStudentsScreen';
+import { ExamMessageScreen } from '../screens/ExamMessageScreen';
 import { ExamScreen } from '../screens/ExamScreen';
-import { ExamSelectStudentsScreen } from '../screens/ExamSelectStudentsScreen';
+import { ExamStudentScreen } from '../screens/ExamStudentScreen';
 import { ExamsScreen } from '../screens/ExamsScreen';
 
 export type ExamsStackParamList = {
@@ -20,8 +21,9 @@ export type ExamsStackParamList = {
   Exam: { id: number };
   ExamAttendance: { id: number };
   ExamEnrolledStudents: { id: number };
-  ExamSelectStudents: { id: number };
+  ExamMessage: { id: number };
   ExamAddStudents: { id: number };
+  ExamStudent: { examId: number; studentId: string };
 };
 
 const Stack = createNativeStackNavigator<ExamsStackParamList>();
@@ -107,9 +109,12 @@ export const ExamsScreens = () => {
         }}
       />
       <Stack.Screen
-        name="ExamSelectStudents"
-        component={ExamSelectStudentsScreen}
-        options={({ navigation }) => sheetOptions({ navigation })}
+        name="ExamMessage"
+        component={ExamMessageScreen}
+        options={({ navigation }) => ({
+          ...sheetOptions({ navigation }),
+          headerTitle: t('examMessageScreen.title'),
+        })}
       />
       <Stack.Screen
         name="ExamAddStudents"
@@ -118,6 +123,14 @@ export const ExamsScreens = () => {
           ...sheetOptions({ navigation }),
           headerTitle: t('examAddStudentsScreen.title'),
         })}
+      />
+      <Stack.Screen
+        name="ExamStudent"
+        component={ExamStudentScreen}
+        options={{
+          headerLargeTitle: false,
+          headerTitle: t('examStudentScreen.title'),
+        }}
       />
     </>
   );

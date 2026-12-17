@@ -8,17 +8,20 @@ import {
   BottomBarSpacer,
   CtaButton,
   CtaButtonContainer,
+  CtaButtonSpacer,
   DisclosureIndicator,
   IndentedDivider,
   ListItem,
   OverviewList,
+  RefreshControl,
   Section,
 } from '@polito/lib/ui';
 import { Theme, useStylesheet } from '@polito/lib/ui';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { useCourses } from '../../core/contexts/CoursesContext';
+import { useGetFacultyCourseNotices } from '../../core/queries/facultyCourseHooks';
+import { useCourseContext } from './CourseContext';
 import { CourseSharedScreensParamList } from './CourseSharedScreens';
 import {
   NoticeStatusBadge,
@@ -27,19 +30,14 @@ import {
 } from './NoticeStatusBadge';
 
 export const CourseNoticesTab = () => {
-  const { selectedCourse } = useCourses();
+  const courseId = useCourseContext();
+  const noticesQuery = useGetFacultyCourseNotices(courseId);
   const navigation =
     useNavigation<NativeStackNavigationProp<CourseSharedScreensParamList>>();
   const styles = useStylesheet(createStyles);
   const { t } = useTranslation();
   const getStatusLabel = useNoticeStatusLabel();
-  const course = selectedCourse;
-
-  if (!course) {
-    return null;
-  }
-
-  const sortedNotices = [...selectedCourse.notices].sort((a, b) => {
+  const sortedNotices = [...(noticesQuery.data ?? [])].sort((a, b) => {
     if (a.alwaysVisible !== b.alwaysVisible) {
       return a.alwaysVisible ? -1 : 1;
     }
@@ -63,6 +61,7 @@ export const CourseNoticesTab = () => {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         style={styles.container}
+        refreshControl={<RefreshControl queries={[noticesQuery]} manual />}
       >
         <SafeAreaView>
           <Section>
@@ -92,7 +91,7 @@ export const CourseNoticesTab = () => {
                       onPress={() =>
                         navigation.navigate('Notice', {
                           noticeId: notice.id,
-                          courseId: course.id,
+                          courseId,
                         })
                       }
                       trailingItem={
@@ -109,6 +108,7 @@ export const CourseNoticesTab = () => {
             </OverviewList>
           </Section>
         </SafeAreaView>
+        <CtaButtonSpacer />
         <BottomBarSpacer />
       </ScrollView>
       <CtaButtonContainer absolute={true} style={styles.ctaContainer}>
@@ -116,7 +116,7 @@ export const CourseNoticesTab = () => {
           title={t('courseNoticesTab.newNotice')}
           accessibilityHint={t('courseNoticesTab.newNoticeHint')}
           action={() => {
-            navigation.navigate('AddNoticeContent', { courseId: course.id });
+            navigation.navigate('AddNoticeContent', { courseId });
           }}
           icon={faPlus}
           absolute={false}

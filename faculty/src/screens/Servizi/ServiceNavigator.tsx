@@ -77,6 +77,8 @@ export type ProfileStackParamList = NewsStackParamList &
 
 const CustomBackButton2 = () => {
   const navigation = useNavigation();
+  const { t } = useTranslation();
+  const { colors } = useTheme();
 
   return (
     <TouchableOpacity
@@ -84,8 +86,10 @@ const CustomBackButton2 = () => {
         navigation.goBack(); // Altrimenti torna alla schermata "Courses"
       }}
       style={{ paddingHorizontal: 10 }}
+      accessibilityRole="button"
+      accessibilityLabel={t('common.back')}
     >
-      <FontAwesomeIcon icon={faArrowLeft} size={22} color="black" />
+      <FontAwesomeIcon icon={faArrowLeft} size={22} color={colors.prose} />
     </TouchableOpacity>
   );
 };

@@ -33,7 +33,7 @@ import {
 import { MenuView } from '@react-native-menu/menu';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { useCourses } from '../../../core/contexts/CoursesContext';
+import { useGetFacultyCourseStudents } from '../../../core/queries/facultyCourseHooks';
 import {
   ContactMethod,
   ContactMethodOverlay,
@@ -47,20 +47,15 @@ export const SelectStudentsModalContent = ({ navigation, route }: Props) => {
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
   const { palettes, fontSizes } = useTheme();
-  const { selectedCourse } = useCourses();
-
+  const { courseId, initialSelectAll } = route.params;
+  const studentsQuery = useGetFacultyCourseStudents(courseId);
   const students = useMemo(
-    () => selectedCourse?.students ?? [],
-    [selectedCourse?.students],
+    () => studentsQuery.data ?? [],
+    [studentsQuery.data],
   );
   const [searchText, setSearchText] = useState('');
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(
-    () =>
-      new Set(
-        route.params?.initialSelectAll
-          ? students.map(student => student.id)
-          : [],
-      ),
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(
+    () => new Set(initialSelectAll ? students.map(student => student.id) : []),
   );
   const {
     open: showBottomModal,
@@ -73,9 +68,9 @@ export const SelectStudentsModalContent = ({ navigation, route }: Props) => {
     if (!q) return students;
     return students.filter(
       student =>
-        student.id.toLowerCase().includes(q) ||
-        student.name.toLowerCase().includes(q) ||
-        student.surname.toLowerCase().includes(q),
+        student.username.toLowerCase().includes(q) ||
+        student.firstName.toLowerCase().includes(q) ||
+        student.lastName.toLowerCase().includes(q),
     );
   }, [searchText, students]);
 
@@ -95,7 +90,7 @@ export const SelectStudentsModalContent = ({ navigation, route }: Props) => {
     });
   }, [filteredStudents, isAllSelected]);
 
-  const handleToggleStudent = (id: string) => {
+  const handleToggleStudent = (id: number) => {
     setSelectedIds(prev => {
       const next = new Set(prev);
       if (next.has(id)) {
@@ -110,11 +105,11 @@ export const SelectStudentsModalContent = ({ navigation, route }: Props) => {
   const handleContactMethodContinue = (method: ContactMethod) => {
     const ids = Array.from(selectedIds);
     if (method === 'email') {
-      navigation.navigate('EmailCompose', { selectedIds: ids });
+      navigation.navigate('EmailCompose', { courseId, selectedIds: ids });
       return;
     }
     if (method === 'notify') {
-      navigation.navigate('NotifyCompose', { selectedIds: ids });
+      navigation.navigate('NotifyCompose', { courseId, selectedIds: ids });
     }
   };
 
@@ -215,11 +210,11 @@ export const SelectStudentsModalContent = ({ navigation, route }: Props) => {
                   key={student.id}
                   title={
                     <HighlightedText
-                      text={`${student.name} ${student.surname}`}
+                      text={`${student.firstName} ${student.lastName}`}
                       highlight={searchText}
                     />
                   }
-                  subtitle={student.id}
+                  subtitle={student.username}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: selectedIds.has(student.id) }}
                   onPress={() => handleToggleStudent(student.id)}

@@ -19,7 +19,6 @@ import {
   ExamsScreens,
   ExamsStackParamList,
 } from '../../features/exams/navigation/ExamsScreens';
-import { ModifyFileScreen } from '../../features/files/screens/ModifyFileScreen';
 import {
   AddStudentsScreen,
   EmailComposeScreen,
@@ -73,21 +72,20 @@ export type TeachingStackParamList = ExamsStackParamList &
     Lecture: undefined;
     Grades: undefined;
     ModifyNotice: undefined;
-    ModifyFile: undefined;
     ModifyLecture: undefined;
     Staff: undefined;
-    StudentContact: undefined;
-    AddStudents: undefined;
-    SelectStudents: { initialSelectAll?: boolean } | undefined;
-    SelectContactMethod: { selectedIds: string[] };
-    EmailCompose: { selectedIds: string[] };
-    NotifyCompose: { selectedIds: string[] };
-    SpecialNeeds: undefined;
+    StudentContact: { courseId: number; studentId: number };
+    AddStudents: { courseId: number };
+    SelectStudents: { courseId: number; initialSelectAll?: boolean };
+    SelectContactMethod: { courseId: number; selectedIds: number[] };
+    EmailCompose: { courseId: number; selectedIds: number[] };
+    NotifyCompose: { courseId: number; selectedIds: number[] };
+    SpecialNeeds: { courseId: number; studentId: number };
     NoticeForm: undefined;
     CourseDirectoryRoot: undefined;
     LectureForm: undefined;
     Contact: undefined;
-    Assignment: { assignmentId: number };
+    Assignment: { courseId: number; assignmentId: number };
   };
 
 const Stack = createNativeStackNavigator<
@@ -139,7 +137,6 @@ const TeachingNavigatorStack = memo(() => {
       <Stack.Screen name="NoticeForm" component={NoticeFormScreen} />
       <Stack.Screen name="LectureForm" component={LectureFormScreen} />
       <Stack.Screen name="ModifyNotice" component={ModifyNoticeScreen} />
-      <Stack.Screen name="ModifyFile" component={ModifyFileScreen} />
       <Stack.Screen name="ModifyLecture" component={ModifyLectureScreen} />
       <Stack.Screen
         name="StudentContact"

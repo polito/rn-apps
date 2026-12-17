@@ -59,10 +59,10 @@ export const confirmAlert = (
     { text: t('common.confirm'), onPress: onConfirm },
   ]);
 
-export const pickFileName = async (type: string[]) => {
+export const pickFile = async (type: string[]) => {
   try {
     const [file] = await pick({ type });
-    return file?.name ?? undefined;
+    return file;
   } catch (error) {
     if (!isErrorWithCode(error) || error.code !== errorCodes.OPERATION_CANCELED)
       console.error('Cannot pick file', error);

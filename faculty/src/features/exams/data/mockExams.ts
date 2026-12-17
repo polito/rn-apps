@@ -38,12 +38,22 @@ const buildStudents = (count: number, offset: number): ExamStudent[] =>
       firstName: firstNames[seed % firstNames.length],
       lastName:
         lastNames[Math.floor(seed / firstNames.length) % lastNames.length],
-      courseCode: seed % 3 === 0 ? 'ING-INF' : 'ING-ELN',
+      courseCode: seed % 3 === 0 ? 'C4H7S33' : 'C4H7S21',
+      degreeName:
+        seed % 3 === 0 ? 'Computer Engineering' : 'Electronic Engineering',
+      degreeCode: seed % 3 === 0 ? 'CINZT3' : 'CELNT3',
+      attendanceYear: seed % 8 === 1 ? '2024' : '2025',
+      citizenship: seed % 7 === 3 ? 'Spanish' : 'Italian',
+      email: `s${314534 + seed}@studenti.polito.it`,
       hasSpecialNeeds: seed % 9 === 2,
       isGraduating: seed % 40 === 0,
       hasAttendanceDebt: seed % 8 === 1,
       isFirstAttendance: seed % 8 !== 1,
       hasExtraTime: seed % 9 === 2 || seed % 13 === 1,
+      lastResult:
+        seed % 5 === 0
+          ? { date: new Date(2025, 1, 23), grade: `${18 + (seed % 13)}` }
+          : undefined,
     };
   });
 
@@ -69,6 +79,8 @@ export const mockExams: Exam[] = [
     id: 1,
     courseId: 1,
     courseName: 'Progettazione elettronica digitale (AA-DZ)',
+    courseCode: '02JSKPD',
+    cfu: 6,
     courseColor: '#9333EA',
     courseIcon: 'faFlaskVial',
     teachingPeriod: 1,
@@ -83,12 +95,14 @@ export const mockExams: Exam[] = [
       { id: 'R1', name: 'Room 1' },
     ],
     bookedStudentIds: bookedIds(1, 80),
-    absentStudentIds: [],
+    attendance: {},
   },
   {
     id: 2,
     courseId: 2,
     courseName: 'Digital Electronics Design',
+    courseCode: '01NVVOV',
+    cfu: 8,
     courseColor: '#EA580C',
     courseIcon: 'faFlaskVial',
     teachingPeriod: 1,
@@ -99,12 +113,14 @@ export const mockExams: Exam[] = [
     bookingStatus: 'bookable',
     places: [{ id: 'LAB1', name: 'Lab 1' }],
     bookedStudentIds: bookedIds(2, 42),
-    absentStudentIds: [],
+    attendance: {},
   },
   {
     id: 3,
     courseId: 3,
     courseName: 'Electromagnetism and Circuit theory',
+    courseCode: '03MNOPQ',
+    cfu: 10,
     courseColor: '#DB2777',
     courseIcon: 'faFlaskVial',
     teachingPeriod: 1,
@@ -115,12 +131,14 @@ export const mockExams: Exam[] = [
     bookingStatus: 'bookable',
     places: [{ id: 'R2T', name: 'Room 2T' }],
     bookedStudentIds: bookedIds(3, 110),
-    absentStudentIds: [],
+    attendance: {},
   },
   {
     id: 4,
     courseId: 4,
     courseName: 'Quantum Mechanics and Applications',
+    courseCode: '05QMAPP',
+    cfu: 6,
     courseColor: '#2563EB',
     courseIcon: 'faFlaskVial',
     teachingPeriod: 1,
@@ -131,6 +149,6 @@ export const mockExams: Exam[] = [
     bookingStatus: 'closed',
     places: [{ id: 'R2T', name: 'Room 2T' }],
     bookedStudentIds: bookedIds(4, 64),
-    absentStudentIds: [],
+    attendance: {},
   },
 ];

@@ -1,10 +1,13 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import {
-  faClipboardCheck,
+  faChevronDown,
+  faChevronUp,
   faHourglassHalf,
   faInbox,
+  faListUl,
   faLocationDot,
   faPlus,
   faSpinner,
@@ -47,7 +50,8 @@ export const ExamScreen = ({ navigation, route }: Props) => {
   const { colors, fontSizes } = useTheme();
   const styles = useStylesheet(createStyles);
   const bottomBarHeight = useSafeBottomBarHeight();
-  const { exam, courseStudents } = useExam(id);
+  const { exam, bookedStudents } = useExam(id);
+  const [showAggregated, setShowAggregated] = useState(false);
 
   if (!exam) {
     return <EmptyState icon={faInbox} message={t('examScreen.notFound')} />;
@@ -57,10 +61,14 @@ export const ExamScreen = ({ navigation, route }: Props) => {
   const timeRange = formatExamTimeRange(exam.examStartsAt, exam.examEndsAt);
   const bookingEndsAt = formatDate(exam.bookingEndsAt);
   const places = formatExamPlaces(exam.places);
-  const enrolledCount = t('examScreen.enrolledOfTotal', {
-    enrolled: exam.bookedStudentIds.length,
-    total: courseStudents.length,
-  });
+  const [firstAggregated, ...otherAggregated] = exam.aggregatedCourses ?? [];
+  const aggregatedLabel = (course: NonNullable<typeof firstAggregated>) =>
+    `${course.teacherName} - (${course.surnameRange}) - ${course.courseInstanceId}`;
+  const aggregatedHint = t(
+    showAggregated
+      ? 'examScreen.hideAggregatedCourses'
+      : 'examScreen.showAggregatedCourses',
+  );
   const bookingStatus = t(`examScreen.bookingStatuses.${exam.bookingStatus}`);
 
   const leadingIcon = (icon: typeof faUsers) => (
@@ -93,24 +101,51 @@ export const ExamScreen = ({ navigation, route }: Props) => {
             accessibilityLabel={`${t('examScreen.bookingStatus')}, ${bookingStatus}`}
           />
           <ListItem
-            leadingItem={leadingIcon(faUsers)}
-            title={t('examScreen.enrolledStudents')}
-            subtitle={enrolledCount}
-            isAction
-            onPress={() =>
-              navigation.navigate('ExamEnrolledStudents', { id: exam.id })
-            }
-            accessibilityRole="button"
-            accessibilityLabel={`${t('examScreen.enrolledStudents')}, ${enrolledCount}`}
-            accessibilityHint={t('examScreen.enrolledStudentsHint')}
-          />
-          <ListItem
             leadingItem={leadingIcon(faHourglassHalf)}
             title={bookingEndsAt}
             subtitle={t('examScreen.reservationBy')}
             inverted
             accessibilityLabel={`${t('examScreen.reservationBy')} ${bookingEndsAt}`}
           />
+          {firstAggregated && (
+            <ListItem
+              leadingItem={leadingIcon(faListUl)}
+              title={aggregatedLabel(firstAggregated)}
+              subtitle={otherAggregated.length ? aggregatedHint : undefined}
+              trailingItem={
+                otherAggregated.length ? (
+                  <Icon
+                    icon={showAggregated ? faChevronUp : faChevronDown}
+                    color={colors.secondaryText}
+                  />
+                ) : undefined
+              }
+              onPress={
+                otherAggregated.length
+                  ? () => setShowAggregated(prev => !prev)
+                  : undefined
+              }
+              accessibilityRole={otherAggregated.length ? 'button' : undefined}
+              accessibilityState={
+                otherAggregated.length
+                  ? { expanded: showAggregated }
+                  : undefined
+              }
+              accessibilityLabel={`${t('examScreen.aggregatedCourses')}, ${aggregatedLabel(firstAggregated)}`}
+              accessibilityHint={
+                otherAggregated.length ? aggregatedHint : undefined
+              }
+            />
+          )}
+          {showAggregated &&
+            otherAggregated.map(course => (
+              <ListItem
+                key={course.courseInstanceId}
+                leadingItem={leadingIcon(faListUl)}
+                title={aggregatedLabel(course)}
+                accessibilityLabel={`${t('examScreen.aggregatedCourses')}, ${aggregatedLabel(course)}`}
+              />
+            ))}
           <ListItem
             leadingItem={leadingIcon(faLocationDot)}
             title={places}
@@ -137,10 +172,15 @@ export const ExamScreen = ({ navigation, route }: Props) => {
         />
         <CtaButton
           absolute={false}
-          title={t('examScreen.checkAttendance')}
-          icon={faClipboardCheck}
-          accessibilityHint={t('examScreen.checkAttendanceHint')}
-          action={() => navigation.navigate('ExamAttendance', { id: exam.id })}
+          variant="outlined"
+          title={t('examScreen.viewEnrolledStudents', {
+            count: bookedStudents.length,
+          })}
+          icon={faUsers}
+          accessibilityHint={t('examScreen.enrolledStudentsHint')}
+          action={() =>
+            navigation.navigate('ExamEnrolledStudents', { id: exam.id })
+          }
           containerStyle={styles.cta}
         />
       </Row>

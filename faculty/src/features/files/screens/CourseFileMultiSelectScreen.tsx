@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Alert,
-  InteractionManager,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -11,19 +10,23 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { faFolder } from '@fortawesome/free-regular-svg-icons';
 import {
-  faArrowUpRightFromSquare,
+  faArrowRightToBracket,
   faEllipsisVertical,
   faSearch,
   faTrash,
 } from '@fortawesome/free-solid-svg-icons';
+import { CourseDirectoryEntry } from '@polito/faculty-api-client';
 import { MENU_ACTIONS } from '@polito/lib/features/courses';
 import {
   Checkbox,
   CtaButton,
   FileListItem,
   GlobalStyles,
+  Icon,
   IconButton,
+  ListItem,
   OverviewList,
   Row,
   StatefulMenuView,
@@ -38,238 +41,157 @@ import {
 import { NativeActionEvent } from '@react-native-menu/menu';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { useCourses } from '../../../core/contexts/CoursesContext';
+import {
+  useDeleteCourseItems,
+  useGetFacultyCourseFiles,
+} from '../../../core/queries/facultyCourseHooks';
 import { FileStackParamList } from '../navigation/FileNavigator';
-import { CourseFileEntry as CourseFileDataEntry } from '../types/CourseFileEntry';
-import { mapFileEntry } from '../utils/mapFileEntry';
-import { MoveFilesModal } from './MoveFilesScreen';
+import {
+  getDirectoryContent,
+  getEntrySubtitle,
+  isDirectoryEntry,
+} from '../utils/fileTree';
 
 type Props = NativeStackScreenProps<
   FileStackParamList,
   'CourseFileMultiSelectScreen'
 >;
 
+const MODIFY_FILE_ACTION = 'modifyFile';
+
 export const CourseFileMultiSelectScreen = ({ route, navigation }: Props) => {
-  const { courseId, initialSelectedIds } = route.params;
+  const { courseId, directoryId, initialSelectedIds } = route.params;
   const { t } = useTranslation();
-  const {
-    fakeCourses,
-    selectedCourse,
-    removeFileFromCourse,
-    addDirectoryToCourse,
-    updateCourseFile,
-  } = useCourses();
-  const theme = useTheme();
-  const { fontSizes, palettes } = theme;
+  const filesQuery = useGetFacultyCourseFiles(courseId);
+  const { mutateAsync: deleteItems } = useDeleteCourseItems(courseId);
+  const { fontSizes, palettes } = useTheme();
   const styles = useStylesheet(createStyles);
   const { paddingHorizontal } = useSafeAreaSpacing();
+  const [searchFilter, setSearchFilter] = useState('');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(
+    () => new Set(initialSelectedIds),
+  );
 
   useHideTabs();
 
-  const course = useMemo(
+  const entries = useMemo(
     () =>
-      selectedCourse?.id === courseId
-        ? selectedCourse
-        : fakeCourses.find(c => c.id === courseId),
-    [selectedCourse, fakeCourses, courseId],
+      [...getDirectoryContent(filesQuery.data ?? [], directoryId)].sort(
+        (a, b) => Number(isDirectoryEntry(b)) - Number(isDirectoryEntry(a)),
+      ),
+    [filesQuery.data, directoryId],
   );
-
-  const flatFiles: CourseFileDataEntry[] = useMemo(() => {
-    if (!course) return [];
-    return course.directories.flatMap(dir =>
-      dir.files.map(file => ({
-        file: mapFileEntry({
-          ...file,
-          mimeType:
-            file.mimeType === 'pdf' || file.mimeType === 'application/pdf'
-              ? 'application/pdf'
-              : file.mimeType.includes('/')
-                ? file.mimeType
-                : 'application/octet-stream',
-        }),
-        status: 'idle',
-      })),
-    );
-  }, [course]);
-
-  const [searchFilter, setSearchFilter] = useState('');
-  const [selectedFileIds, setSelectedFileIds] = useState<Set<string>>(
-    () => new Set(),
-  );
-  const [isMoveModalVisible, setIsMoveModalVisible] = useState(false);
-  const hasAppliedInitialSelection = useRef(false);
-
-  useEffect(() => {
-    if (
-      hasAppliedInitialSelection.current ||
-      !initialSelectedIds?.length ||
-      flatFiles.length === 0
-    )
-      return;
-    const validIds = initialSelectedIds.filter(id =>
-      flatFiles.some(entry => entry.file.id === id),
-    );
-    if (validIds.length > 0) {
-      setSelectedFileIds(prev => new Set([...prev, ...validIds]));
-      hasAppliedInitialSelection.current = true;
-    }
-  }, [flatFiles, initialSelectedIds]);
 
   const listData = useMemo(() => {
-    if (!searchFilter.trim()) return flatFiles;
     const q = searchFilter.trim().toLowerCase();
-    return flatFiles.filter(entry => entry.file.name.toLowerCase().includes(q));
-  }, [flatFiles, searchFilter]);
+    if (!q) return entries;
+    return entries.filter(entry => entry.name.toLowerCase().includes(q));
+  }, [entries, searchFilter]);
 
-  const allFilesSelected =
-    flatFiles.length > 0 &&
-    flatFiles.every(entry => selectedFileIds.has(entry.file.id));
+  const selectedEntries = useMemo(
+    () => entries.filter(entry => selectedIds.has(entry.id)),
+    [entries, selectedIds],
+  );
+  const selectedFileIds = selectedEntries
+    .filter(entry => !isDirectoryEntry(entry))
+    .map(entry => entry.id);
+  const selectedDirectoryIds = selectedEntries
+    .filter(isDirectoryEntry)
+    .map(entry => entry.id);
+  const selectedCount = selectedEntries.length;
+  const allSelected = entries.length > 0 && selectedCount === entries.length;
+  const singleSelectedFileId =
+    selectedCount === 1 && selectedFileIds.length === 1
+      ? selectedFileIds[0]
+      : undefined;
 
-  const handleToggleFile = useCallback((entry: CourseFileDataEntry) => {
-    setSelectedFileIds(prev => {
+  const toggleEntry = useCallback((id: string) => {
+    setSelectedIds(prev => {
       const next = new Set(prev);
-      if (next.has(entry.file.id)) next.delete(entry.file.id);
-      else next.add(entry.file.id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   }, []);
 
-  const handleToggleSelectAll = useCallback(() => {
-    setSelectedFileIds(prev => {
-      if (flatFiles.length > 0 && prev.size === flatFiles.length) {
-        return new Set();
-      }
-      return new Set(flatFiles.map(entry => entry.file.id));
-    });
-  }, [flatFiles]);
-
-  const totalSelectedCount = useMemo(
-    () => flatFiles.filter(entry => selectedFileIds.has(entry.file.id)).length,
-    [flatFiles, selectedFileIds],
-  );
-
-  const isMoveDisabled = totalSelectedCount === 0;
-  const isDeleteDisabled = totalSelectedCount === 0;
-
-  const handleMovePress = useCallback(() => {
-    if (totalSelectedCount === 0) return;
-    InteractionManager.runAfterInteractions(() => setIsMoveModalVisible(true));
-  }, [totalSelectedCount]);
-
-  const handleMoveConfirm = useCallback(
-    (targetDirectoryId: number) => {
-      const selectedFiles = flatFiles.filter(entry =>
-        selectedFileIds.has(entry.file.id),
-      );
-      selectedFiles.forEach(entry => {
-        const fileId = Number(entry.file.id);
-        if (Number.isNaN(fileId)) {
-          return;
-        }
-        updateCourseFile(
-          courseId,
-          fileId,
-          {
-            id: fileId,
-            name: entry.file.name,
-            date: entry.file.date ?? '',
-            size: entry.file.size ?? 0,
-            mimeType: entry.file.mimeType ?? 'application/octet-stream',
-            dirId: targetDirectoryId,
-          },
-          targetDirectoryId,
-        );
-      });
-      setIsMoveModalVisible(false);
-      navigation.goBack();
-    },
-    [courseId, flatFiles, navigation, selectedFileIds, updateCourseFile],
-  );
-
-  const handleAddFolder = useCallback(
-    (name: string) => {
-      if (!course) return undefined;
-      const lastDirectoryId = course.directories.length
-        ? Math.max(...course.directories.map(dir => dir.id))
-        : 0;
-      const nextDirectoryId = lastDirectoryId + 1;
-      addDirectoryToCourse(courseId, {
-        id: nextDirectoryId,
-        name,
-        files: [],
-      });
-      return nextDirectoryId;
-    },
-    [addDirectoryToCourse, course, courseId],
-  );
-
-  const handleDeletePress = useCallback(() => {
-    const toRemove = flatFiles.filter(entry =>
-      selectedFileIds.has(entry.file.id),
+  const toggleSelectAll = useCallback(() => {
+    setSelectedIds(
+      allSelected ? new Set() : new Set(entries.map(entry => entry.id)),
     );
-    if (toRemove.length === 0) return;
+  }, [allSelected, entries]);
 
-    const message = t('courseFilesTab.removeFileConfirmation_other', {
-      defaultValue: 'Are you sure want to delete the selected files?',
+  const handleMovePress = () =>
+    navigation.navigate('CourseFilesMoveScreen', {
+      courseId,
+      fileIds: selectedFileIds,
+      directoryIds: selectedDirectoryIds,
     });
 
-    const showRemoveAlert = () =>
-      Alert.alert(
-        t('common.confirm', { defaultValue: 'Confirm' }),
-        message,
-        [
-          {
-            text: t('common.no', { defaultValue: 'No' }),
-            style: 'cancel',
-          },
-          {
-            text: t('common.yes', { defaultValue: 'Yes' }),
-            isPreferred: true,
-            onPress: () => {
-              toRemove.forEach(f => {
-                removeFileFromCourse(courseId, Number(f.file.id));
-              });
-              navigation.goBack();
-            },
-          },
-        ],
-        { cancelable: true },
-      );
-    showRemoveAlert();
-  }, [
-    flatFiles,
-    selectedFileIds,
-    removeFileFromCourse,
-    courseId,
-    navigation,
-    t,
-  ]);
+  const handleDeletePress = () =>
+    Alert.alert(
+      t('courseFilesTab.deleteFromDeviceTitle'),
+      undefined,
+      [
+        {
+          text: t('courseFilesTab.deleteLocalFile'),
+          onPress: () => navigation.goBack(),
+        },
+        {
+          text: t('courseFilesTab.deleteForStudents'),
+          style: 'destructive',
+          onPress: () =>
+            deleteItems({
+              fileIds: selectedFileIds,
+              directoryIds: selectedDirectoryIds,
+            })
+              .then(() => navigation.goBack())
+              .catch(() => Alert.alert(t('common.error'))),
+        },
+        { text: t('common.cancel'), style: 'cancel' },
+      ],
+      { cancelable: true },
+    );
 
   const headerMenuActions = useMemo(
     () => [
-      {
-        id: MENU_ACTIONS.SELECT_ALL,
-        title: allFilesSelected
-          ? t('common.deselectAll', { defaultValue: 'Deselect all' })
-          : t('common.selectAll', { defaultValue: 'Select all' }),
-      },
+      ...(Platform.OS === 'android'
+        ? [
+            {
+              id: MENU_ACTIONS.SELECT_ALL,
+              title: allSelected
+                ? t('common.deselectAll')
+                : t('common.selectAll'),
+            },
+          ]
+        : []),
+      ...(singleSelectedFileId
+        ? [
+            {
+              id: MODIFY_FILE_ACTION,
+              title: t('courseFilesTab.modifyFileTitle'),
+            },
+          ]
+        : []),
     ],
-    [allFilesSelected, t],
+    [allSelected, singleSelectedFileId, t],
   );
 
   const onHeaderMenuAction = useCallback(
     ({ nativeEvent: { event } }: NativeActionEvent) => {
-      if (event === MENU_ACTIONS.SELECT_ALL) {
-        handleToggleSelectAll();
+      if (event === MENU_ACTIONS.SELECT_ALL) toggleSelectAll();
+      if (event === MODIFY_FILE_ACTION && singleSelectedFileId) {
+        navigation.navigate('ModifyFileScreen', {
+          courseId,
+          fileId: singleSelectedFileId,
+        });
       }
     },
-    [handleToggleSelectAll],
+    [courseId, navigation, singleSelectedFileId, toggleSelectAll],
   );
 
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    navigation.setOptions({
-      headerRight: () => (
+  const headerMenu = useMemo(
+    () =>
+      headerMenuActions.length ? (
         <StatefulMenuView
           actions={headerMenuActions}
           onPressAction={onHeaderMenuAction}
@@ -278,60 +200,61 @@ export const CourseFileMultiSelectScreen = ({ route, navigation }: Props) => {
             icon={faEllipsisVertical}
             color={palettes.primary[400]}
             size={fontSizes.lg}
-            accessibilityLabel={t('common.moreOptions', {
-              defaultValue: 'More options',
-            })}
+            accessibilityLabel={t('common.moreOptions')}
           />
         </StatefulMenuView>
-      ),
-    });
-  }, [
-    navigation,
-    headerMenuActions,
-    onHeaderMenuAction,
-    palettes.primary,
-    fontSizes.lg,
-    t,
-  ]);
+      ) : null,
+    [fontSizes.lg, headerMenuActions, onHeaderMenuAction, palettes.primary, t],
+  );
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    navigation.setOptions({ headerRight: () => headerMenu });
+  }, [navigation, headerMenu]);
+
+  const renderCheckbox = (entry: CourseDirectoryEntry) => (
+    <Checkbox
+      isChecked={selectedIds.has(entry.id)}
+      onPress={() => toggleEntry(entry.id)}
+      textStyle={styles.checkboxText}
+      containerStyle={styles.checkboxContainer}
+    />
+  );
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
       {Platform.OS === 'ios' ? (
         <Row justify="space-between" align="center" ph={5} pv={2}>
           <TextButton onPress={() => navigation.goBack()}>
-            {t('common.done', { defaultValue: 'Done' })}
+            {t('common.close')}
           </TextButton>
-          <TextButton onPress={handleToggleSelectAll}>
-            {allFilesSelected
-              ? t('common.deselectAll', { defaultValue: 'Deselect all' })
-              : t('common.selectAll', { defaultValue: 'Select all' })}
-          </TextButton>
+          <Row align="center">
+            <TextButton onPress={toggleSelectAll}>
+              {allSelected ? t('common.deselectAll') : t('common.selectAll')}
+            </TextButton>
+            {headerMenu}
+          </Row>
         </Row>
       ) : null}
 
       <View style={[styles.searchBarWrap, paddingHorizontal]}>
-        <Row align="center" style={styles.searchBar}>
-          <TranslucentTextField
-            autoCorrect={false}
-            leadingIcon={faSearch}
-            value={searchFilter}
-            onChangeText={setSearchFilter}
-            style={[GlobalStyles.grow, styles.textField]}
-            containerStyle={styles.searchField}
-            label={t('courseDirectoryScreen.search', {
-              defaultValue: 'Search',
-            })}
-            editable
-            isClearable={!!searchFilter}
-            onClear={() => setSearchFilter('')}
-          />
-        </Row>
+        <TranslucentTextField
+          autoCorrect={false}
+          leadingIcon={faSearch}
+          value={searchFilter}
+          onChangeText={setSearchFilter}
+          style={[GlobalStyles.grow, styles.textField]}
+          containerStyle={styles.searchField}
+          label={t('courseDirectoryScreen.search')}
+          editable
+          isClearable={!!searchFilter}
+          onClear={() => setSearchFilter('')}
+        />
       </View>
 
       <KeyboardAvoidingView
         style={styles.keyboardAvoiding}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={0}
       >
         <ScrollView
           style={styles.list}
@@ -343,29 +266,37 @@ export const CourseFileMultiSelectScreen = ({ route, navigation }: Props) => {
             dividers
             indented
             style={styles.overviewList}
-            emptyStateText={t('courseFilesTab.empty', {
-              defaultValue: 'No files yet',
-            })}
+            emptyStateText={t('courseFilesTab.empty')}
           >
-            {listData.map(entry => (
-              <FileListItem
-                key={entry.file.id}
-                title={
-                  entry.file.name ||
-                  t('common.unnamedFile', { defaultValue: 'Unnamed file' })
-                }
-                mimeType={entry.file.mimeType}
-                onPress={() => handleToggleFile(entry)}
-                trailingItem={
-                  <Checkbox
-                    isChecked={selectedFileIds.has(entry.file.id)}
-                    onPress={() => handleToggleFile(entry)}
-                    textStyle={styles.checkboxText}
-                    containerStyle={styles.checkboxContainer}
-                  />
-                }
-              />
-            ))}
+            {listData.map(entry =>
+              isDirectoryEntry(entry) ? (
+                <ListItem
+                  key={entry.id}
+                  title={entry.name}
+                  subtitle={getEntrySubtitle(entry)}
+                  leadingItem={
+                    <Icon
+                      icon={faFolder}
+                      size={fontSizes.xl}
+                      color={palettes.secondary[500]}
+                    />
+                  }
+                  onPress={() => toggleEntry(entry.id)}
+                  accessibilityState={{ checked: selectedIds.has(entry.id) }}
+                  trailingItem={renderCheckbox(entry)}
+                />
+              ) : (
+                <FileListItem
+                  key={entry.id}
+                  title={entry.name}
+                  subtitle={getEntrySubtitle(entry)}
+                  mimeType={entry.mimeType}
+                  onPress={() => toggleEntry(entry.id)}
+                  accessibilityState={{ checked: selectedIds.has(entry.id) }}
+                  trailingItem={renderCheckbox(entry)}
+                />
+              ),
+            )}
           </OverviewList>
         </ScrollView>
 
@@ -378,33 +309,25 @@ export const CourseFileMultiSelectScreen = ({ route, navigation }: Props) => {
           style={styles.ctaRow}
         >
           <CtaButton
-            title={t('courseFilesTab.move', { defaultValue: 'Move' })}
-            action={handleMovePress}
-            icon={faArrowUpRightFromSquare}
+            title={t('courseFilesTab.delete')}
+            action={handleDeletePress}
+            icon={faTrash}
+            destructive
             variant="outlined"
-            disabled={isMoveDisabled}
+            disabled={selectedCount === 0}
             absolute={false}
             containerStyle={styles.ctaButtonContainer}
           />
           <CtaButton
-            title={t('courseFilesTab.delete', { defaultValue: 'Delete' })}
-            action={handleDeletePress}
-            icon={faTrash}
-            destructive
-            disabled={isDeleteDisabled}
+            title={t('courseFilesTab.moveCount', { count: selectedCount })}
+            action={handleMovePress}
+            icon={faArrowRightToBracket}
+            disabled={selectedCount === 0}
             absolute={false}
             containerStyle={styles.ctaButtonContainer}
           />
         </Row>
       </KeyboardAvoidingView>
-
-      <MoveFilesModal
-        visible={isMoveModalVisible}
-        directories={course?.directories ?? []}
-        onClose={() => setIsMoveModalVisible(false)}
-        onConfirm={handleMoveConfirm}
-        onAddFolder={handleAddFolder}
-      />
     </SafeAreaView>
   );
 };
@@ -416,14 +339,10 @@ const createStyles = ({ colors, spacing, shapes }: Theme) =>
       backgroundColor: colors.background,
     },
     searchBarWrap: {
-      overflow: 'hidden',
       paddingTop: spacing[4],
     },
-    searchBar: {
-      marginHorizontal: spacing[4],
-    },
     searchField: {
-      marginHorizontal: 0,
+      marginHorizontal: spacing[4],
       marginTop: spacing[2],
     },
     textField: {
@@ -457,6 +376,5 @@ const createStyles = ({ colors, spacing, shapes }: Theme) =>
     },
     ctaButtonContainer: {
       flex: 1,
-      padding: 0,
     },
   });

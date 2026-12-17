@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   KeyboardAvoidingView,
@@ -16,7 +16,8 @@ import {
   faPlus,
   faSearch,
 } from '@fortawesome/free-solid-svg-icons';
-import { useFeedbackContext } from '@polito/lib/core';
+import { FacultyCourseStudentOverview } from '@polito/faculty-api-client';
+import { useDebounceValue, useFeedbackContext } from '@polito/lib/core';
 import { HighlightedText } from '@polito/lib/features/people';
 import {
   CtaButton,
@@ -34,112 +35,54 @@ import {
 } from '@polito/lib/ui';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { useCourses } from '../../../core/contexts/CoursesContext';
-import { CourseNotSelectedError } from '../errors/CourseNotSelectedError';
+import {
+  useEnrollStudentsInCourse,
+  useSearchEnrollableStudents,
+} from '../../../core/queries/facultyCourseHooks';
 import type { StudentsStackParamList } from '../navigation/StudentsNavigator';
-import { enrollmentYearFromPeriod } from '../utils';
-
-const mockStudents = [
-  { id: 's123456', name: 'Paolo', surname: 'Serra' },
-  { id: 's123457', name: 'Angela', surname: 'Vitale' },
-  { id: 's123458', name: 'Riccardo', surname: 'Pini' },
-  { id: 's123459', name: 'Beatrice', surname: 'Leone' },
-  { id: 's123460', name: 'Tommaso', surname: 'Riva' },
-  { id: 's123461', name: 'Camilla', surname: 'Marchi' },
-  { id: 's123462', name: 'Federica', surname: 'Bianchi' },
-  { id: 's123463', name: 'Federica', surname: 'Rossi' },
-  { id: 's123464', name: 'Federica', surname: 'Verdi' },
-  { id: 's123465', name: 'Federica', surname: 'Chiari' },
-];
-
-type MockStudent = (typeof mockStudents)[0];
 
 type Props = NativeStackScreenProps<StudentsStackParamList, 'AddStudents'>;
 
-export const AddStudentsModalContent = ({ navigation }: Props) => {
+export const AddStudentsModalContent = ({ navigation, route }: Props) => {
+  const { courseId } = route.params;
   useHideTabs();
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
   const { palettes, dark } = useTheme();
   const { setFeedback } = useFeedbackContext();
-  const { addStudentsToCourse, selectedCourse } = useCourses();
   const [searchText, setSearchText] = useState('');
-  const [selectedStudents, setSelectedStudents] = useState<MockStudent[]>([]);
-  // TODO: replace with server-issued IDs once the API is available.
-  const studentCounterRef = useRef(100);
-  const isConfirmEnabled = selectedStudents.length > 0;
+  const debouncedSearch = useDebounceValue(searchText, 500);
+  const searchQuery = useSearchEnrollableStudents(courseId, debouncedSearch);
+  const { mutateAsync: enrollStudents, isPending: isEnrolling } =
+    useEnrollStudentsInCourse(courseId);
+  const [selectedStudents, setSelectedStudents] = useState<
+    FacultyCourseStudentOverview[]
+  >([]);
+  const isConfirmEnabled = selectedStudents.length > 0 && !isEnrolling;
 
   const selectedIds = useMemo(
     () => new Set(selectedStudents.map(student => student.id)),
     [selectedStudents],
   );
-  const filteredStudents = useMemo(() => {
-    const q = searchText.trim().toLowerCase();
-    return mockStudents.filter(student => {
-      if (selectedIds.has(student.id)) return false;
-      if (!q) return true;
-      return (
-        student.id.toLowerCase().includes(q) ||
-        student.name.toLowerCase().includes(q) ||
-        student.surname.toLowerCase().includes(q)
-      );
-    });
-  }, [searchText, selectedIds]);
+  const filteredStudents = useMemo(
+    () =>
+      (searchQuery.data ?? []).filter(student => !selectedIds.has(student.id)),
+    [searchQuery.data, selectedIds],
+  );
 
-  const handleAdd = (student: MockStudent) => {
+  const handleAdd = (student: FacultyCourseStudentOverview) => {
     setSelectedStudents(prev => [...prev, student]);
   };
 
-  const handleRemove = (student: MockStudent) => {
+  const handleRemove = (student: FacultyCourseStudentOverview) => {
     setSelectedStudents(prev => prev.filter(s => s.id !== student.id));
   };
 
   const handleConfirm = useCallback(() => {
-    try {
-      if (!selectedCourse) {
-        throw new CourseNotSelectedError(
-          t('other.courseNotSelected', {
-            defaultValue: 'Select a course before adding students',
-          }),
-        );
-      }
-
-      const newStudents: Parameters<typeof addStudentsToCourse>[1] =
-        selectedStudents.map(s => {
-          const nextId = studentCounterRef.current.toString().padStart(4, '0');
-          studentCounterRef.current += 1;
-          return {
-            id: `S32${nextId}`,
-            name: s.name,
-            surname: s.surname,
-            year: enrollmentYearFromPeriod(selectedCourse.year),
-            exam: 'no',
-            // TODO: replace mock defaults with API-provided student profile fields.
-            cityOfBirth: 'Torino',
-            degreeCourse: 'Informatica',
-            passedExams: [],
-            passedExamsDate: [],
-          };
-        });
-      addStudentsToCourse(selectedCourse.id, newStudents);
-      navigation.goBack();
-    } catch (e) {
-      if (e instanceof CourseNotSelectedError) {
-        setFeedback({ text: e.message, isError: true });
-        return;
-      }
-      throw e;
-    }
-  }, [
-    addStudentsToCourse,
-    navigation,
-    selectedCourse,
-    selectedStudents,
-    setFeedback,
-    t,
-  ]);
-
-  const query = searchText.trim();
+    enrollStudents(selectedStudents.map(student => student.id))
+      .then(() => navigation.goBack())
+      .catch(() => setFeedback({ text: t('common.error'), isError: true }));
+  }, [enrollStudents, navigation, selectedStudents, setFeedback, t]);
 
   return (
     <SafeAreaView style={styles.root} edges={['bottom']}>
@@ -194,11 +137,11 @@ export const AddStudentsModalContent = ({ navigation }: Props) => {
                   key={student.id}
                   title={
                     <HighlightedText
-                      text={`${student.name} ${student.surname}`}
+                      text={`${student.firstName} ${student.lastName}`}
                       highlight={searchText}
                     />
                   }
-                  subtitle={student.id}
+                  subtitle={student.username}
                   leadingItem={
                     <Icon
                       icon={faCircleUser}
@@ -233,11 +176,11 @@ export const AddStudentsModalContent = ({ navigation }: Props) => {
                   key={student.id}
                   title={
                     <HighlightedText
-                      text={`${student.name} ${student.surname}`}
+                      text={`${student.firstName} ${student.lastName}`}
                       highlight={searchText}
                     />
                   }
-                  subtitle={student.id}
+                  subtitle={student.username}
                   leadingItem={
                     <Icon
                       icon={faCircleUser}
@@ -256,7 +199,7 @@ export const AddStudentsModalContent = ({ navigation }: Props) => {
                 />
               ))}
             </OverviewList>
-          ) : query ? (
+          ) : debouncedSearch.trim() && !searchQuery.isFetching ? (
             <OverviewList
               emptyStateText={t('other.noStudentsFound')}
               style={[

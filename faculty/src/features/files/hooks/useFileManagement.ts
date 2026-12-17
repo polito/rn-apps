@@ -23,12 +23,9 @@ export type FileSortMode = (typeof FILE_SORT_MODES)[number];
 const isFileSortMode = (value: unknown): value is FileSortMode =>
   FILE_SORT_MODES.includes(value as FileSortMode);
 
-export type FileViewMode = 'files' | 'folders';
-
 interface UseFileManagementOptions {
   files: FileEntry[];
   directories: Directory[];
-  initialViewMode?: FileViewMode;
   initialSortMode?: FileSortMode;
   storageKey?: string;
 }
@@ -36,7 +33,6 @@ interface UseFileManagementOptions {
 export const useFileManagement = ({
   files,
   directories,
-  initialViewMode = 'files',
   initialSortMode = 'oldestFirst',
   storageKey,
 }: UseFileManagementOptions) => {
@@ -45,15 +41,6 @@ export const useFileManagement = ({
   const sortStorageKey = storageKey
     ? `@files_sort_mode_${storageKey}`
     : undefined;
-  const viewStorageKey = storageKey
-    ? `@files_view_mode_${storageKey}`
-    : undefined;
-  const [viewMode, setViewMode] = useState<FileViewMode>(
-    () =>
-      (viewStorageKey &&
-        (sortStorageCache.get(viewStorageKey) as FileViewMode)) ||
-      initialViewMode,
-  );
   const [sortMode, setSortMode] = useState<FileSortMode>(
     () =>
       (sortStorageKey &&
@@ -91,22 +78,6 @@ export const useFileManagement = ({
   }, [sortStorageKey]);
 
   useEffect(() => {
-    if (!viewStorageKey) {
-      return;
-    }
-    const loadViewMode = async () => {
-      try {
-        const value = await AsyncStorage.getItem(viewStorageKey);
-        if (value === 'files' || value === 'folders') {
-          sortStorageCache.set(viewStorageKey, value);
-          setViewMode(value);
-        }
-      } catch {}
-    };
-    loadViewMode().catch(() => undefined);
-  }, [viewStorageKey]);
-
-  useEffect(() => {
     if (!sortStorageKey) return;
     sortStorageCache.set(sortStorageKey, sortMode);
     const saveSortMode = async () => {
@@ -116,17 +87,6 @@ export const useFileManagement = ({
     };
     saveSortMode().catch(() => undefined);
   }, [sortMode, sortStorageKey]);
-
-  useEffect(() => {
-    if (!viewStorageKey) return;
-    sortStorageCache.set(viewStorageKey, viewMode);
-    const saveViewMode = async () => {
-      try {
-        await AsyncStorage.setItem(viewStorageKey, viewMode);
-      } catch {}
-    };
-    saveViewMode().catch(() => undefined);
-  }, [viewMode, viewStorageKey]);
 
   const sortOptions: MenuAction[] = useMemo(() => {
     const titles: Record<FileSortMode, string> = {
@@ -217,8 +177,6 @@ export const useFileManagement = ({
   return {
     search,
     setSearch,
-    viewMode,
-    setViewMode,
     sortMode,
     setSortMode,
     sortOptions,

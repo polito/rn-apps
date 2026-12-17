@@ -4,6 +4,7 @@ import { ScrollView, View } from 'react-native';
 
 import { faInbox } from '@fortawesome/free-solid-svg-icons';
 import {
+  ActivityIndicator,
   BottomBarSpacer,
   EmptyState,
   OverviewList,
@@ -21,7 +22,7 @@ type Props = NativeStackScreenProps<ExamsStackParamList, 'Exams'>;
 
 export const ExamsScreen = ({ navigation }: Props) => {
   const { t } = useTranslation();
-  const { exams } = useExams();
+  const { exams, isLoading } = useExams();
 
   const examsByPeriod = useMemo(
     () =>
@@ -33,6 +34,10 @@ export const ExamsScreen = ({ navigation }: Props) => {
         }, {}),
     [exams],
   );
+
+  if (isLoading) {
+    return <ActivityIndicator />;
+  }
 
   if (exams.length === 0) {
     return <EmptyState icon={faInbox} message={t('examsScreen.emptyState')} />;

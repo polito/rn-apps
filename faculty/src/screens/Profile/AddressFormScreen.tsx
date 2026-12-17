@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { faCalendar, faLocationDot } from '@fortawesome/free-solid-svg-icons';
@@ -13,7 +13,14 @@ import {
 } from '@polito/lib/ui';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { useCourses } from '../../core/contexts/CoursesContext';
+import { DateTime } from 'luxon';
+
+import {
+  useGetCountries,
+  useGetItalianMunicipalities,
+  useGetMunicipalityPostalCodes,
+  useUpdateFacultyProfile,
+} from '../../core/queries/profileHooks';
 import {
   CheckboxRow,
   FormNote,
@@ -22,17 +29,10 @@ import {
   ProfileFieldRow,
   ProfileFieldSelect,
   confirmAlert,
-  countries,
 } from './ProfileFormFields';
 import { ProfileStackParamList } from './ProfileNavigator';
 
 const ITALY = 'IT';
-
-const municipalities = [
-  { id: 'Torino', province: 'TO', postalCodes: ['10121', '10123', '10129'] },
-  { id: 'Milano', province: 'MI', postalCodes: ['20121', '20122', '20133'] },
-  { id: 'Roma', province: 'RM', postalCodes: ['00118', '00184', '00185'] },
-];
 
 export type AddressTarget = 'residence' | 'mailing' | 'tax';
 
@@ -42,20 +42,14 @@ const targetTitleKeys: Record<AddressTarget, string> = {
   tax: 'personalInfoScreen.taxDomicile',
 };
 
-const targetUserKeys = {
-  residence: 'domicilie',
-  mailing: 'mailingAddress',
-  tax: 'taxDomicilie',
-} as const;
-
 type Props = NativeStackScreenProps<ProfileStackParamList, 'AddressForm'>;
 
 export const AddressFormScreen = ({ navigation, route }: Props) => {
   const { target } = route.params;
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
   const { bottom } = useSafeAreaInsets();
-  const { user, setUser } = useCourses();
+  const { mutateAsync: updateProfile, isPending } = useUpdateFacultyProfile();
   const [countryId, setCountryId] = useState(ITALY);
   const [validFrom, setValidFrom] = useState<Date>();
   const [street, setStreet] = useState('');
@@ -78,11 +72,11 @@ export const AddressFormScreen = ({ navigation, route }: Props) => {
   }, [navigation, t, target]);
 
   const isResidence = target === 'residence';
-  const needsDeclaration = target !== 'mailing';
-
   const isItaly = countryId === ITALY;
-  const lang = i18n.language === 'it' ? 'it' : 'en';
-  const country = countries.find(c => c.id === countryId)!;
+  const countries = useGetCountries().data ?? [];
+  const municipalities = useGetItalianMunicipalities(isItaly).data ?? [];
+  const postalCodes = useGetMunicipalityPostalCodes(municipalityId).data ?? [];
+  const country = countries.find(c => c.id === countryId);
   const municipality = municipalities.find(m => m.id === municipalityId);
   const select = t('personalInfoForm.select');
 
@@ -90,25 +84,37 @@ export const AddressFormScreen = ({ navigation, route }: Props) => {
     !!street.trim() &&
     !!postalCode.trim() &&
     (isItaly ? !!municipality : !!city.trim()) &&
-    (!needsDeclaration || (!!validFrom && declared));
+    !!validFrom &&
+    declared;
 
   const save = () => {
-    const address = isItaly
-      ? [
-          street,
-          district,
-          postalCode,
-          `${municipality!.id} (${municipality!.province})`,
-        ]
-      : [street, postalCode, city, country[lang]];
-    const formatted = address.filter(Boolean).join(', ');
-    setUser({
-      ...user,
-      [targetUserKeys[target]]: formatted,
-      ...(isResidence && useForMailing && { mailingAddress: formatted }),
-      ...(isResidence && useForTax && { taxDomicilie: formatted }),
-    });
-    navigation.goBack();
+    const address = {
+      countryId,
+      address: street.trim(),
+      postalCode: postalCode.trim(),
+      ...(isItaly
+        ? { municipalityId, district: district.trim() || undefined }
+        : { city: city.trim() }),
+      validFrom: new Date(DateTime.fromJSDate(validFrom!).toISODate()!),
+      hasConfirmedAddressTruthfulness: declared,
+    };
+    updateProfile(
+      target === 'residence'
+        ? {
+            personalData: {
+              residenceAddress: {
+                ...address,
+                copyToContactAddress: useForMailing,
+                copyToTaxDomicileAddress: useForTax,
+              },
+            },
+          }
+        : target === 'mailing'
+          ? { personalContacts: { contactAddress: address } }
+          : { taxData: { taxDomicileAddress: address } },
+    )
+      .then(() => navigation.goBack())
+      .catch(() => Alert.alert(t('common.error')));
   };
 
   const confirmSave = () =>
@@ -126,9 +132,9 @@ export const AddressFormScreen = ({ navigation, route }: Props) => {
             label={t('personalInfoForm.country')}
             required
             icon={faLocationDot}
-            value={country[lang]}
+            value={country?.name}
             selectedId={countryId}
-            options={countries.map(c => ({ id: c.id, title: c[lang] }))}
+            options={countries.map(c => ({ id: c.id, title: c.name }))}
             onSelect={id => {
               setCountryId(id);
               setMunicipalityId(undefined);
@@ -137,7 +143,7 @@ export const AddressFormScreen = ({ navigation, route }: Props) => {
           />
           <ProfileFieldDate
             label={t('personalInfoForm.validityDate')}
-            required={needsDeclaration}
+            required
             icon={faCalendar}
             value={validFrom}
             onChange={setValidFrom}
@@ -158,9 +164,9 @@ export const AddressFormScreen = ({ navigation, route }: Props) => {
                 label={t('personalInfoForm.municipality')}
                 required
                 placeholder={select}
-                value={municipality?.id}
+                value={municipality?.name}
                 selectedId={municipalityId}
-                options={municipalities.map(m => ({ id: m.id, title: m.id }))}
+                options={municipalities.map(m => ({ id: m.id, title: m.name }))}
                 onSelect={id => {
                   setMunicipalityId(id);
                   setPostalCode('');
@@ -177,7 +183,7 @@ export const AddressFormScreen = ({ navigation, route }: Props) => {
               <ProfileFieldSelect
                 label={t('personalInfoForm.province')}
                 required
-                value={municipality?.province}
+                value={municipality?.province.name}
               />
               <ProfileFieldSelect
                 label={t('personalInfoForm.postalCode')}
@@ -185,7 +191,7 @@ export const AddressFormScreen = ({ navigation, route }: Props) => {
                 placeholder={municipality ? select : undefined}
                 value={postalCode}
                 selectedId={postalCode}
-                options={(municipality?.postalCodes ?? []).map(code => ({
+                options={postalCodes.map(code => ({
                   id: code,
                   title: code,
                 }))}
@@ -243,20 +249,19 @@ export const AddressFormScreen = ({ navigation, route }: Props) => {
         )}
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: bottom }]}>
-        {needsDeclaration && (
-          <View style={styles.declaration}>
-            <CheckboxRow
-              i18nKey="personalInfoForm.declaration"
-              checked={declared}
-              onToggle={() => setDeclared(prev => !prev)}
-            />
-          </View>
-        )}
+        <View style={styles.declaration}>
+          <CheckboxRow
+            i18nKey="personalInfoForm.declaration"
+            checked={declared}
+            onToggle={() => setDeclared(prev => !prev)}
+          />
+        </View>
         <CtaButton
           title={t('other.saveAndExit')}
           action={confirmSave}
           absolute={false}
-          disabled={!isValid}
+          loading={isPending}
+          disabled={!isValid || isPending}
         />
       </View>
     </View>

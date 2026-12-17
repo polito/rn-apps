@@ -11,13 +11,13 @@ import { StudentContact } from '../screens/StudentContact';
 
 export type StudentsStackParamList = {
   CourseStudentsScreen: undefined;
-  StudentContact: undefined;
-  AddStudents: undefined;
-  SelectStudents: { initialSelectAll?: boolean } | undefined;
-  SelectContactMethod: { selectedIds: string[] };
-  EmailCompose: { selectedIds: string[] };
-  NotifyCompose: { selectedIds: string[] };
-  SpecialNeeds: undefined;
+  StudentContact: { courseId: number; studentId: number };
+  AddStudents: { courseId: number };
+  SelectStudents: { courseId: number; initialSelectAll?: boolean };
+  SelectContactMethod: { courseId: number; selectedIds: number[] };
+  EmailCompose: { courseId: number; selectedIds: number[] };
+  NotifyCompose: { courseId: number; selectedIds: number[] };
+  SpecialNeeds: { courseId: number; studentId: number };
 };
 
 const Stack = createNativeStackNavigator<StudentsStackParamList>();

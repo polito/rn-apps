@@ -22,11 +22,15 @@ import {
 } from '@polito/lib/ui';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { useSendStudentsMessage } from '../../../core/queries/facultyCourseHooks';
 import type { StudentsStackParamList } from '../navigation/StudentsNavigator';
 
 type Props = NativeStackScreenProps<StudentsStackParamList, 'EmailCompose'>;
 
-export const EmailComposeScreen = ({ navigation }: Props) => {
+export const EmailComposeScreen = ({ navigation, route }: Props) => {
+  const { courseId, selectedIds } = route.params;
+  const { mutateAsync: sendMessage, isPending } =
+    useSendStudentsMessage(courseId);
   useHideTabs();
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
@@ -38,9 +42,7 @@ export const EmailComposeScreen = ({ navigation }: Props) => {
 
   const dismissCompose = useCallback(() => {
     const { index, routes } = navigation.getState();
-    const courseIndex = routes.findIndex(
-      route => (route.name as string) === 'Course',
-    );
+    const courseIndex = routes.findIndex(r => (r.name as string) === 'Course');
     if (courseIndex >= 0 && index > courseIndex) {
       navigation.pop(index - courseIndex);
       return;
@@ -51,13 +53,27 @@ export const EmailComposeScreen = ({ navigation }: Props) => {
   const handleSend = useCallback(() => {
     if (!isSendEnabled) return;
 
-    setFeedback({
-      text: t('other.renderingToMail', {
-        defaultValue: 'Rendering to mail...',
-      }),
-    });
-    dismissCompose();
-  }, [dismissCompose, isSendEnabled, setFeedback, t]);
+    sendMessage({
+      studentIds: selectedIds,
+      channel: 'email',
+      title: title.trim(),
+      message: message.trim(),
+    })
+      .then(() => {
+        setFeedback({ text: t('other.messageSent') });
+        dismissCompose();
+      })
+      .catch(() => setFeedback({ text: t('common.error'), isError: true }));
+  }, [
+    title,
+    dismissCompose,
+    isSendEnabled,
+    message,
+    selectedIds,
+    sendMessage,
+    setFeedback,
+    t,
+  ]);
 
   return (
     <SafeAreaView style={styles.root} edges={['bottom']}>
@@ -137,7 +153,8 @@ export const EmailComposeScreen = ({ navigation }: Props) => {
           <CtaButton
             title={t('other.send', { defaultValue: 'Send' })}
             action={handleSend}
-            disabled={!isSendEnabled}
+            disabled={!isSendEnabled || isPending}
+            loading={isPending}
             absolute={false}
             containerStyle={styles.ctaButtonContainer}
           />

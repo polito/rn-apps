@@ -13,4 +13,5 @@ export type FileEntry = {
   date?: string;
   size?: number;
   mimeType?: MimeType;
+  parentId?: string | null;
 };

@@ -1,6 +1,6 @@
 import { ReactElement, useLayoutEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import {
@@ -19,6 +19,7 @@ import {
   faPhone,
   faPlus,
 } from '@fortawesome/free-solid-svg-icons';
+import { ProfileAddress } from '@polito/faculty-api-client';
 import { RTFTrans } from '@polito/lib/features/auth';
 import {
   Badge,
@@ -26,7 +27,9 @@ import {
   Icon,
   IconButton,
   ListItem,
+  LoadingContainer,
   OverviewList,
+  RefreshControl,
   Row,
   Section,
   SectionHeader,
@@ -43,41 +46,109 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { DateTime } from 'luxon';
 
-import { User, useCourses } from '../../core/contexts/CoursesContext';
+import {
+  useGetFacultyProfile,
+  useSavePersonalContact,
+  useUpdateFacultyProfile,
+  useUploadFacultyCurriculum,
+} from '../../core/queries/profileHooks';
 import { ContactKind, ContactSheet, InfoSheet } from './ContactSheet';
-import { confirmAlert, pickFileName } from './ProfileFormFields';
+import { confirmAlert, pickFile } from './ProfileFormFields';
 import { ProfileStackParamList } from './ProfileNavigator';
 
 type Props = NativeStackScreenProps<ProfileStackParamList, 'PersonalInfo'>;
 
-type OptionalContactKey = 'pec' | 'homePhone' | 'residencePhone';
-
-const optionalContacts: {
-  key: OptionalContactKey;
+type ContactSlot = {
+  type: string;
+  labelKey: string;
   kind: ContactKind;
   icon: IconDefinition;
-}[] = [
-  { key: 'pec', kind: 'email', icon: faEnvelope },
-  { key: 'homePhone', kind: 'phone', icon: faPhone },
-  { key: 'residencePhone', kind: 'phone', icon: faPhone },
+};
+
+const fixedContacts: ContactSlot[] = [
+  {
+    type: 'email',
+    labelKey: 'personalInfoScreen.privateMail',
+    kind: 'email',
+    icon: faEnvelope,
+  },
+  {
+    type: 'mobile',
+    labelKey: 'personalInfoScreen.mobile',
+    kind: 'phone',
+    icon: faMobileScreen,
+  },
 ];
 
-const formatDate = (iso: string) =>
-  DateTime.fromISO(iso).toFormat('dd/MM/yyyy');
+const optionalContacts: ContactSlot[] = [
+  {
+    type: 'pec',
+    labelKey: 'personalInfoScreen.pec',
+    kind: 'email',
+    icon: faEnvelope,
+  },
+  {
+    type: 'phone',
+    labelKey: 'personalInfoScreen.homePhone',
+    kind: 'phone',
+    icon: faPhone,
+  },
+  {
+    type: 'residencePhone',
+    labelKey: 'personalInfoScreen.residencePhone',
+    kind: 'phone',
+    icon: faPhone,
+  },
+];
+
+const isType = (type: string, expected: string) =>
+  type.toLowerCase() === expected;
+
+const formatDate = (date: Date) =>
+  DateTime.fromJSDate(date).toFormat('dd/MM/yyyy');
+
+const formatAddress = (address?: ProfileAddress | null) =>
+  address
+    ? [
+        address.address,
+        address.district,
+        address.postalCode,
+        address.municipality
+          ? `${address.municipality.name} (${address.municipality.province.id})`
+          : address.city,
+        address.country.id !== 'IT' && address.country.name,
+      ]
+        .filter(Boolean)
+        .join(', ')
+    : undefined;
 
 export const PersonalInfoScreen = ({ navigation }: Props) => {
   const { t } = useTranslation();
   const { colors, palettes, fontSizes } = useTheme();
   const styles = useStylesheet(createStyles);
   const bottomBarAwareStyles = useBottomBarAwareStyles();
-  const { user, setUser } = useCourses();
+  const profileQuery = useGetFacultyProfile();
+  const profile = profileQuery.data;
+  const { mutateAsync: updateProfile } = useUpdateFacultyProfile();
+  const { mutateAsync: saveContact } = useSavePersonalContact();
+  const { mutateAsync: uploadCurriculum } = useUploadFacultyCurriculum();
   const { open, close, modal } = useBottomModal();
 
   useLayoutEffect(() => {
     navigation.setOptions({ headerTitle: t('other.personalInfo') });
   }, [navigation, t]);
 
-  const updateUser = (patch: Partial<User>) => setUser({ ...user, ...patch });
+  const onError = () => Alert.alert(t('common.error'));
+
+  const personalData = profile?.personalData;
+  const contacts = profile?.personalContacts.contacts ?? [];
+  const findContact = (type: string) =>
+    contacts.find(c => isType(c.type, type));
+  const contactValue = (type: string) => findContact(type)?.value;
+  const knownTypes = [...fixedContacts, ...optionalContacts].map(c => c.type);
+  const otherContacts = contacts.filter(
+    c => !knownTypes.some(type => isType(c.type, type)),
+  );
 
   const leading = (icon: IconDefinition) => (
     <Icon icon={icon} size={fontSizes.xl} color={colors.title} />
@@ -130,7 +201,6 @@ export const PersonalInfoScreen = ({ navigation }: Props) => {
     value,
     confirmMessage,
     onConfirm,
-    onDelete,
   }: {
     title: string;
     label: string;
@@ -138,7 +208,6 @@ export const PersonalInfoScreen = ({ navigation }: Props) => {
     value?: string;
     confirmMessage?: string;
     onConfirm: (value: string) => void;
-    onDelete?: () => void;
   }) =>
     open(
       <ContactSheet
@@ -148,47 +217,55 @@ export const PersonalInfoScreen = ({ navigation }: Props) => {
         initialValue={value}
         confirmMessage={confirmMessage}
         onConfirm={onConfirm}
-        onDelete={onDelete}
         close={close}
       />,
     );
 
-  const editContact = (
-    key: 'website' | 'privateMail' | 'phone' | OptionalContactKey,
-    labelKey: string,
-    kind: ContactKind,
-    options: { removable?: boolean; confirmMessage?: string } = {},
-  ) => {
-    const label = t(labelKey);
-    const isNew = !user[key];
+  const editWebsite = () =>
     openContactSheet({
-      title:
-        key === 'website'
-          ? label
-          : t(
-              isNew
-                ? 'personalInfoScreen.addContact'
-                : 'personalInfoScreen.updateContact',
-            ),
-      label: key === 'website' ? t('personalInfoScreen.websiteUrl') : label,
+      title: t('personalInfoScreen.website'),
+      label: t('personalInfoScreen.websiteUrl'),
+      kind: 'url',
+      value: profile?.publicData.personalWebsiteUrl,
+      confirmMessage: t('personalInfoScreen.websiteAlert'),
+      onConfirm: personalWebsiteUrl =>
+        updateProfile({ publicData: { personalWebsiteUrl } }).catch(onError),
+    });
+
+  const editContact = ({ type, labelKey, kind }: ContactSlot) => {
+    const contact = findContact(type);
+    const value = contact?.value;
+    const isNew = !value;
+    openContactSheet({
+      title: t(
+        isNew
+          ? 'personalInfoScreen.addContact'
+          : 'personalInfoScreen.updateContact',
+      ),
+      label: t(labelKey),
       kind,
-      value: user[key],
-      confirmMessage: options.confirmMessage,
-      onConfirm: value => updateUser({ [key]: value }),
-      onDelete:
-        options.removable && !isNew
-          ? () => updateUser({ [key]: undefined })
-          : undefined,
+      value,
+      onConfirm: newValue =>
+        saveContact({
+          type: contact?.type ?? type,
+          value: newValue,
+          isNew,
+        }).catch(onError),
     });
   };
 
-  const uploadCv = async (key: 'cvIt' | 'cvEn') => {
-    const name = await pickFileName([types.pdf]);
-    if (!name) return;
+  const uploadCv = async (language: 'it' | 'en') => {
+    const file = await pickFile([types.pdf]);
+    if (!file) return;
     confirmAlert(t, t('personalInfoScreen.cvAlert'), () =>
-      updateUser({
-        [key]: { name, uploadedAt: DateTime.now().toISODate()! },
-      }),
+      uploadCurriculum({
+        language,
+        file: {
+          uri: file.uri,
+          name: file.name,
+          type: file.type,
+        } as unknown as Blob,
+      }).catch(onError),
     );
   };
 
@@ -211,27 +288,32 @@ export const PersonalInfoScreen = ({ navigation }: Props) => {
 
   const registryTitle = t('personalInfoScreen.registry');
   const institutionalTitle = t('personalInfoScreen.institutionalContacts');
-  const missingOptionalContacts = optionalContacts.filter(c => !user[c.key]);
+  const missingOptionalContacts = optionalContacts.filter(
+    c => !contactValue(c.type),
+  );
+  const birthPlace = personalData?.birthPlace;
 
   const registryRows = [
-    { label: t('personalInfoScreen.serialNumber'), value: user.serialNumber },
-    { label: t('personalInfoScreen.fiscalCode'), value: user.fiscalCode },
+    { label: t('personalInfoScreen.serialNumber'), value: personalData?.id },
+    {
+      label: t('personalInfoScreen.fiscalCode'),
+      value: personalData?.fiscalCode,
+    },
     {
       label: t('personalInfoScreen.birth'),
       value:
-        user.birthDate && user.birthPlace
-          ? t('personalInfoScreen.birthValue', {
-              date: formatDate(user.birthDate),
-              place: user.birthPlace,
-              interpolation: { escapeValue: false },
-            })
-          : user.birthDate
-            ? formatDate(user.birthDate)
-            : user.birthPlace,
+        personalData &&
+        t('personalInfoScreen.birthValue', {
+          date: formatDate(personalData.birthDate),
+          place: birthPlace!.province
+            ? `${birthPlace!.city} (${birthPlace!.province.id})`
+            : `${birthPlace!.city}, ${birthPlace!.country.name}`,
+          interpolation: { escapeValue: false },
+        }),
     },
     {
       label: t('personalInfoScreen.civilStatus'),
-      value: user.civilStatus,
+      value: personalData?.maritalStatus,
     },
   ];
 
@@ -241,234 +323,232 @@ export const PersonalInfoScreen = ({ navigation }: Props) => {
         style={styles.flex}
         contentContainerStyle={[bottomBarAwareStyles, styles.container]}
         contentInsetAdjustmentBehavior="automatic"
+        refreshControl={<RefreshControl manual queries={[profileQuery]} />}
       >
-        <Section>
-          <SectionHeader
-            title={registryTitle}
-            trailingItem={infoButton(
-              registryTitle,
-              <RTFTrans
-                i18nKey="personalInfoScreen.registryInfo"
-                style={styles.infoText}
-              />,
-            )}
-          />
-          <OverviewList indented dividers={false}>
-            {registryRows.map(row => (
-              <Row
-                key={row.label}
-                justify="space-between"
-                gap={4}
-                style={styles.registryRow}
-                accessible
-                accessibilityLabel={`${row.label}: ${row.value || t('common.noValue')}`}
-              >
-                <Text style={styles.registryLabel}>{row.label}</Text>
-                <Text weight="semibold" style={styles.registryValue}>
-                  {row.value || '-'}
-                </Text>
-              </Row>
-            ))}
-          </OverviewList>
-          <View style={styles.residence}>
+        <LoadingContainer loading={profileQuery.isLoading}>
+          <Section>
+            <SectionHeader
+              title={registryTitle}
+              trailingItem={infoButton(
+                registryTitle,
+                <RTFTrans
+                  i18nKey="personalInfoScreen.registryInfo"
+                  style={styles.infoText}
+                />,
+              )}
+            />
+            <OverviewList indented dividers={false}>
+              {registryRows.map(row => (
+                <Row
+                  key={row.label}
+                  justify="space-between"
+                  gap={4}
+                  style={styles.registryRow}
+                  accessible
+                  accessibilityLabel={`${row.label}: ${row.value || t('common.noValue')}`}
+                >
+                  <Text style={styles.registryLabel}>{row.label}</Text>
+                  <Text weight="semibold" style={styles.registryValue}>
+                    {row.value || '-'}
+                  </Text>
+                </Row>
+              ))}
+            </OverviewList>
+            <View style={styles.residence}>
+              <OverviewList indented>
+                {editableItem({
+                  title: t('personalInfoScreen.residence'),
+                  subtitle: formatAddress(personalData?.residenceAddress),
+                  icon: faHouse,
+                })}
+              </OverviewList>
+            </View>
+          </Section>
+
+          <Section>
+            <SectionHeader title={t('personalInfoScreen.websiteAndCv')} />
             <OverviewList indented>
               {editableItem({
-                title: t('personalInfoScreen.residence'),
-                subtitle: user.domicilie,
-                icon: faHouse,
+                title: t('personalInfoScreen.website'),
+                subtitle: profile?.publicData.personalWebsiteUrl,
+                icon: faEnvelope,
+                onPress: editWebsite,
+              })}
+              {(['it', 'en'] as const).map(language => {
+                const cv = profile?.publicData.curricula.find(
+                  c => c.language === language,
+                );
+                return editableItem({
+                  title: t(
+                    `personalInfoScreen.cv${language === 'it' ? 'It' : 'En'}`,
+                  ),
+                  subtitle: cv
+                    ? t('personalInfoScreen.uploadedOn', {
+                        date: formatDate(cv.uploadedAt),
+                        interpolation: { escapeValue: false },
+                      })
+                    : t('personalInfoScreen.notUploaded'),
+                  icon: faFile,
+                  trailingIcon: faPaperclip,
+                  onPress: () => uploadCv(language),
+                });
               })}
             </OverviewList>
-          </View>
-        </Section>
+          </Section>
 
-        <Section>
-          <SectionHeader title={t('personalInfoScreen.websiteAndCv')} />
-          <OverviewList indented>
-            {editableItem({
-              title: t('personalInfoScreen.website'),
-              subtitle: user.website,
-              icon: faEnvelope,
-              onPress: () =>
-                editContact('website', 'personalInfoScreen.website', 'url', {
-                  confirmMessage: t('personalInfoScreen.websiteAlert'),
-                }),
-            })}
-            {(['cvIt', 'cvEn'] as const).map(key =>
-              editableItem({
-                title: t(`personalInfoScreen.${key}`),
-                subtitle: user[key]
-                  ? t('personalInfoScreen.uploadedOn', {
-                      date: formatDate(user[key]!.uploadedAt),
-                      interpolation: { escapeValue: false },
-                    })
-                  : t('personalInfoScreen.notUploaded'),
-                icon: faFile,
-                trailingIcon: faPaperclip,
-                onPress: () => uploadCv(key),
-              }),
-            )}
-          </OverviewList>
-        </Section>
-
-        <Section>
-          <SectionHeader
-            title={institutionalTitle}
-            trailingItem={infoButton(
-              institutionalTitle,
-              <>
-                <Text style={styles.infoText}>
-                  {t('personalInfoScreen.institutionalInfo')}
-                </Text>
-                {(['Mobile', 'Phone', 'Email'] as const).map(kind => (
-                  <Text key={kind} style={styles.infoText}>
-                    {'• '}
-                    <RTFTrans
-                      i18nKey={`personalInfoScreen.institutionalInfo${kind}`}
-                      style={styles.infoText}
-                    />
+          <Section>
+            <SectionHeader
+              title={institutionalTitle}
+              trailingItem={infoButton(
+                institutionalTitle,
+                <>
+                  <Text style={styles.infoText}>
+                    {t('personalInfoScreen.institutionalInfo')}
                   </Text>
-                ))}
-              </>,
-            )}
-          />
-          <OverviewList indented>
-            {user.institutionalContacts.map(contact => {
-              const title = t(
-                contact.type === 'email'
-                  ? 'personalInfoScreen.institutionalEmail'
-                  : 'personalInfoScreen.institutionalPhone',
-              );
-              const visibility = t(
-                contact.isPublic
-                  ? 'personalInfoScreen.public'
-                  : 'personalInfoScreen.hidden',
-              );
-              return (
-                <ListItem
-                  key={contact.id}
-                  title={title}
-                  subtitle={contact.value || '-'}
-                  leadingItem={leading(
-                    contact.type === 'email' ? faEnvelope : faPhone,
-                  )}
-                  accessibilityLabel={`${title}, ${contact.value || t('common.noValue')}, ${visibility}`}
-                  trailingItem={
-                    <Badge
-                      text={visibility}
-                      backgroundColor={
-                        contact.isPublic
-                          ? palettes.success[100]
-                          : palettes.danger[100]
-                      }
-                      foregroundColor={
-                        contact.isPublic
-                          ? palettes.success[700]
-                          : palettes.danger[700]
-                      }
-                    />
-                  }
-                />
-              );
-            })}
-          </OverviewList>
-        </Section>
+                  {(['Mobile', 'Phone', 'Email'] as const).map(kind => (
+                    <Text key={kind} style={styles.infoText}>
+                      {'• '}
+                      <RTFTrans
+                        i18nKey={`personalInfoScreen.institutionalInfo${kind}`}
+                        style={styles.infoText}
+                      />
+                    </Text>
+                  ))}
+                </>,
+              )}
+            />
+            <OverviewList indented>
+              {profile?.institutionalContacts.map(contact => {
+                const title = t(
+                  isType(contact.type, 'email')
+                    ? 'personalInfoScreen.institutionalEmail'
+                    : 'personalInfoScreen.institutionalPhone',
+                );
+                const visibility = t(
+                  contact.isVisibleInDirectory
+                    ? 'personalInfoScreen.public'
+                    : 'personalInfoScreen.hidden',
+                );
+                return (
+                  <ListItem
+                    key={`${contact.type}-${contact.value}`}
+                    title={title}
+                    subtitle={contact.value || '-'}
+                    leadingItem={leading(
+                      isType(contact.type, 'email') ? faEnvelope : faPhone,
+                    )}
+                    accessibilityLabel={`${title}, ${contact.value || t('common.noValue')}, ${visibility}`}
+                    trailingItem={
+                      <Badge
+                        text={visibility}
+                        backgroundColor={
+                          contact.isVisibleInDirectory
+                            ? palettes.success[100]
+                            : palettes.danger[100]
+                        }
+                        foregroundColor={
+                          contact.isVisibleInDirectory
+                            ? palettes.success[700]
+                            : palettes.danger[700]
+                        }
+                      />
+                    }
+                  />
+                );
+              })}
+            </OverviewList>
+          </Section>
 
-        <Section>
-          <SectionHeader
-            title={t('personalInfoScreen.personalContacts')}
-            trailingItem={
-              missingOptionalContacts.length > 0 ? (
-                <StatefulMenuView
-                  actions={missingOptionalContacts.map(c => ({
-                    id: c.key,
-                    title: t(`personalInfoScreen.${c.key}`),
-                  }))}
-                  onPressAction={({ nativeEvent: { event } }) => {
-                    const contact = optionalContacts.find(c => c.key === event);
-                    if (!contact) return;
-                    editContact(
-                      contact.key,
-                      `personalInfoScreen.${contact.key}`,
-                      contact.kind,
-                    );
-                  }}
-                >
-                  <Row
-                    align="center"
-                    gap={1}
-                    accessible
-                    accessibilityRole="button"
-                    accessibilityLabel={t('personalInfoScreen.add')}
-                    accessibilityHint={t('personalInfoScreen.addContactHint')}
+          <Section>
+            <SectionHeader
+              title={t('personalInfoScreen.personalContacts')}
+              trailingItem={
+                missingOptionalContacts.length > 0 ? (
+                  <StatefulMenuView
+                    actions={missingOptionalContacts.map(c => ({
+                      id: c.type,
+                      title: t(c.labelKey),
+                    }))}
+                    onPressAction={({ nativeEvent: { event } }) => {
+                      const contact = optionalContacts.find(
+                        c => c.type === event,
+                      );
+                      if (contact) editContact(contact);
+                    }}
                   >
-                    <Text variant="link">{t('personalInfoScreen.add')}</Text>
-                    <Icon
-                      icon={faPlus}
-                      size={fontSizes.sm}
-                      color={colors.link}
-                    />
-                  </Row>
-                </StatefulMenuView>
-              ) : undefined
-            }
-          />
-          <OverviewList indented>
-            {editableItem({
-              title: t('personalInfoScreen.privateMail'),
-              subtitle: user.privateMail,
-              icon: faEnvelope,
-              onPress: () =>
-                editContact(
-                  'privateMail',
-                  'personalInfoScreen.privateMail',
-                  'email',
-                ),
-            })}
-            {editableItem({
-              title: t('personalInfoScreen.mobile'),
-              subtitle: user.phone,
-              icon: faMobileScreen,
-              onPress: () =>
-                editContact('phone', 'personalInfoScreen.mobile', 'phone'),
-            })}
-            {editableItem({
-              title: t('personalInfoScreen.mailingAddress'),
-              subtitle: user.mailingAddress,
-              icon: faAddressCard,
-              onPress: () =>
-                navigation.navigate('AddressForm', { target: 'mailing' }),
-            })}
-            {optionalContacts
-              .filter(c => !!user[c.key])
-              .map(c =>
+                    <Row
+                      align="center"
+                      gap={1}
+                      accessible
+                      accessibilityRole="button"
+                      accessibilityLabel={t('personalInfoScreen.add')}
+                      accessibilityHint={t('personalInfoScreen.addContactHint')}
+                    >
+                      <Text variant="link">{t('personalInfoScreen.add')}</Text>
+                      <Icon
+                        icon={faPlus}
+                        size={fontSizes.sm}
+                        color={colors.link}
+                      />
+                    </Row>
+                  </StatefulMenuView>
+                ) : undefined
+              }
+            />
+            <OverviewList indented>
+              {fixedContacts.map(c =>
                 editableItem({
-                  title: t(`personalInfoScreen.${c.key}`),
-                  subtitle: user[c.key],
+                  title: t(c.labelKey),
+                  subtitle: contactValue(c.type),
                   icon: c.icon,
-                  onPress: () =>
-                    editContact(c.key, `personalInfoScreen.${c.key}`, c.kind, {
-                      removable: true,
-                    }),
+                  onPress: () => editContact(c),
                 }),
               )}
-          </OverviewList>
-        </Section>
+              {editableItem({
+                title: t('personalInfoScreen.mailingAddress'),
+                subtitle: formatAddress(
+                  profile?.personalContacts.contactAddress,
+                ),
+                icon: faAddressCard,
+                onPress: () =>
+                  navigation.navigate('AddressForm', { target: 'mailing' }),
+              })}
+              {optionalContacts
+                .filter(c => !!contactValue(c.type))
+                .map(c =>
+                  editableItem({
+                    title: t(c.labelKey),
+                    subtitle: contactValue(c.type),
+                    icon: c.icon,
+                    onPress: () => editContact(c),
+                  }),
+                )}
+              {otherContacts.map(c =>
+                editableItem({
+                  title: c.label,
+                  subtitle: c.value,
+                  icon: isType(c.type, 'email') ? faEnvelope : faPhone,
+                }),
+              )}
+            </OverviewList>
+          </Section>
 
-        <Section>
-          <SectionHeader title={t('personalInfoScreen.taxData')} />
-          <OverviewList indented>
-            {editableItem({
-              title: t('personalInfoScreen.iban'),
-              subtitle: user.IBAN,
-              icon: faCreditCard,
-            })}
-            {editableItem({
-              title: t('personalInfoScreen.taxDomicile'),
-              subtitle: user.taxDomicilie,
-              icon: faBuildingColumns,
-            })}
-          </OverviewList>
-        </Section>
+          <Section>
+            <SectionHeader title={t('personalInfoScreen.taxData')} />
+            <OverviewList indented>
+              {editableItem({
+                title: t('personalInfoScreen.iban'),
+                subtitle: profile?.taxData.iban,
+                icon: faCreditCard,
+              })}
+              {editableItem({
+                title: t('personalInfoScreen.taxDomicile'),
+                subtitle: formatAddress(profile?.taxData.taxDomicileAddress),
+                icon: faBuildingColumns,
+              })}
+            </OverviewList>
+          </Section>
+        </LoadingContainer>
       </ScrollView>
       <BottomModal dismissable {...modal} />
     </>

@@ -41,7 +41,11 @@ import {
 } from '@polito/lib/ui';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { useCourses } from '../../core/contexts/CoursesContext';
+import {
+  useAnswerCourseAssignment,
+  useDeleteCourseAssignment,
+  useGetFacultyCourseAssignment,
+} from '../../core/queries/facultyCourseHooks';
 import { TeachingStackParamList } from './TeachingNavigator';
 
 type Props = NativeStackScreenProps<TeachingStackParamList, 'Assignment'>;
@@ -50,12 +54,14 @@ type AnswerModalContentProps = {
   fileName: string;
   close: () => void;
   onSend: (answer: string) => void;
+  sending: boolean;
 };
 
 const AnswerModalContent = ({
   fileName,
   close,
   onSend,
+  sending,
 }: AnswerModalContentProps) => {
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
@@ -106,8 +112,9 @@ const AnswerModalContent = ({
         absolute={false}
         title={t('assignmentScreen.sendAnswer')}
         icon={faComment}
-        disabled={!canSend}
-        accessibilityState={{ disabled: !canSend }}
+        disabled={!canSend || sending}
+        loading={sending}
+        accessibilityState={{ disabled: !canSend || sending, busy: sending }}
         accessibilityHint={
           canSend ? undefined : t('assignmentScreen.sendAnswerDisabledHint')
         }
@@ -118,44 +125,53 @@ const AnswerModalContent = ({
 };
 
 export const AssignmentScreen = ({ navigation, route }: Props) => {
-  const { assignmentId } = route.params;
+  const { courseId, assignmentId } = route.params;
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
   const { colors, fontSizes } = useTheme();
-  const { selectedCourse, removeAssignmentFromCourse } = useCourses();
+  const assignmentQuery = useGetFacultyCourseAssignment(courseId, assignmentId);
+  const { mutateAsync: deleteAssignment } = useDeleteCourseAssignment(courseId);
+  const { mutateAsync: answerAssignment, isPending: isAnswering } =
+    useAnswerCourseAssignment(courseId);
   const {
     modal: bottomModal,
     open: showBottomModal,
     close: closeBottomModal,
   } = useBottomModal();
 
-  const assignment = selectedCourse?.assignments.find(
-    item => item.id === assignmentId,
-  );
+  const assignment = assignmentQuery.data;
 
-  if (!selectedCourse || !assignment) {
+  if (assignmentQuery.isLoading) {
+    return null;
+  }
+
+  if (!assignment) {
     return (
       <EmptyState icon={faFile} message={t('assignmentScreen.notFound')} />
     );
   }
 
-  const formattedDate = formatDateFromString(assignment.date);
-  const fileName = `${assignment.name}.${assignment.mimeType}`;
-  const studentLabel = assignment.studentName ?? assignment.student;
+  const formattedDate = formatDateFromString(
+    assignment.uploadedAt.toISOString(),
+  );
+  const fileName = assignment.filename;
+  const studentLabel = `${assignment.student.lastName} ${assignment.student.firstName} s${assignment.student.id}`;
 
-  const deleteAssignment = () => {
+  const confirmDelete = () => {
     Alert.alert(t('other.confirm'), t('other.alertAssignment'), [
       { text: t('common.no'), style: 'cancel' },
       {
         text: t('common.yes'),
         style: 'destructive',
-        onPress: () => {
-          removeAssignmentFromCourse(selectedCourse.id, assignment.id);
-          AccessibilityInfo.announceForAccessibility(
-            t('assignmentScreen.deleted'),
-          );
-          navigation.goBack();
-        },
+        onPress: () =>
+          deleteAssignment(assignment.id)
+            .then(() => {
+              AccessibilityInfo.announceForAccessibility(
+                t('assignmentScreen.deleted'),
+              );
+              navigation.goBack();
+            })
+            .catch(() => Alert.alert(t('common.error'))),
       },
     ]);
   };
@@ -165,12 +181,17 @@ export const AssignmentScreen = ({ navigation, route }: Props) => {
       <AnswerModalContent
         fileName={fileName}
         close={closeBottomModal}
-        onSend={() => {
-          closeBottomModal();
-          AccessibilityInfo.announceForAccessibility(
-            t('assignmentScreen.answerSent'),
-          );
-        }}
+        sending={isAnswering}
+        onSend={message =>
+          answerAssignment({ assignmentId: assignment.id, message })
+            .then(() => {
+              closeBottomModal();
+              AccessibilityInfo.announceForAccessibility(
+                t('assignmentScreen.answerSent'),
+              );
+            })
+            .catch(() => Alert.alert(t('common.error')))
+        }
       />,
     );
   };
@@ -250,7 +271,7 @@ export const AssignmentScreen = ({ navigation, route }: Props) => {
             icon={faTrash}
             containerStyle={styles.ctaHalf}
             accessibilityHint={t('assignmentScreen.deleteHint')}
-            action={deleteAssignment}
+            action={confirmDelete}
           />
           <CtaButton
             absolute={false}

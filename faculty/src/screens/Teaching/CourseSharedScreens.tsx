@@ -11,8 +11,10 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { Staff } from '~/core/contexts/CoursesContext';
 
+import { FileStackParamList } from '../../features/files/navigation/FileNavigator';
 import { CourseFileMultiSelectScreen } from '../../features/files/screens/CourseFileMultiSelectScreen';
-import { CourseFilesUploadScreen } from '../../features/files/screens/CourseFilesUploadScreen';
+import { CourseFilesMoveScreen } from '../../features/files/screens/CourseFilesMoveScreen';
+import { ModifyFileScreen } from '../../features/files/screens/ModifyFileScreen';
 import { AddNoticeContent } from './AddNoticeContent';
 import { AddOrEditLectureModalContent } from './AddOrEditLectureModalContent';
 import { AddStaffModalContent } from './AddStaffModalContent';
@@ -46,13 +48,9 @@ export interface CourseSharedScreensParamList extends ParamListBase {
     directoryId?: string;
     directoryName?: string;
   };
-  CourseFileMultiSelectScreen: {
-    courseId: number;
-    path?: string;
-    action?: 'move' | 'delete';
-    initialSelectedIds?: string[];
-  };
-  CourseFilesUploadScreen: { courseId: number; path?: string };
+  CourseFileMultiSelectScreen: FileStackParamList['CourseFileMultiSelectScreen'];
+  CourseFilesMoveScreen: FileStackParamList['CourseFilesMoveScreen'];
+  ModifyFileScreen: FileStackParamList['ModifyFileScreen'];
   CourseVideolecture: {
     courseId: number;
     lectureId: number;
@@ -375,8 +373,18 @@ export const CourseSharedScreens = () => {
         }}
       />
       <Stack.Screen
-        name="CourseFilesUploadScreen"
-        component={CourseFilesUploadScreen}
+        name="ModifyFileScreen"
+        component={ModifyFileScreen}
+        options={{
+          headerLargeTitle: false,
+          headerTransparent: false,
+          headerTitle: t('courseFilesTab.modifyFileTitle'),
+          headerTitleAlign: 'center',
+        }}
+      />
+      <Stack.Screen
+        name="CourseFilesMoveScreen"
+        component={CourseFilesMoveScreen}
         options={{
           presentation: Platform.OS === 'android' ? 'card' : 'modal',
           animation: Platform.OS === 'android' ? 'slide_from_right' : 'default',
@@ -384,7 +392,7 @@ export const CourseSharedScreens = () => {
           headerLargeTitle: false,
           headerTransparent: false,
           headerTitle:
-            Platform.OS === 'android' ? t('courseFilesTab.uploadFile') : '',
+            Platform.OS === 'android' ? t('courseFilesTab.title') : '',
           headerTitleAlign: 'center',
         }}
       />

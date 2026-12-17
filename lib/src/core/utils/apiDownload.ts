@@ -1,19 +1,16 @@
 import { Platform } from 'react-native';
+import { CachesDirectoryPath, downloadFile } from 'react-native-fs';
 
-import {
-  BaseAPI,
-  Configuration,
-  DefaultConfig,
-} from '@polito/student-api-client';
+import { Configuration, DefaultConfig } from '@polito/student-api-client';
 
-import { cacheDirectory, createResumableDownload } from './fileSystem';
+export type ApiClass<T> = new (config: never) => T;
 
-export const withNativeDownloader = async <T extends BaseAPI>(
-  api: new (config: Configuration) => T,
+export const withNativeDownloader = async <T>(
+  api: ApiClass<T>,
   request: (client: T) => Promise<unknown>,
   fileName: string,
 ): Promise<string> => {
-  const toFile = `${cacheDirectory}/${fileName}`;
+  const toFile = `${CachesDirectoryPath.replace(/\/+$/, '')}/${fileName}`;
   const client = new api(
     new Configuration({
       basePath: DefaultConfig.basePath,
@@ -25,16 +22,17 @@ export const withNativeDownloader = async <T extends BaseAPI>(
         new Headers(init?.headers).forEach((value, key) => {
           headers[key] = value;
         });
-        const resumable = createResumableDownload(url, toFile, { headers });
-        const result = await resumable.downloadAsync();
-        if (result.status !== 200) {
-          throw new Error(
-            `Native download failed with status ${result.status}`,
-          );
+        const { statusCode } = await downloadFile({
+          fromUrl: url,
+          toFile,
+          headers,
+        }).promise;
+        if (statusCode !== 200) {
+          throw new Error(`Native download failed with status ${statusCode}`);
         }
-        return new Response(new Blob(), { status: result.status });
+        return new Response(new Blob(), { status: statusCode });
       },
-    }),
+    }) as never,
   );
   await request(client);
   return Platform.select({ android: 'file://', ios: '' }) + toFile;

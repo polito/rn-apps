@@ -4,18 +4,14 @@ import { View } from 'react-native';
 
 import { faCalendar } from '@fortawesome/free-regular-svg-icons';
 import { faLocationDot } from '@fortawesome/free-solid-svg-icons';
-import {
-  dateFormatter,
-  formatDate,
-  formatReadableDate,
-  isValidDate,
-} from '@polito/lib/core';
+import { dateFormatter, formatDate, isValidDate } from '@polito/lib/core';
 import { usePreferencesContext } from '@polito/lib/core';
 import { Icon, ListItem, Row, Text, useTheme } from '@polito/lib/ui';
 
 import { AppPreferences } from '~/core/types/preferences';
 
 import { Exam } from '../../core/types/api';
+import { formatExamDay } from '../../features/exams/utils/exam';
 
 interface Props {
   exam: Exam;
@@ -77,7 +73,7 @@ export const ExamListItem = ({
                 <Icon icon={faCalendar} color={colors.secondaryText} />
                 <Text variant="secondaryText">
                   {exam.examStartsAt && isValidDate(exam?.examStartsAt)
-                    ? formatReadableDate(exam.examStartsAt, true)
+                    ? formatExamDay(exam.examStartsAt, t)
                     : t('common.dateToBeDefinedShort')}
                 </Text>
               </Row>

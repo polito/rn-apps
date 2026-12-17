@@ -9,13 +9,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
-import {
-  CtaButton,
-  GlobalStyles,
-  Text,
-  Theme,
-  useStylesheet,
-} from '@polito/lib/ui';
+import { CtaButton, GlobalStyles, Theme, useStylesheet } from '@polito/lib/ui';
 
 import { ExamStudentSearchBar } from './ExamStudentSearchBar';
 
@@ -31,16 +25,16 @@ type Props = PropsWithChildren<{
   searchText: string;
   onChangeSearch: (text: string) => void;
   filters?: ReactNode;
-  counter?: string;
   cta?: Cta;
+  scrollable?: boolean;
 }>;
 
 export const ExamStudentsSheet = ({
   searchText,
   onChangeSearch,
   filters,
-  counter,
   cta,
+  scrollable = true,
   children,
 }: Props) => {
   const styles = useStylesheet(createStyles);
@@ -58,22 +52,17 @@ export const ExamStudentsSheet = ({
           />
           {filters}
         </View>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-        >
-          {counter && (
-            <Text
-              variant="subHeading"
-              style={styles.counter}
-              accessibilityLiveRegion="polite"
-            >
-              {counter}
-            </Text>
-          )}
-          {children}
-        </ScrollView>
+        {scrollable ? (
+          <ScrollView
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+          >
+            {children}
+          </ScrollView>
+        ) : (
+          <View style={GlobalStyles.grow}>{children}</View>
+        )}
         {cta && (
           <View style={styles.cta}>
             <CtaButton
@@ -109,9 +98,6 @@ const createStyles = ({ colors, palettes, dark, spacing }: Theme) =>
     content: {
       paddingVertical: spacing[4],
       gap: spacing[3],
-    },
-    counter: {
-      marginHorizontal: spacing[4],
     },
     cta: {
       backgroundColor: colors.background,

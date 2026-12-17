@@ -6,30 +6,29 @@ import {
   BottomBarSpacer,
   EmptyState,
   OverviewList,
+  RefreshControl,
   Theme,
   useStylesheet,
 } from '@polito/lib/ui';
 
 import { AssignmentListItem } from '../../core/components/AssignmentListItem';
-import { useCourses } from '../../core/contexts/CoursesContext';
+import { useGetFacultyCourseAssignments } from '../../core/queries/facultyCourseHooks';
+import { useCourseContext } from './CourseContext';
 
 export const CourseAssignmentsTab = () => {
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
-  const { selectedCourse } = useCourses();
-
-  if (!selectedCourse) {
-    return null;
-  }
-
-  const { assignments } = selectedCourse;
+  const courseId = useCourseContext();
+  const assignmentsQuery = useGetFacultyCourseAssignments(courseId);
+  const assignments = assignmentsQuery.data ?? [];
 
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.content}
+      refreshControl={<RefreshControl queries={[assignmentsQuery]} manual />}
     >
-      {assignments.length === 0 ? (
+      {assignmentsQuery.isLoading ? null : assignments.length === 0 ? (
         <EmptyState
           icon={faInbox}
           message={t('courseAssignmentsTab.emptyState')}
@@ -37,7 +36,11 @@ export const CourseAssignmentsTab = () => {
       ) : (
         <OverviewList indented rounded>
           {assignments.map(assignment => (
-            <AssignmentListItem key={assignment.id} assignment={assignment} />
+            <AssignmentListItem
+              key={assignment.id}
+              courseId={courseId}
+              assignment={assignment}
+            />
           ))}
         </OverviewList>
       )}

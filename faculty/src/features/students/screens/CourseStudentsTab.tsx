@@ -24,6 +24,7 @@ import {
   IconButton,
   ListItem,
   OverviewList,
+  RefreshControl,
   Row,
   StatefulMenuView,
   Text,
@@ -38,14 +39,17 @@ import { MenuAction, MenuView } from '@react-native-menu/menu';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { useCourses } from '../../../core/contexts/CoursesContext';
+import {
+  useGetCourseStudentsStats,
+  useGetFacultyCourseStudents,
+} from '../../../core/queries/facultyCourseHooks';
+import { useCourseContext } from '../../../screens/Teaching/CourseContext';
 import {
   TeachingNavigatorID,
   TeachingStackParamList,
 } from '../../../screens/Teaching/TeachingNavigator';
 import { ParentNavigatorNotFoundError } from '../errors/ParentNavigatorNotFoundError';
 import type { StudentsStackParamList } from '../navigation/StudentsNavigator';
-import { getStudentEnrollmentYear } from '../utils';
 
 const CtaFade = () => {
   const { colors, spacing } = useTheme();
@@ -82,7 +86,10 @@ const CtaFade = () => {
 };
 
 export const CourseStudentsTab = () => {
-  const { selectedCourse, setSelectedStudent } = useCourses();
+  const courseId = useCourseContext();
+  const studentsQuery = useGetFacultyCourseStudents(courseId);
+  const statsQuery = useGetCourseStudentsStats(courseId);
+  const stats = statsQuery.data;
   const { paddingHorizontal } = useSafeAreaSpacing();
   const { palettes, fontSizes, dark, spacing } = useTheme();
   const styles = useStylesheet(createStyles);
@@ -90,12 +97,12 @@ export const CourseStudentsTab = () => {
   const [searchText, setSearchText] = useState('');
   const [isFilterMenuOpen, setFilterMenuOpen] = useState(false);
   const [filterType, setFilterType] = useState<
-    'all' | 'currentYear' | 'notExamined' | 'examined'
+    'all' | 'notExamined' | 'examined'
   >('all');
   const { t } = useTranslation();
   const navigation =
     useNavigation<NativeStackNavigationProp<StudentsStackParamList>>();
-  const students = selectedCourse?.students;
+  const students = studentsQuery.data;
   const query = searchText.trim().toLowerCase();
 
   const filteredStudents = useMemo(
@@ -103,33 +110,22 @@ export const CourseStudentsTab = () => {
       (students ?? []).filter(student => {
         const matchesSearch =
           !query ||
-          student.id.toLowerCase().includes(query) ||
-          student.name.toLowerCase().includes(query) ||
-          student.surname.toLowerCase().includes(query);
+          student.username.toLowerCase().includes(query) ||
+          student.firstName.toLowerCase().includes(query) ||
+          student.lastName.toLowerCase().includes(query);
 
         const passesFilter =
           filterType === 'all' ||
-          (filterType === 'currentYear' &&
-            getStudentEnrollmentYear(student.year) === selectedCourse?.year) ||
-          (filterType === 'notExamined' && student.exam === 'no') ||
-          (filterType === 'examined' && student.exam === 'yes');
+          (filterType === 'notExamined' && !student.hasTakenExam) ||
+          (filterType === 'examined' && student.hasTakenExam);
 
         return matchesSearch && passesFilter;
       }),
-    [filterType, query, selectedCourse?.year, students],
+    [filterType, query, students],
   );
-
-  const totalEnrolled = (students ?? []).length;
-  const takenExam = (students ?? []).filter(s => s.exam === 'yes').length;
-  const eligible = (students ?? []).filter(s => s.exam === 'no').length;
-  const firstTime = (students ?? []).filter(
-    s => getStudentEnrollmentYear(s.year) === selectedCourse?.year,
-  ).length;
 
   const filterLabel = useMemo(() => {
     switch (filterType) {
-      case 'currentYear':
-        return t('other.currentY', { defaultValue: 'Current Year' });
       case 'examined':
         return t('other.examined', { defaultValue: 'Examined' });
       case 'notExamined':
@@ -146,11 +142,6 @@ export const CourseStudentsTab = () => {
         id: 'all',
         title: t('other.noFilters', { defaultValue: 'No filter' }),
         state: filterType === 'all' ? 'on' : 'off',
-      },
-      {
-        id: 'currentYear',
-        title: t('other.currentY', { defaultValue: 'Current Year' }),
-        state: filterType === 'currentYear' ? 'on' : 'off',
       },
       {
         id: 'examined',
@@ -182,7 +173,6 @@ export const CourseStudentsTab = () => {
 
   const openStudent = useCallback(
     (student: NonNullable<typeof students>[number]) => {
-      setSelectedStudent(student);
       try {
         const getParentById = navigation.getParent as unknown as (
           id: typeof TeachingNavigatorID,
@@ -197,7 +187,10 @@ export const CourseStudentsTab = () => {
           );
         }
 
-        teachingNavigation.navigate('StudentContact');
+        teachingNavigation.navigate('StudentContact', {
+          courseId,
+          studentId: student.id,
+        });
       } catch (e) {
         if (e instanceof ParentNavigatorNotFoundError) {
           setFeedback({ text: e.message, isError: true });
@@ -206,10 +199,8 @@ export const CourseStudentsTab = () => {
         throw e;
       }
     },
-    [navigation, setFeedback, setSelectedStudent, t],
+    [courseId, navigation, setFeedback, t],
   );
-
-  if (!selectedCourse) return null;
 
   return (
     <View style={styles.root}>
@@ -219,43 +210,48 @@ export const CourseStudentsTab = () => {
         contentContainerStyle={[paddingHorizontal, styles.scrollContent]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl queries={[studentsQuery, statsQuery]} manual />
+        }
       >
         <Card spaced={false} style={styles.infoCard}>
           <Row justify="space-between" align="center" mb={2}>
             <Text weight="medium" style={styles.infoLabel}>
               {t('other.totalEnrolledStudents')}
             </Text>
-            <Text weight="semibold">{totalEnrolled}</Text>
+            <Text weight="semibold">{stats?.totalEnrolled ?? '—'}</Text>
           </Row>
           <Row justify="space-between" align="center">
             <Text variant="secondaryText" style={styles.infoLabel}>
               {t('other.studentsAttendanceIssues')}
             </Text>
-            <Text weight="semibold">0</Text>
+            <Text weight="semibold">{stats?.withAttendanceIssues ?? '—'}</Text>
           </Row>
           <Row justify="space-between" align="center">
             <Text variant="secondaryText" style={styles.infoLabel}>
               {t('other.studentsTakenExam')}
             </Text>
-            <Text weight="semibold">{takenExam}</Text>
+            <Text weight="semibold">{stats?.tookExam ?? '—'}</Text>
           </Row>
           <Row justify="space-between" align="center">
             <Text variant="secondaryText" style={styles.infoLabel}>
               {t('other.studentsExamDebts')}
             </Text>
-            <Text weight="semibold">0</Text>
+            <Text weight="semibold">{stats?.withExamDebts ?? '—'}</Text>
           </Row>
           <Row justify="space-between" align="center">
             <Text variant="secondaryText" style={styles.infoLabel}>
               {t('other.studentsEligible')}
             </Text>
-            <Text weight="semibold">{eligible}</Text>
+            <Text weight="semibold">{stats?.eligibleForExam ?? '—'}</Text>
           </Row>
           <Row justify="space-between" align="center">
             <Text variant="secondaryText" style={styles.infoLabel}>
               {t('other.studentsFirstTime')}
             </Text>
-            <Text weight="semibold">{firstTime}</Text>
+            <Text weight="semibold">
+              {stats?.firstTimeInAcademicYear ?? '—'}
+            </Text>
           </Row>
         </Card>
 
@@ -285,12 +281,7 @@ export const CourseStudentsTab = () => {
             actions={filterActions}
             onPressAction={({ nativeEvent }) => {
               const id = nativeEvent.event;
-              if (
-                id === 'all' ||
-                id === 'currentYear' ||
-                id === 'examined' ||
-                id === 'notExamined'
-              ) {
+              if (id === 'all' || id === 'examined' || id === 'notExamined') {
                 setFilterType(id);
               }
             }}
@@ -336,6 +327,7 @@ export const CourseStudentsTab = () => {
                 }
 
                 teachingNavigation.navigate('SelectStudents', {
+                  courseId,
                   initialSelectAll,
                 });
               } catch (e) {
@@ -372,11 +364,11 @@ export const CourseStudentsTab = () => {
               onPress={() => openStudent(student)}
               title={
                 <HighlightedText
-                  text={`${student.name} ${student.surname}`}
+                  text={`${student.firstName} ${student.lastName}`}
                   highlight={searchText}
                 />
               }
-              subtitle={student.id}
+              subtitle={student.username}
               leadingItem={
                 <Icon
                   icon={faCircleUser}
@@ -415,6 +407,7 @@ export const CourseStudentsTab = () => {
                         }
 
                         teachingNavigation.navigate('EmailCompose', {
+                          courseId,
                           selectedIds: [student.id],
                         });
                       } catch (e) {
@@ -457,7 +450,7 @@ export const CourseStudentsTab = () => {
               );
             }
 
-            teachingNavigation.navigate('AddStudents');
+            teachingNavigation.navigate('AddStudents', { courseId });
           } catch (e) {
             if (e instanceof ParentNavigatorNotFoundError) {
               setFeedback({ text: e.message, isError: true });

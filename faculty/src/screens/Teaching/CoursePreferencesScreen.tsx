@@ -54,7 +54,9 @@ const CleanCourseFilesListItem = () => {
     <ListItem
       isAction
       title={t('coursePreferencesScreen.cleanCourseFiles')}
-      subtitle={t('coursePreferencesScreen.cleanCourseFilesSubtitle')}
+      subtitle={t('coursePreferencesScreen.cleanCourseFilesSubtitle', {
+        size: '-- MB',
+      })}
       // , {
       // size: cacheSize == null ? '-- MB' : formatFileSize(cacheSize),
       // })}

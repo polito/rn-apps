@@ -12,36 +12,25 @@ import {
   useTheme,
 } from '@polito/lib/ui';
 
-import { ExamStudent } from '../types/exams';
+import { ExamStudentsSummary } from '../types/exams';
 
 type Props = {
-  students: ExamStudent[];
+  summary: ExamStudentsSummary;
+  enrolled: number;
+  total?: number;
 };
 
-export const ExamEnrolledSummary = ({ students }: Props) => {
+export const ExamEnrolledSummary = ({ summary, enrolled, total }: Props) => {
   const { t } = useTranslation();
   const { colors, fontSizes } = useTheme();
   const styles = useStylesheet(createStyles);
   const [expanded, setExpanded] = useState(true);
 
-  const rows = [
-    {
-      key: 'attendanceDebt',
-      value: students.filter(student => student.hasAttendanceDebt).length,
-    },
-    {
-      key: 'firstAttendance',
-      value: students.filter(student => student.isFirstAttendance).length,
-    },
-    {
-      key: 'extraTime',
-      value: students.filter(student => student.hasExtraTime).length,
-    },
-    {
-      key: 'graduating',
-      value: students.filter(student => student.isGraduating).length,
-    },
-  ];
+  const enrolledOfTotal =
+    total === undefined ? String(enrolled) : `${enrolled}/${total}`;
+  const rows = (
+    ['firstAttendance', 'specialNeeds', 'attendanceDebt', 'graduating'] as const
+  ).map(key => ({ key, value: summary[key] }));
 
   return (
     <View style={styles.container}>
@@ -49,7 +38,7 @@ export const ExamEnrolledSummary = ({ students }: Props) => {
         onPress={() => setExpanded(prev => !prev)}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        accessibilityLabel={`${t('examEnrolledStudentsScreen.total')} ${students.length}`}
+        accessibilityLabel={`${t('examEnrolledStudentsScreen.total')} ${enrolledOfTotal}`}
         accessibilityHint={t(
           expanded
             ? 'examEnrolledStudentsScreen.collapseHint'
@@ -59,7 +48,7 @@ export const ExamEnrolledSummary = ({ students }: Props) => {
         <Row align="center" justify="space-between">
           <Text weight="semibold">
             {t('examEnrolledStudentsScreen.total')}{' '}
-            <Text weight="bold">{students.length}</Text>
+            <Text weight="bold">{enrolledOfTotal}</Text>
           </Text>
           <Icon
             icon={expanded ? faChevronUp : faChevronDown}
@@ -75,12 +64,12 @@ export const ExamEnrolledSummary = ({ students }: Props) => {
             justify="space-between"
             style={styles.row}
             accessible
-            accessibilityLabel={`${t(`examEnrolledStudentsScreen.summary.${row.key}`)}, ${row.value}`}
+            accessibilityLabel={`${t(`examEnrolledStudentsScreen.summary.${row.key}`)}, ${row.value ?? t('examEnrolledStudentsScreen.notAvailable')}`}
           >
             <Text variant="secondaryText">
               {t(`examEnrolledStudentsScreen.summary.${row.key}`)}
             </Text>
-            <Text weight="semibold">{row.value}</Text>
+            <Text weight="semibold">{row.value ?? '–'}</Text>
           </Row>
         ))}
     </View>

@@ -1,43 +1,39 @@
 import { useTranslation } from 'react-i18next';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert } from 'react-native';
 
 import { faTrash } from '@fortawesome/free-solid-svg-icons';
+import { FacultyCourseAssignmentOverview } from '@polito/faculty-api-client';
 import {
   DisclosureIndicator,
   IconButton,
   ListItem,
-  Row,
-  Text,
-  Theme,
-  useStylesheet,
   useTheme,
 } from '@polito/lib/ui';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { Assignment, useCourses } from '../../core/contexts/CoursesContext';
+import { useDeleteCourseAssignment } from '../../core/queries/facultyCourseHooks';
 import { TeachingStackParamList } from '../../screens/Teaching/TeachingNavigator';
 
 interface Props {
-  assignment: Assignment;
+  courseId: number;
+  assignment: FacultyCourseAssignmentOverview;
 }
 
-export const AssignmentListItem = ({ assignment }: Props) => {
-  const styles = useStylesheet(createItemStyles);
-  const { dark, fontSizes, palettes } = useTheme();
-  const { selectedCourse, removeAssignmentFromCourse } = useCourses();
+export const AssignmentListItem = ({ courseId, assignment }: Props) => {
+  const { fontSizes, palettes } = useTheme();
+  const { mutate: deleteAssignment } = useDeleteCourseAssignment(courseId);
   const { t } = useTranslation();
   const navigation =
     useNavigation<NativeStackNavigationProp<TeachingStackParamList>>();
 
-  if (selectedCourse == null) return null;
-
-  const fileName = `${assignment.name}.${assignment.mimeType}`;
-  const removalRequested = !!assignment.removalRequested;
-  const dangerColor = dark ? palettes.danger[400] : palettes.danger[600];
+  const fileName = assignment.filename;
+  const removalRequested = assignment.isRemovalRequested;
+  const unread = assignment.status === 'new';
+  const dangerColor = palettes.danger[600];
   const subtitle = removalRequested
     ? t('assignmentListItem.removalRequested')
-    : [assignment.student, assignment.studentName].filter(Boolean).join(' - ');
+    : `s${assignment.student.id} - ${assignment.student.lastName} ${assignment.student.firstName}`;
 
   const confirmDelete = () => {
     Alert.alert(t('other.confirm'), t('other.alertAssignment'), [
@@ -45,14 +41,13 @@ export const AssignmentListItem = ({ assignment }: Props) => {
       {
         text: t('common.yes'),
         style: 'destructive',
-        onPress: () =>
-          removeAssignmentFromCourse(selectedCourse.id, assignment.id),
+        onPress: () => deleteAssignment(assignment.id),
       },
     ]);
   };
 
   const accessibilityLabel = [
-    assignment.unread ? t('assignmentListItem.unread') : undefined,
+    unread ? t('assignmentListItem.unread') : undefined,
     fileName,
     subtitle,
   ]
@@ -61,18 +56,8 @@ export const AssignmentListItem = ({ assignment }: Props) => {
 
   return (
     <ListItem
-      title={
-        <Row align="center" gap={1}>
-          {assignment.unread && (
-            <View
-              style={[styles.unreadDot, { backgroundColor: dangerColor }]}
-            />
-          )}
-          <Text style={styles.title} numberOfLines={1}>
-            {fileName}
-          </Text>
-        </Row>
-      }
+      title={fileName}
+      unread={unread}
       subtitle={subtitle}
       subtitleStyle={removalRequested ? { color: dangerColor } : undefined}
       trailingItem={
@@ -101,24 +86,11 @@ export const AssignmentListItem = ({ assignment }: Props) => {
         if (event.nativeEvent.actionName === 'delete') confirmDelete();
       }}
       onPress={() =>
-        navigation.navigate('Assignment', { assignmentId: assignment.id })
+        navigation.navigate('Assignment', {
+          courseId,
+          assignmentId: assignment.id,
+        })
       }
     />
   );
 };
-
-const createItemStyles = ({ colors, fontFamilies, fontSizes }: Theme) =>
-  StyleSheet.create({
-    unreadDot: {
-      width: 8,
-      height: 8,
-      borderRadius: 4,
-    },
-    title: {
-      flexShrink: 1,
-      color: colors.prose,
-      fontFamily: fontFamilies.title,
-      fontSize: fontSizes.md,
-      lineHeight: fontSizes.md * 1.5,
-    },
-  });

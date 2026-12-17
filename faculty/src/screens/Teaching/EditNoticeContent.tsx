@@ -21,7 +21,10 @@ import { AppPreferences } from '~/core/types/preferences';
 import { DateTime } from 'luxon';
 
 import { ModalHeader } from '../../core/components/ModalHeader';
-import { useCourses } from '../../core/contexts/CoursesContext';
+import {
+  useGetFacultyCourseNotices,
+  useUpdateCourseNotice,
+} from '../../core/queries/facultyCourseHooks';
 import { CourseSharedScreensParamList } from './CourseSharedScreens';
 import { NoticeDateCard } from './NoticeDateCard';
 
@@ -34,11 +37,9 @@ export const EditNoticeContent = () => {
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
 
-  const { selectedCourse, updateCourseNotice } = useCourses();
-  const selectedNotice =
-    selectedCourse?.id === params.courseId
-      ? selectedCourse.notices.find(n => n.id === params.noticeId)
-      : undefined;
+  const noticesQuery = useGetFacultyCourseNotices(params.courseId);
+  const { mutateAsync: updateNotice } = useUpdateCourseNotice(params.courseId);
+  const selectedNotice = noticesQuery.data?.find(n => n.id === params.noticeId);
   const [description, setDescription] = useState(selectedNotice?.content ?? '');
   const { language } = usePreferencesContext<AppPreferences>();
   const today = useMemo(
@@ -55,7 +56,6 @@ export const EditNoticeContent = () => {
   const [activeDateField, setActiveDateField] = useState<
     'start' | 'end' | null
   >(null);
-  const alwaysVisible = endDate === null;
 
   useEffect(() => {
     if (!selectedNotice) return;
@@ -95,18 +95,15 @@ export const EditNoticeContent = () => {
       {
         text: t('common.yes'),
         onPress: () => {
-          selectedCourse &&
-            selectedNotice &&
-            updateCourseNotice(selectedCourse?.id, selectedNotice?.id, {
-              title: '',
-              id: selectedNotice.id,
-              content: description,
-              startDate: startDate.toISOString().split('T')[0],
-              endDate: endDate ? endDate.toISOString().split('T')[0] : '',
-              alwaysVisible: alwaysVisible,
-              visible: true,
-            });
-          navigation.goBack();
+          if (!selectedNotice) return;
+          updateNotice({
+            noticeId: selectedNotice.id,
+            content: description,
+            visibleFrom: startDate,
+            visibleUntil: endDate,
+          })
+            .then(() => navigation.goBack())
+            .catch(() => Alert.alert(t('common.error')));
         },
       },
     ]);

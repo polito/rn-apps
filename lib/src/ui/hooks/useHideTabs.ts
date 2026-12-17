@@ -1,8 +1,9 @@
-import { useCallback } from 'react';
+import { useCallback, useContext } from 'react';
 import { Platform } from 'react-native';
 
-import { tabBarStyle } from '@polito/lib/ui';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
+
+import { TabBarStyleContext } from '../utils/tab-bar';
 
 type UseHideTabsOptions = {
   hideOnIos?: boolean;
@@ -15,6 +16,7 @@ export const useHideTabs = (
   { hideOnIos = false }: UseHideTabsOptions = {},
 ) => {
   const navigation = useNavigation();
+  const tabBarStyle = useContext(TabBarStyleContext);
   useFocusEffect(
     useCallback(() => {
       const parent = navigation.getParent();
@@ -40,6 +42,6 @@ export const useHideTabs = (
         onFocusOut?.();
       };
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [navigation, hideOnIos]),
+    }, [navigation, hideOnIos, tabBarStyle]),
   );
 };

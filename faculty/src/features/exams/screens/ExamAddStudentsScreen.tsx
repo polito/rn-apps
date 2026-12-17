@@ -18,6 +18,11 @@ import { ExamStudentsSheet } from '../components/ExamStudentsSheet';
 import { useExam, useExams } from '../contexts/ExamsContext';
 import { useStudentSearch } from '../hooks/useStudentSearch';
 import { ExamsStackParamList } from '../navigation/ExamsScreens';
+import {
+  useEnrollExamStudents,
+  useGetCourseStudents,
+} from '../queries/examHooks';
+import { ExamStudent } from '../types/exams';
 import { toggleId } from '../utils/students';
 
 type Props = NativeStackScreenProps<ExamsStackParamList, 'ExamAddStudents'>;
@@ -30,15 +35,31 @@ export const ExamAddStudentsScreen = ({ navigation, route }: Props) => {
   const { setFeedback } = useFeedbackContext();
   const { addBookedStudents } = useExams();
   const { exam, courseStudents } = useExam(id);
+  const fromApi = !!exam?.fromApi;
+  const apiCourseStudents = useGetCourseStudents(exam?.courseId ?? 0, fromApi);
+  const enrollStudents = useEnrollExamStudents(id);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  const candidates = useMemo(
-    () =>
-      courseStudents.filter(
-        student => !exam?.bookedStudentIds.includes(student.id),
-      ),
-    [courseStudents, exam?.bookedStudentIds],
-  );
+  const candidates = useMemo(() => {
+    const source: ExamStudent[] = fromApi
+      ? (apiCourseStudents.data ?? [])
+          .filter(student => !student.hasTakenExam)
+          .map(student => ({
+            id: String(student.id),
+            firstName: student.firstName,
+            lastName: student.lastName,
+            email: student.email,
+            hasSpecialNeeds: !!student.hasSpecialNeeds,
+            isGraduating: !!student.isGraduating,
+            hasExtraTime: !!student.hasSpecialNeeds,
+            hasAttendanceDebt: false,
+            isFirstAttendance: false,
+          }))
+      : courseStudents;
+    return source.filter(
+      student => !exam?.bookedStudentIds.includes(student.id),
+    );
+  }, [apiCourseStudents.data, courseStudents, exam?.bookedStudentIds, fromApi]);
   const selectedStudents = useMemo(
     () => candidates.filter(student => selectedIds.has(student.id)),
     [candidates, selectedIds],
@@ -56,10 +77,30 @@ export const ExamAddStudentsScreen = ({ navigation, route }: Props) => {
   const onToggle = (studentId: string) =>
     setSelectedIds(prev => toggleId(prev, studentId));
 
-  const onConfirm = () => {
-    addBookedStudents(exam.id, Array.from(selectedIds));
+  const onConfirm = async () => {
+    const ids = Array.from(selectedIds);
+    if (!fromApi) {
+      addBookedStudents(exam.id, ids);
+      setFeedback({
+        text: t('examAddStudentsScreen.added', { count: ids.length }),
+      });
+      navigation.goBack();
+      return;
+    }
+    const failedIds = await enrollStudents.mutateAsync(ids);
+    if (failedIds.length > 0) {
+      setSelectedIds(new Set(failedIds));
+      setFeedback({
+        text: t('examAddStudentsScreen.addError', {
+          count: failedIds.length,
+          ids: failedIds.join(', '),
+        }),
+        isError: true,
+      });
+      return;
+    }
     setFeedback({
-      text: t('examAddStudentsScreen.added', { count: selectedIds.size }),
+      text: t('examAddStudentsScreen.added', { count: ids.length }),
     });
     navigation.goBack();
   };
@@ -71,7 +112,7 @@ export const ExamAddStudentsScreen = ({ navigation, route }: Props) => {
       cta={{
         title: t('common.confirm'),
         icon: faCheck,
-        disabled: selectedIds.size === 0,
+        disabled: selectedIds.size === 0 || enrollStudents.isPending,
         disabledHint: t('examStudentsList.selectAtLeastOneHint'),
         onPress: onConfirm,
       }}
@@ -97,6 +138,7 @@ export const ExamAddStudentsScreen = ({ navigation, route }: Props) => {
       <View accessibilityRole="list">
         <OverviewList
           indented
+          loading={fromApi && apiCourseStudents.isLoading}
           emptyStateText={t('examStudentsList.noStudentsFound')}
         >
           {unselectedStudents.map((student, index) => (

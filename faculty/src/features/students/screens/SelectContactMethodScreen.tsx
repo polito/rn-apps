@@ -33,7 +33,7 @@ export const SelectContactMethodScreen = ({ navigation, route }: Props) => {
   const styles = useStylesheet(createStyles);
   const { palettes, colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { selectedIds } = route.params;
+  const { courseId, selectedIds } = route.params;
   const [selectedMethod, setSelectedMethod] = useState<ContactMethod | null>(
     null,
   );
@@ -46,11 +46,11 @@ export const SelectContactMethodScreen = ({ navigation, route }: Props) => {
 
   const handleContinue = () => {
     if (selectedMethod === 'email') {
-      navigation.replace('EmailCompose', { selectedIds });
+      navigation.replace('EmailCompose', { courseId, selectedIds });
       return;
     }
     if (selectedMethod === 'notify') {
-      navigation.replace('NotifyCompose', { selectedIds });
+      navigation.replace('NotifyCompose', { courseId, selectedIds });
     }
   };
 

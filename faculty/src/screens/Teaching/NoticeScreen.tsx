@@ -26,7 +26,10 @@ import {
 } from '@polito/lib/ui';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { useCourses } from '../../core/contexts/CoursesContext';
+import {
+  useDeleteCourseNotice,
+  useGetFacultyCourseNotices,
+} from '../../core/queries/facultyCourseHooks';
 import { CourseSharedScreensParamList } from './CourseSharedScreens';
 
 type Props = NativeStackScreenProps<CourseSharedScreensParamList, 'Notice'>;
@@ -36,14 +39,12 @@ export const NoticeScreen = ({ navigation, route }: Props) => {
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
   const { colors, fontSizes } = useTheme();
-  const { selectedCourse, deleteNoticeFromCourse } = useCourses();
+  const noticesQuery = useGetFacultyCourseNotices(courseId);
+  const { mutateAsync: deleteNotice } = useDeleteCourseNotice(courseId);
 
-  const selectedNotice =
-    selectedCourse?.id === courseId
-      ? selectedCourse.notices.find(n => n.id === noticeId)
-      : undefined;
+  const selectedNotice = noticesQuery.data?.find(n => n.id === noticeId);
 
-  if (!selectedCourse || !selectedNotice) {
+  if (!selectedNotice) {
     return null;
   }
 
@@ -57,10 +58,10 @@ export const NoticeScreen = ({ navigation, route }: Props) => {
       {
         text: t('common.yes'),
         style: 'destructive',
-        onPress: () => {
-          deleteNoticeFromCourse(selectedCourse.id, selectedNotice.id);
-          navigation.goBack();
-        },
+        onPress: () =>
+          deleteNotice(selectedNotice.id)
+            .then(() => navigation.goBack())
+            .catch(() => Alert.alert(t('common.error'))),
       },
     ]);
   };

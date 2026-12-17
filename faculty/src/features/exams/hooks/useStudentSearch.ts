@@ -2,12 +2,19 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo } from 'react-native';
 
-import { ExamStudent, ExamStudentFilter } from '../types/exams';
+import {
+  ExamAttendanceStatus,
+  ExamStudent,
+  ExamStudentFilter,
+} from '../types/exams';
 import { getStudentFullName, matchesStudentFilter } from '../utils/students';
 
 const ANNOUNCE_DELAY_MS = 600;
 
-export const useStudentSearch = (students: ExamStudent[]) => {
+export const useStudentSearch = (
+  students: ExamStudent[],
+  attendance?: Record<string, ExamAttendanceStatus>,
+) => {
   const { t } = useTranslation();
   const [searchText, setSearchText] = useState('');
   const [filter, setFilter] = useState<ExamStudentFilter>('all');
@@ -17,12 +24,12 @@ export const useStudentSearch = (students: ExamStudent[]) => {
     () =>
       students.filter(
         student =>
-          matchesStudentFilter(student, filter) &&
+          matchesStudentFilter(student, filter, attendance?.[student.id]) &&
           (!query ||
             student.id.toLowerCase().includes(query) ||
             getStudentFullName(student).toLowerCase().includes(query)),
       ),
-    [filter, query, students],
+    [attendance, filter, query, students],
   );
 
   useEffect(() => {

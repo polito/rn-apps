@@ -18,6 +18,7 @@ import {
 } from '@polito/lib/features/places';
 import {
   Icon,
+  TabBarStyleContext,
   Theme,
   TranslucentView,
   tabBarStyle,
@@ -90,71 +91,77 @@ export const RootNavigator = () => {
       Platform.select({ android: { height: androidTabBarHeight + bottom } }),
     [bottom],
   );
+  const appTabBarStyle = useMemo(
+    () => [styles.tabBarStyle, androidTabBarBottom],
+    [styles.tabBarStyle, androidTabBarBottom],
+  );
 
   return (
-    <TabNavigator.Navigator
-      backBehavior="history"
-      screenOptions={{
-        tabBarShowLabel:
-          accessibility?.fontSize && accessibility.fontSize > 125
-            ? false
-            : true,
-        headerShown: false,
-        tabBarHideOnKeyboard: true,
-        tabBarVisibilityAnimationConfig: {
-          show: instantAnimation,
-          hide: instantAnimation,
-        },
-        tabBarStyle: [styles.tabBarStyle, androidTabBarBottom],
-        tabBarBackground: () => <TranslucentView fallbackOpacity={1} />,
-        tabBarItemStyle: styles.tabBarItemStyle,
-        tabBarLabelStyle: [styles.tabBarLabelStyle],
-        tabBarInactiveTintColor: colors.tabBarInactive,
-        tabBarBadgeStyle: styles.tabBarBadgeStyle,
-      }}
-    >
-      <TabNavigator.Screen
-        name="TeachingTab"
-        component={TeachingNavigator}
-        options={{
-          tabBarLabel: t('teachingScreen.title'),
-          tabBarIcon: ({ color }) => (
-            <Icon icon={faBookOpen} color={color} size={tabBarIconSize} />
-          ),
-        }}
-      />
-      <TabNavigator.Screen
-        name="PlacesTab"
-        options={{
-          tabBarLabel: t('other.places'),
-          tabBarIcon: ({ color }) => (
-            <Icon icon={faCompass} color={color} size={tabBarIconSize} />
-          ),
+    <TabBarStyleContext.Provider value={appTabBarStyle}>
+      <TabNavigator.Navigator
+        backBehavior="history"
+        screenOptions={{
+          tabBarShowLabel:
+            accessibility?.fontSize && accessibility.fontSize > 125
+              ? false
+              : true,
+          headerShown: false,
+          tabBarHideOnKeyboard: true,
+          tabBarVisibilityAnimationConfig: {
+            show: instantAnimation,
+            hide: instantAnimation,
+          },
+          tabBarStyle: appTabBarStyle,
+          tabBarBackground: () => <TranslucentView fallbackOpacity={1} />,
+          tabBarItemStyle: styles.tabBarItemStyle,
+          tabBarLabelStyle: [styles.tabBarLabelStyle],
+          tabBarInactiveTintColor: colors.tabBarInactive,
+          tabBarBadgeStyle: styles.tabBarBadgeStyle,
         }}
       >
-        {() => <PlacesNavigator unreadMessagesModal={View} />}
-      </TabNavigator.Screen>
-      <TabNavigator.Screen
-        name="ServicesTab"
-        component={ServiceNavigator}
-        options={{
-          tabBarLabel: t('other.services'),
-          tabBarIcon: ({ color }) => (
-            <Icon icon={faCircleInfo} color={color} size={tabBarIconSize} />
-          ),
-        }}
-      />
-      <TabNavigator.Screen
-        name="ProfileTab"
-        component={ProfileNavigator}
-        options={{
-          tabBarLabel: t('other.profile'),
-          tabBarIcon: ({ color }) => (
-            <Icon icon={faUser} color={color} size={tabBarIconSize} />
-          ),
-        }}
-      />
-    </TabNavigator.Navigator>
+        <TabNavigator.Screen
+          name="TeachingTab"
+          component={TeachingNavigator}
+          options={{
+            tabBarLabel: t('teachingScreen.title'),
+            tabBarIcon: ({ color }) => (
+              <Icon icon={faBookOpen} color={color} size={tabBarIconSize} />
+            ),
+          }}
+        />
+        <TabNavigator.Screen
+          name="PlacesTab"
+          options={{
+            tabBarLabel: t('other.places'),
+            tabBarIcon: ({ color }) => (
+              <Icon icon={faCompass} color={color} size={tabBarIconSize} />
+            ),
+          }}
+        >
+          {() => <PlacesNavigator unreadMessagesModal={View} />}
+        </TabNavigator.Screen>
+        <TabNavigator.Screen
+          name="ServicesTab"
+          component={ServiceNavigator}
+          options={{
+            tabBarLabel: t('other.services'),
+            tabBarIcon: ({ color }) => (
+              <Icon icon={faCircleInfo} color={color} size={tabBarIconSize} />
+            ),
+          }}
+        />
+        <TabNavigator.Screen
+          name="ProfileTab"
+          component={ProfileNavigator}
+          options={{
+            tabBarLabel: t('other.profile'),
+            tabBarIcon: ({ color }) => (
+              <Icon icon={faUser} color={color} size={tabBarIconSize} />
+            ),
+          }}
+        />
+      </TabNavigator.Navigator>
+    </TabBarStyleContext.Provider>
   );
 };
 

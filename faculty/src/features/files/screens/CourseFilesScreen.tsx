@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { Defs, LinearGradient, Rect, Stop, Svg } from 'react-native-svg';
 
 import { faFolder } from '@fortawesome/free-regular-svg-icons';
 import {
@@ -10,20 +9,18 @@ import {
   faChevronUp,
   faDownload,
   faEllipsis,
-  faPlus,
   faSearch,
 } from '@fortawesome/free-solid-svg-icons';
-import { MENU_ACTIONS } from '@polito/lib/features/courses';
+import { useFeedbackContext } from '@polito/lib/core';
 import {
   BottomBarSpacer,
-  CtaButton,
-  CtaButtonSpacer,
   FileListItem,
   GlobalStyles,
   Icon,
   IconButton,
   ListItem,
   OverviewList,
+  RefreshControl,
   Row,
   StatefulMenuView,
   Text,
@@ -31,48 +28,41 @@ import {
   Theme,
   TranslucentTextField,
   useSafeAreaSpacing,
-  useSafeBottomBarHeight,
   useStylesheet,
   useTheme,
 } from '@polito/lib/ui';
+import {
+  errorCodes,
+  isErrorWithCode,
+  pick,
+} from '@react-native-documents/picker';
 import { MenuAction, NativeActionEvent } from '@react-native-menu/menu';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { useCourses } from '../../../core/contexts/CoursesContext';
-import { useCourseFilesData } from '../hooks/useCourseFilesData';
+import {
+  useCreateCourseFolder,
+  useGetFacultyCourseFiles,
+  useUploadCourseFiles,
+} from '../../../core/queries/facultyCourseHooks';
+import { useCourseContext } from '../../../screens/Teaching/CourseContext';
+import { NewFolderModal } from '../components/NewFolderModal';
 import { useFileManagement } from '../hooks/useFileManagement';
 import { FileStackParamList } from '../navigation/FileNavigator';
-import { FileListEntry } from '../types/FileListEntry';
-import { formatFolderDetails } from '../utils/formatFolderDetails';
+import { Directory } from '../types/Directory';
+import { FileEntry } from '../types/FileEntry';
+import {
+  findDirectoryEntry,
+  getDirectoryContent,
+  getEntrySubtitle,
+  isDirectoryEntry,
+} from '../utils/fileTree';
 
-const CtaFade = () => {
-  const { colors, spacing } = useTheme();
-  const bottomBarHeight = useSafeBottomBarHeight();
-  const styles = useStylesheet(createStyles);
-
-  return (
-    <View
-      pointerEvents="none"
-      style={[styles.fade, { bottom: bottomBarHeight, height: spacing[24] }]}
-    >
-      <Svg
-        width="100%"
-        height={spacing[24]}
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-      >
-        <Defs>
-          <LinearGradient id="filesCtaFade" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={colors.background} stopOpacity="0" />
-            <Stop offset="1" stopColor={colors.background} stopOpacity="1" />
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100" height="100" fill="url(#filesCtaFade)" />
-      </Svg>
-    </View>
-  );
-};
+const MANAGE_ACTIONS = {
+  SELECT: 'select',
+  NEW_FOLDER: 'newFolder',
+  UPLOAD: 'upload',
+} as const;
 
 type Props = NativeStackScreenProps<
   FileStackParamList,
@@ -81,19 +71,51 @@ type Props = NativeStackScreenProps<
 
 export const CourseFilesScreen = ({ route, navigation }: Props) => {
   const styles = useStylesheet(createStyles);
-  const { spacing, palettes, fontSizes, dark } = useTheme();
+  const { colors, spacing, palettes, fontSizes } = useTheme();
   const { paddingHorizontal } = useSafeAreaSpacing();
   const headerHeight = useHeaderHeight();
+  const { setFeedback } = useFeedbackContext();
   const [isSortOpen, setSortOpen] = useState(false);
-  const { selectedCourse } = useCourses();
+  const [isNewFolderVisible, setIsNewFolderVisible] = useState(false);
+  const courseId = useCourseContext();
   const { t } = useTranslation();
-  const { files, directories } = useCourseFilesData(selectedCourse);
-  const activeDirectoryId = route.params?.directoryId ?? null;
+  const filesQuery = useGetFacultyCourseFiles(courseId);
+  const { mutateAsync: createFolder } = useCreateCourseFolder(courseId);
+  const { mutateAsync: uploadFiles } = useUploadCourseFiles(courseId);
+  const directoryId = route.params?.directoryId ?? null;
+  const tree = useMemo(() => filesQuery.data ?? [], [filesQuery.data]);
+  const activeDirectory = directoryId
+    ? findDirectoryEntry(tree, directoryId)
+    : undefined;
+  const locationLabel = activeDirectory?.name ?? t('courseFilesTab.title');
+
+  const { files, directories, entriesById } = useMemo(() => {
+    const content = getDirectoryContent(tree, directoryId);
+    const fileEntries: FileEntry[] = [];
+    const directoryEntries: Directory[] = [];
+    content.forEach(entry => {
+      if (isDirectoryEntry(entry)) {
+        directoryEntries.push({ id: entry.id, name: entry.name, files: [] });
+      } else {
+        fileEntries.push({
+          id: entry.id,
+          name: entry.name,
+          date: entry.createdAt.toISOString(),
+          size: entry.sizeInKiloBytes * 1024,
+          mimeType: entry.mimeType,
+        });
+      }
+    });
+    return {
+      files: fileEntries,
+      directories: directoryEntries,
+      entriesById: new Map(content.map(entry => [entry.id, entry])),
+    };
+  }, [tree, directoryId]);
+
   const {
     search,
     setSearch,
-    viewMode,
-    setViewMode,
     sortOptions,
     onPressSortOption,
     sortedFiles,
@@ -103,214 +125,141 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
   } = useFileManagement({
     files,
     directories,
-    storageKey: String(selectedCourse?.id ?? 'global'),
+    storageKey: String(courseId),
   });
+
   const onPressSortAction = useCallback(
     ({ nativeEvent: { event } }: NativeActionEvent) => onPressSortOption(event),
     [onPressSortOption],
   );
 
+  const uploadFromDevice = useCallback(async () => {
+    let picked;
+    try {
+      picked = await pick({ allowMultiSelection: true });
+    } catch (error) {
+      if (
+        isErrorWithCode(error) &&
+        error.code === errorCodes.OPERATION_CANCELED
+      )
+        return;
+      Alert.alert(t('common.error'));
+      return;
+    }
+    try {
+      await uploadFiles({
+        files: picked.map(file => ({
+          uri: file.uri,
+          name: file.name ?? file.uri.split('/').pop() ?? '',
+          type: file.type ?? 'application/octet-stream',
+        })),
+        parentId: directoryId ?? undefined,
+      });
+      setFeedback({
+        text: t('courseFilesTab.filesUploaded', { count: picked.length }),
+      });
+    } catch {
+      Alert.alert(t('common.error'));
+    }
+  }, [directoryId, setFeedback, t, uploadFiles]);
+
+  const handleCreateFolder = async (name: string) => {
+    try {
+      await createFolder({ name, parentId: directoryId });
+      setIsNewFolderVisible(false);
+    } catch {
+      Alert.alert(t('common.error'));
+    }
+  };
+
+  const openMultiSelect = useCallback(
+    (initialSelectedIds?: string[]) =>
+      navigation.navigate('CourseFileMultiSelectScreen', {
+        courseId,
+        directoryId: directoryId ?? undefined,
+        initialSelectedIds,
+      }),
+    [courseId, directoryId, navigation],
+  );
+
   const menuActions: MenuAction[] = useMemo(
     () => [
       {
-        id: MENU_ACTIONS.SELECT,
-        title: t('courseFilesTab.select', { defaultValue: 'Select' }),
+        id: MANAGE_ACTIONS.SELECT,
+        title: t('courseFilesTab.select'),
+        image: Platform.select({ ios: 'checkmark.circle' }),
       },
       {
-        id: 'folders',
-        title: t('courseFilesTab.viewFolders', {
-          defaultValue: 'View Folders',
-        }),
-        state: viewMode === 'folders' ? 'on' : 'off',
+        id: MANAGE_ACTIONS.NEW_FOLDER,
+        title: activeDirectory
+          ? t('courseFilesTab.newSubfolder')
+          : t('courseFilesTab.newFolder'),
+        image: Platform.select({ ios: 'folder.badge.plus' }),
       },
       {
-        id: 'files',
-        title: t('courseFilesTab.viewFiles', { defaultValue: 'View Files' }),
-        state: viewMode === 'files' ? 'on' : 'off',
+        id: MANAGE_ACTIONS.UPLOAD,
+        title: t('courseFilesTab.uploadHere'),
+        image: Platform.select({ ios: 'plus' }),
       },
     ],
-    [t, viewMode],
+    [activeDirectory, t],
   );
 
   const onPressMenuAction = useCallback(
     ({ nativeEvent: { event } }: NativeActionEvent) => {
-      if (event === MENU_ACTIONS.SELECT) {
-        if (selectedCourse?.id != null) {
-          navigation.navigate('CourseFileMultiSelectScreen', {
-            courseId: selectedCourse.id,
-          });
-        }
-        return;
-      }
-      if (activeDirectoryId != null) {
-        navigation.setParams({ directoryId: undefined });
-      }
-      setViewMode(event === 'folders' ? 'folders' : 'files');
+      if (event === MANAGE_ACTIONS.SELECT) openMultiSelect();
+      if (event === MANAGE_ACTIONS.NEW_FOLDER) setIsNewFolderVisible(true);
+      if (event === MANAGE_ACTIONS.UPLOAD) uploadFromDevice();
     },
-    [activeDirectoryId, navigation, selectedCourse?.id, setViewMode],
+    [openMultiSelect, uploadFromDevice],
   );
-
-  const downloadTitle = t('courseFilesTab.download', {
-    defaultValue: 'Download',
-  });
-  const downloadOverwriteMessage = t('courseFilesTab.overwriteMessage', {
-    defaultValue:
-      'This file has been already downloaded. Do you want to overwrite it?',
-  });
-  const cancelLabel = t('common.cancel', { defaultValue: 'Cancel' });
-  const confirmLabel = t('common.confirm', { defaultValue: 'Confirm' });
 
   const promptOverwriteDownload = useCallback(
     (fileId: string) => {
-      Alert.alert(downloadTitle, downloadOverwriteMessage, [
-        { text: cancelLabel, style: 'cancel' },
-        {
-          text: confirmLabel,
-          isPreferred: true,
-          onPress: () => startDownload(fileId),
-        },
-      ]);
+      Alert.alert(
+        t('courseFilesTab.download'),
+        t('courseFilesTab.overwriteMessage'),
+        [
+          { text: t('common.cancel'), style: 'cancel' },
+          {
+            text: t('common.confirm'),
+            isPreferred: true,
+            onPress: () => startDownload(fileId),
+          },
+        ],
+      );
     },
-    [
-      cancelLabel,
-      confirmLabel,
-      downloadOverwriteMessage,
-      downloadTitle,
-      startDownload,
-    ],
-  );
-
-  const activeDirectory = useMemo(
-    () =>
-      activeDirectoryId == null
-        ? undefined
-        : sortedDirectories.find(
-            directory => directory.id === String(activeDirectoryId),
-          ),
-    [activeDirectoryId, sortedDirectories],
+    [startDownload, t],
   );
 
   useEffect(() => {
     if (activeDirectory) {
-      const directoryTitle =
-        activeDirectory.name?.trim() ||
-        t('courseFilesTab.folder', { defaultValue: 'Folder' });
       navigation.setOptions({
         headerShown: true,
-        headerTitle: directoryTitle,
+        headerTitle: activeDirectory.name,
         headerLeft:
-          Platform.OS === 'ios' && route.name === 'CourseFolderFilesScreen'
+          Platform.OS === 'ios'
             ? () => (
                 <TextButton onPress={() => navigation.goBack()}>
-                  {t('common.back', { defaultValue: 'Back' })}
+                  {t('common.back')}
                 </TextButton>
               )
             : undefined,
       });
       return;
     }
-
-    navigation.setOptions({
-      headerShown: false,
-      headerTitle: '',
-    });
-  }, [activeDirectory, navigation, route.name, t]);
+    navigation.setOptions({ headerShown: false, headerTitle: '' });
+  }, [activeDirectory, navigation, t]);
 
   useEffect(() => {
-    if (Platform.OS !== 'android') {
-      return;
-    }
-
+    if (Platform.OS !== 'android') return;
     const teachingStackNavigation = navigation.getParent()?.getParent();
-    if (!teachingStackNavigation) {
-      return;
-    }
-
-    teachingStackNavigation.setOptions({
-      headerShown: !activeDirectory,
-    });
-
+    if (!teachingStackNavigation) return;
+    teachingStackNavigation.setOptions({ headerShown: !activeDirectory });
     return () => {
       teachingStackNavigation.setOptions({ headerShown: true });
     };
   }, [activeDirectory, navigation]);
-
-  const visibleFiles = useMemo(() => {
-    if (!activeDirectory) {
-      return sortedFiles;
-    }
-
-    const activeFileIds = new Set(activeDirectory.files.map(file => file.id));
-    return sortedFiles.filter(file => activeFileIds.has(file.id));
-  }, [activeDirectory, sortedFiles]);
-
-  const fileEntries: FileListEntry[] = useMemo(() => {
-    return visibleFiles.map(file => {
-      const fileId = file.id;
-      const status = getFileStatus(fileId);
-
-      return {
-        id: fileId,
-        name: file.name,
-        mimeType: file.mimeType,
-        status,
-        onPress: () => {},
-        onLongPress:
-          selectedCourse?.id != null
-            ? () => {
-                navigation.navigate('CourseFileMultiSelectScreen', {
-                  courseId: selectedCourse.id,
-                  initialSelectedIds: [fileId],
-                });
-              }
-            : undefined,
-        onActionPress:
-          status === 'idle'
-            ? () => {
-                startDownload(fileId);
-              }
-            : status === 'downloaded'
-              ? () => promptOverwriteDownload(fileId)
-              : undefined,
-      };
-    });
-  }, [
-    visibleFiles,
-    getFileStatus,
-    selectedCourse?.id,
-    navigation,
-    startDownload,
-    promptOverwriteDownload,
-  ]);
-  const folderEntries: FileListEntry[] = useMemo(
-    () =>
-      sortedDirectories.map(folder => {
-        const totalBytes = folder.files.reduce(
-          (acc, currentFile) => acc + (currentFile.size ?? 0),
-          0,
-        );
-
-        return {
-          id: `folder-${folder.id}`,
-          name: folder.name,
-          subtitle: formatFolderDetails(totalBytes, folder.files.length),
-          status: 'idle',
-          isFolder: true,
-          onPress: () => {
-            if (selectedCourse?.id == null) {
-              return;
-            }
-            navigation.push('CourseFolderFilesScreen', {
-              courseId: selectedCourse.id,
-              directoryId: Number(folder.id),
-            });
-          },
-        };
-      }),
-    [navigation, selectedCourse?.id, sortedDirectories],
-  );
-  const listEntries =
-    viewMode === 'files' || activeDirectory ? fileEntries : folderEntries;
 
   return (
     <View
@@ -326,6 +275,7 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
         contentContainerStyle={[paddingHorizontal, styles.scrollContent]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl queries={[filesQuery]} manual />}
       >
         <View style={styles.searchBar}>
           <TranslucentTextField
@@ -335,9 +285,7 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
             onChangeText={setSearch}
             style={GlobalStyles.grow}
             containerStyle={styles.searchField}
-            label={t('courseDirectoryScreen.search', {
-              defaultValue: 'Search',
-            })}
+            label={t('courseDirectoryScreen.search')}
             editable
             isClearable={search.length > 0}
             onClear={() => setSearch('')}
@@ -377,9 +325,7 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
               size={fontSizes.lg}
               iconPadding={spacing[1.5]}
               style={styles.moreButton}
-              accessibilityLabel={t('common.moreOptions', {
-                defaultValue: 'More options',
-              })}
+              accessibilityLabel={t('common.moreOptions')}
             />
           </StatefulMenuView>
         </Row>
@@ -388,16 +334,17 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
           dividers
           indented
           style={styles.list}
-          emptyStateText={t('courseFilesTab.empty', {
-            defaultValue: 'No files yet',
-          })}
+          emptyStateText={
+            filesQuery.isLoading ? undefined : t('courseFilesTab.empty')
+          }
         >
-          {listEntries.map(item =>
-            item.isFolder ? (
+          {sortedDirectories.map(directory => {
+            const entry = entriesById.get(directory.id);
+            return (
               <ListItem
-                key={item.id}
-                title={item.name}
-                subtitle={item.subtitle}
+                key={directory.id}
+                title={directory.name}
+                subtitle={entry ? getEntrySubtitle(entry) : undefined}
                 leadingItem={
                   <Icon
                     icon={faFolder}
@@ -405,68 +352,58 @@ export const CourseFilesScreen = ({ route, navigation }: Props) => {
                     color={palettes.secondary[500]}
                   />
                 }
-                onPress={item.onPress}
+                isAction
+                onPress={() =>
+                  navigation.push('CourseFolderFilesScreen', {
+                    courseId,
+                    directoryId: directory.id,
+                  })
+                }
+                onLongPress={() => openMultiSelect([directory.id])}
               />
-            ) : (
+            );
+          })}
+          {sortedFiles.map(file => {
+            const entry = entriesById.get(file.id);
+            const status = getFileStatus(file.id);
+            const onActionPress =
+              status === 'idle'
+                ? () => startDownload(file.id)
+                : status === 'downloaded'
+                  ? () => promptOverwriteDownload(file.id)
+                  : undefined;
+            return (
               <FileListItem
-                key={item.id}
-                title={item.name}
-                subtitle={item.subtitle}
-                mimeType={item.mimeType}
-                isDownloaded={item.status === 'downloaded'}
-                onPress={item.onPress}
-                onLongPress={item.onLongPress}
+                key={file.id}
+                title={file.name}
+                subtitle={entry ? getEntrySubtitle(entry) : undefined}
+                mimeType={file.mimeType}
+                isDownloaded={status === 'downloaded'}
+                onLongPress={() => openMultiSelect([file.id])}
                 trailingItem={
                   <IconButton
-                    icon={
-                      item.status === 'syncing' ? faArrowsRotate : faDownload
-                    }
+                    icon={status === 'syncing' ? faArrowsRotate : faDownload}
                     size={fontSizes.md}
-                    color={
-                      item.status === 'downloaded'
-                        ? dark
-                          ? palettes.gray[200]
-                          : palettes.gray[400]
-                        : dark
-                          ? palettes.gray[100]
-                          : palettes.gray[500]
-                    }
+                    color={colors.secondaryText}
                     adjustSpacing="right"
-                    onPress={item.onActionPress}
-                    disabled={!item.onActionPress}
-                    accessibilityLabel={t('courseFilesTab.download', {
-                      defaultValue: 'Download',
-                    })}
+                    onPress={onActionPress}
+                    disabled={!onActionPress}
+                    accessibilityLabel={t('courseFilesTab.download')}
                   />
                 }
               />
-            ),
-          )}
+            );
+          })}
         </OverviewList>
-        {!activeDirectory ? <CtaButtonSpacer /> : null}
         <BottomBarSpacer />
       </ScrollView>
 
-      {!activeDirectory ? <CtaFade /> : null}
-
-      {!activeDirectory ? (
-        <CtaButton
-          absolute={true}
-          containerStyle={styles.ctaButton}
-          icon={faPlus}
-          title={t('courseFilesTab.addFileOrFolder', {
-            defaultValue: 'Add file or folder',
-          })}
-          action={() => {
-            if (selectedCourse?.id != null) {
-              navigation.navigate('CourseFilesUploadScreen', {
-                courseId: selectedCourse.id,
-                path: '/',
-              });
-            }
-          }}
-        />
-      ) : null}
+      <NewFolderModal
+        visible={isNewFolderVisible}
+        location={locationLabel}
+        onClose={() => setIsNewFolderVisible(false)}
+        onSubmit={handleCreateFolder}
+      />
     </View>
   );
 };
@@ -505,16 +442,5 @@ const createStyles = ({ colors, spacing, palettes, fontSizes }: Theme) =>
     list: {
       marginHorizontal: spacing[4],
       marginTop: 0,
-    },
-    fade: {
-      position: 'absolute',
-      left: 0,
-      right: 0,
-      zIndex: 1,
-      elevation: 3,
-    },
-    ctaButton: {
-      zIndex: 2,
-      elevation: 4,
     },
   });

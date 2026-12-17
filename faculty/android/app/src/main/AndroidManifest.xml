@@ -20,7 +20,7 @@
         android:exported="true"
         android:launchMode="singleTask"
         android:windowSoftInputMode="adjustPan"
-        android:theme="@style/BootTheme">
+        android:theme="@style/AppTheme">
         <intent-filter>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

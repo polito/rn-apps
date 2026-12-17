@@ -1,22 +1,19 @@
 import { useLayoutEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, ScrollView, StyleSheet } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet } from 'react-native';
 
 import { faFile } from '@fortawesome/free-regular-svg-icons';
 import {
   faArrowUpRightFromSquare,
   faCircleInfo,
 } from '@fortawesome/free-solid-svg-icons';
-import { useFeedbackContext } from '@polito/lib/core';
 import {
   BottomBarSpacer,
   Card,
-  Col,
+  HtmlView,
   Icon,
   ListItem,
   OverviewList,
-  Row,
-  Text,
   TextButton,
   Theme,
   useHideTabs,
@@ -25,17 +22,20 @@ import {
 } from '@polito/lib/ui';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { useCourses } from '../../../core/contexts/CoursesContext';
+import { useGetCourseStudentSpecialNeeds } from '../../../core/queries/facultyCourseHooks';
 import type { StudentsStackParamList } from '../navigation/StudentsNavigator';
 
 type Props = NativeStackScreenProps<StudentsStackParamList, 'SpecialNeeds'>;
 
-export const SpecialNeedsScreen = ({ navigation }: Props) => {
+export const SpecialNeedsScreen = ({ navigation, route }: Props) => {
+  const { courseId, studentId } = route.params;
   useHideTabs();
   const { palettes, dark, fontSizes, colors } = useTheme();
   const styles = useStylesheet(createStyles);
-  const { setFeedback } = useFeedbackContext();
-  const { selectedStudent } = useCourses();
+  const { data: measures } = useGetCourseStudentSpecialNeeds(
+    courseId,
+    studentId,
+  );
   const { t } = useTranslation();
 
   useLayoutEffect(() => {
@@ -59,58 +59,9 @@ export const SpecialNeedsScreen = ({ navigation }: Props) => {
     });
   }, [navigation, t, colors.secondaryText]);
 
-  const showComingSoon = () => {
-    setFeedback({
-      text: t('other.comingSoon', { defaultValue: 'Coming soon.' }),
-    });
-  };
+  if (!measures) return null;
 
-  if (!selectedStudent) return null;
-
-  const studentFullName = `${selectedStudent.name} ${selectedStudent.surname}`;
   const iconColor = dark ? palettes.gray[50] : palettes.primary[700];
-
-  const measures = [
-    {
-      bold: t('other.specialNeedsCalculator', { defaultValue: 'Calculator' }),
-      rest: ` ${t('other.specialNeedsCalculatorSuffix', { defaultValue: 'allowed' })}`,
-    },
-    {
-      bold: t('other.specialNeedsReadabilityCriteria', {
-        defaultValue: 'Readability criteria',
-      }),
-      rest: ` ${t('other.specialNeedsReadabilityCriteriaDetail', {
-        defaultValue:
-          '(Arial, 12-point font, 1.5 line spacing, non-justified text, expanded spacing)',
-      })}`,
-    },
-    {
-      bold: t('other.specialNeedsCheatSheet', {
-        defaultValue: 'Cheat sheet for formulas',
-      }),
-      rest: ` ${t('other.specialNeedsCheatSheetSuffix', {
-        defaultValue: 'for written and oral exams',
-      })}`,
-    },
-    {
-      bold: t('other.specialNeedsAdditionalTime', {
-        defaultValue: '30% additional time for completing exams',
-      }),
-      rest: `. ${t('other.specialNeedsAdditionalTimeSuffix', {
-        defaultValue:
-          'Alternatively, for written exams, consider a quantitative (but not qualitative) reduction of the test itself',
-      })}`,
-    },
-    {
-      bold: t('other.specialNeedsContentAssessment', {
-        defaultValue: 'Assessment of content vs. form',
-      }),
-      rest: `: ${t('other.specialNeedsContentAssessmentSuffix', {
-        defaultValue:
-          'prioritize content over form and spelling in the evaluation of tests',
-      })}`,
-    },
-  ];
 
   return (
     <ScrollView
@@ -120,27 +71,10 @@ export const SpecialNeedsScreen = ({ navigation }: Props) => {
       showsVerticalScrollIndicator={false}
     >
       <Card spaced={false} style={styles.infoCard}>
-        <Text weight="medium" style={styles.infoHeader}>
-          {t('other.specialNeedsInfoCardHeader', {
-            defaultValue: 'List of compensatory measures granted to',
-          })}{' '}
-          <Text weight="medium" style={styles.infoHeader}>
-            {studentFullName}
-          </Text>
-        </Text>
-        <Col gap={1} style={styles.measures}>
-          {measures.map(measure => (
-            <Row key={measure.bold} gap={2}>
-              <Text variant="secondaryText">•</Text>
-              <Text variant="secondaryText" style={styles.measureText}>
-                <Text weight="medium" style={styles.measureBold}>
-                  {measure.bold}
-                </Text>
-                {measure.rest}
-              </Text>
-            </Row>
-          ))}
-        </Col>
+        <HtmlView
+          props={{ source: { html: measures.content } }}
+          variant="longProse"
+        />
       </Card>
 
       <OverviewList dividers indented style={styles.list}>
@@ -152,7 +86,8 @@ export const SpecialNeedsScreen = ({ navigation }: Props) => {
             defaultValue:
               'Click here to view the list of requests for this course',
           })}
-          onPress={showComingSoon}
+          onPress={() => Linking.openURL(measures.moreDetailsUrl)}
+          accessibilityRole="link"
           leadingItem={
             <Icon icon={faCircleInfo} size={fontSizes.xl} color={iconColor} />
           }
@@ -165,10 +100,9 @@ export const SpecialNeedsScreen = ({ navigation }: Props) => {
           }
         />
         <ListItem
-          title={t('other.specialNeedsHandbook', {
-            defaultValue: 'Reporting procedure handbook',
-          })}
-          onPress={showComingSoon}
+          title={measures.handbook.name}
+          onPress={() => Linking.openURL(measures.handbook.url)}
+          accessibilityRole="link"
           leadingItem={
             <Icon
               icon={faFile}
@@ -184,7 +118,7 @@ export const SpecialNeedsScreen = ({ navigation }: Props) => {
   );
 };
 
-const createStyles = ({ spacing, palettes, fontSizes, colors, dark }: Theme) =>
+const createStyles = ({ spacing, palettes, colors, dark }: Theme) =>
   StyleSheet.create({
     scroll: {
       flex: 1,
@@ -201,20 +135,6 @@ const createStyles = ({ spacing, palettes, fontSizes, colors, dark }: Theme) =>
       borderWidth: 1,
       borderColor: palettes.primary[dark ? 400 : 500],
       elevation: 0,
-    },
-    infoHeader: {
-      fontSize: fontSizes.sm,
-      marginBottom: spacing[2],
-    },
-    measures: {
-      marginLeft: spacing[2],
-    },
-    measureText: {
-      flex: 1,
-      fontSize: fontSizes.sm,
-    },
-    measureBold: {
-      fontSize: fontSizes.sm,
     },
     list: {
       marginHorizontal: spacing[5],

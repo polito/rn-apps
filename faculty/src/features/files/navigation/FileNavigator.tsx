@@ -4,29 +4,22 @@ import { useTheme, useTitlesStyles } from '@polito/lib/ui';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { FileErrorBoundary } from '../FileErrorBoundary';
-import {
-  CourseDirectoryScreen,
-  CourseFilesScreen,
-  ModifyFileScreen,
-} from '../screens';
+import { CourseFilesScreen } from '../screens/CourseFilesScreen';
 
 export type FileStackParamList = {
-  CourseFilesScreen: { courseId: number; path?: string; directoryId?: number };
-  CourseFolderFilesScreen: {
-    courseId: number;
-    path?: string;
-    directoryId: number;
-  };
-  CourseDirectoryScreen: { courseId: number; path?: string };
-  CourseFilesUploadScreen: { courseId: number; path?: string };
+  CourseFilesScreen: { courseId: number; directoryId?: string };
+  CourseFolderFilesScreen: { courseId: number; directoryId: string };
   CourseFileMultiSelectScreen: {
     courseId: number;
-    path?: string;
-    action?: 'move' | 'delete';
+    directoryId?: string;
     initialSelectedIds?: string[];
   };
+  CourseFilesMoveScreen: {
+    courseId: number;
+    fileIds: string[];
+    directoryIds: string[];
+  };
   ModifyFileScreen: { courseId: number; fileId: string };
-  MoveFilesScreen: { courseId?: number; fileIds?: string[] };
 };
 
 const Stack = createNativeStackNavigator<FileStackParamList>();
@@ -71,16 +64,6 @@ export const FileNavigator = () => {
             headerShown: true,
             headerTitleAlign: 'center',
           }}
-        />
-        <Stack.Screen
-          name="CourseDirectoryScreen"
-          component={CourseDirectoryScreen}
-          options={{ headerShown: false }}
-        />
-        <Stack.Screen
-          name="ModifyFileScreen"
-          component={ModifyFileScreen}
-          options={{ headerShown: false }}
         />
       </Stack.Navigator>
     </FileErrorBoundary>
