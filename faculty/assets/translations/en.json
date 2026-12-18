@@ -1,4 +1,23 @@
 {
+  "accessibilitySettingsScreen": {
+    "customFontAction": "Pick a font",
+    "customFontPlacement": "Use it for",
+    "customFontSectionTitle": "Long-text spacing",
+    "customThemeSectionTitle": "Accessible theme",
+    "customFontSizeTitle": "Font size",
+    "customFontTitle": "Custom font",
+    "exampleText": "Sample text",
+    "fontSettingsTitle": "Text",
+    "greyscaleTitle": "Greyscale",
+    "highContrastTitle": "High contrast",
+    "lineHeightTitle": "Line height",
+    "lineHeightSubtitle": "Enhance vertical spacing between lines",
+    "paragraphSpacingTitle": "Paragraph spacing",
+    "paragraphSpacingSubtitle": "Add extra space between paragraphs",
+    "themeCustomizationTitle": "Theme customization",
+    "wordSpacingTitle": "Word spacing",
+    "wordSpacingSubtitle": "Increase distance between words"
+  },
   "agendaScreen": {
     "backToToday": "Back to today",
     "dailyLayout": "Daily layout",
@@ -9,15 +28,29 @@
     "rooms": "Rooms {{roomNames}}",
     "selectDate": "Select date",
     "title": "Agenda",
-    "weeklyLayout": "Weekly layout"
+    "weeklyLayout": "Weekly layout",
+    "hideEvent": "Agenda preferences",
+    "noHiddenEvents": "There are no hidden events"
+  },
+  "agendaDialog": {
+    "hideEventTitle": "Hide event",
+    "hideEventMessage": "Choose how to hide this event from the agenda",
+    "hideThisEvent": "Hide only this one",
+    "hideThisAndFutureEvents": "Hide this and future events"
+  },
+  "AgendaPreferences": {
+    "hideInAgenda": "Hide in agenda",
+    "hideEvent": "Hide event",
+    "showInAgenda": "Show on the agenda"
   },
   "bookingScreen": {
     "barCodeTitle": "Barcode",
     "bookingStatus": {
       "available": "Available",
       "booked": "Booked",
+      "concluded": "Concluded",
       "full": "Full",
-      "notAvailable": "Not available"
+      "notAvailable": "Not yet bookable"
     },
     "cancelBooking": "Cancel booking",
     "cancelBookingText": "Are you sure you want to cancel this booking?",
@@ -46,6 +79,7 @@
   },
   "bookingsScreen": {
     "emptyState": "You have no active bookings",
+    "emptyWeek": "You have no events available during this week",
     "newBooking": "New booking",
     "sectionTitle": "Active",
     "title": "Bookings"
@@ -71,19 +105,14 @@
     "violet": "Violet",
     "yellow": "Yellow"
   },
-  "AgendaPreferences": {
-    "hideInAgenda": "Hide in agenda",
-    "hideEvent": "Hide event",
-    "showInAgenda": "Show in agenda"
-  },
   "common": {
+    "accessibility": "Accessibility",
     "actionPotentiallyNotUndoable": "This action may not be undoable",
     "activeStatus": {
       "false": "Non active",
       "true": "Active"
     },
     "agenda": "Agenda",
-    "academicYearShort": "A.Y.",
     "agent": "Agent",
     "all": "All",
     "appFeedback": "App Feedback",
@@ -107,27 +136,49 @@
     "comingSoon": "Coming soon",
     "confirm": "Confirm",
     "contact": "Contact",
+    "correct": "Fix",
     "course": "Course",
     "course_plural": "Courses",
     "createdAt": "Created at",
     "credits": "Credits",
     "creditsWithUnit": "{{credits}} CFU",
     "creditsWithoutUnit": "{{credits}}",
+    "customColor": "Color picker",
+    "customColorSubtitle": "Select a custom color",
+    "customColorWarning": "Custom colors",
+    "customColorTitle": "Custom colors",
     "dateAndHours": "Date and hour",
     "dateToBeDefined": "Date to be defined",
     "dateToBeDefinedShort": "To be defined",
     "day": "Day",
-    "deadline": "Deadline",
-    "deadline_plural": "Deadlines",
+    "deadline": "Student Office",
+    "deadline_plural": "Student Office",
     "delete": "Delete",
     "department": "Department",
     "desk": "Desk",
     "done": "Done",
+    "cancelSelection": "Cancel selection",
+    "gotIt": "Got it",
+    "selectAll": "Select all",
+    "deselectAll": "Deselect all",
+    "selectDirectories": "Select directories",
+    "hideFolders": "View by files",
+    "showFolders": "View by folders",
+    "selectEverything": "Select everything",
     "doubleClickToSeeLinks": "Tap twice to see links",
     "doubleTapToActive": "Tap twice to activate",
     "doubleTapToDeactivate": "Tap twice to deactivate",
     "download": "Download",
     "downloadError": "Something went wrong with the download",
+    "downloadInProgress": "Download in progress",
+    "downloadInProgressCount": "Download in progress {{current}}/{{total}}",
+    "downloadLargeFilesPleaseWait": "Some files are very large, please wait.",
+    "downloadProgress": "Downloading {{current}} of {{total}}",
+    "downloadCompleted": "All files downloaded successfully",
+    "downloadCompletedShort": "Download completed",
+    "removeInProgress": "Removing files",
+    "removeCompletedShort": "Files removed",
+    "downloadCompletedWithErrors": "{{successCount}} files downloaded, {{errorCount}} failed",
     "downloadStatus": {
       "false": "Not downloaded",
       "true": "Downloaded"
@@ -138,6 +189,11 @@
     "elementCount": "Element {{count}} of {{total}}",
     "email": "Email",
     "en": "English",
+    "enroll": {
+      "device": "Device ID",
+      "serial": "Serial"
+    },
+    "enabled": "Enabled",
     "enableLocationPermissionFeedback": "Enable location permission to complete the operation",
     "enableLocationServiceFeedback": "Enable location service to complete the operation",
     "endRefresh": "Refresh completed",
@@ -164,9 +220,12 @@
     "floor": "Floor",
     "follow": "Follow",
     "free": "Free",
+    "goToGithub": "Go to Github",
+    "goToStore": "Go to the store",
     "grade": "Grade",
     "hiddenEvents": "Hidden events",
     "hide": "Hide",
+    "hideInAgenda": "Hide in Agenda",
     "hour": "Hour",
     "hours": "Hour",
     "icon": "Icon",
@@ -176,29 +235,37 @@
     "language": "Language",
     "lecture": "Lecture",
     "lecture_plural": "Lectures",
+    "less": "Less",
     "legend": "Legend",
     "loading": "Loading",
     "location": "Location",
     "logout": "Logout",
     "mightTakeAWhile": "This might take a while",
     "minutes": "Minutes",
-    "moodle": "Moodle",
+    "module": "Module",
+    "more": "More",
     "navigate": "Navigate",
+    "newest": "Newest",
     "newItems": "New item",
     "newItems_plural": "New items",
+    "newVersionTitle": "New version available!",
+    "newVersionBody": "A new version of PoliTO Students ({{newVersion}}) is available.\n\nUpdate it to access all the new features and avoid malfunctions.",
     "next": "Next",
-    "news": "News",
     "noInternet": "You are offline, some features may not be available",
     "noValue": "No value",
     "notFound": "Not found",
     "notes": "Notes",
-    "notice": "Notice",
-    "notice_plural": "Notices",
+    "notice": "News",
+    "notice_plural": "News",
     "notifications": "Notifications",
     "now": "Now",
     "objectives": "Objectives",
     "of": "Of",
     "ok": "Ok",
+    "oldest": "Oldest",
+    "yes": "Yes",
+    "no": "No",
+    "or": "or",
     "open": "Open",
     "openSettings": "Open settings",
     "openSource": "Open Source",
@@ -211,6 +278,8 @@
       "true": "Double tap to close"
     },
     "options": "Options",
+    "orderByNameAZ": "Name A-Z",
+    "orderByNameZA": "Name Z-A",
     "other": "Other",
     "pause": "Pause",
     "period": "Period",
@@ -218,18 +287,25 @@
     "phoneContacts": "Phone contacts",
     "play": "Play",
     "preferences": "Preferences",
+    "preferencesAgenda": "Agenda preferences",
     "profilePic": "Profile picture",
     "recentlyViewed": "Recently viewed",
     "refresh": "Refresh",
     "remaining": "{{value}} remaining",
     "remove": "Remove",
+    "removeAll": "Remove all",
+    "removeAllDownloaded": "Remove all downloaded files",
+    "downloadAttachment": "Download attachment",
+    "removeAttachment": "Remove attachment",
     "reset": "Reset",
-    "retract": "Retract",
+    "restore": "Restore",
     "roleCollaborator": "Collaborator",
     "roleHolder": "Holder",
     "search": "Search",
+    "select": "Select",
     "seat": "Seat",
     "selectAnOption": "Please select an option",
+    "series": "Series",
     "services": "Services",
     "show": "Show",
     "shortUsername": "ID",
@@ -250,6 +326,7 @@
     "transcript": "Transcript",
     "unnamedFile": "Unnamed file",
     "untitled": "Untitled",
+    "dateAtTime": "{{date}} at {{time}}",
     "updatedAt": "Updated at",
     "upload": "Upload",
     "username": "Student ID",
@@ -258,8 +335,11 @@
     "virtualClassroom": "Virtual classroom",
     "virtualClassroom_plural": "Virtual classrooms",
     "visualization": "Visualization",
+    "warning": "Warning",
+    "withdraw": "Withdraw",
     "year": "year",
-    "yesterday": "Yesterday"
+    "yesterday": "Yesterday",
+    "sizeExc": "Excessive file size, maximum 32 MB"
   },
   "contactsScreen": {
     "cancelRecentSearch": "Remove",
@@ -303,36 +383,138 @@
     "emptyState": "There are no assignments here",
     "title": "Assignments"
   },
+  "courseColorPickerScreen": {
+    "accessibleColor": "Accessible colors",
+    "areYouSureMessage": "The color selected by the picker is not part of the tested palette and may not provide ideal contrast.",
+    "areYouSureTitle": "Do you want to proceed?",
+    "customColorTitle": "Custom colors",
+    "dontShowAgain": "Don't show again",
+    "title": "Pick a color"
+  },
   "courseDirectoryListItem": {
     "subtitle": "{{count}} file",
-    "subtitle_plural": "{{count}} files"
+    "subtitle_plural": "{{count}} files",
+    "fileCount": "{{count}} file",
+    "fileCount_plural": "{{count}} files",
+    "folderCount": "{{count}} folder",
+    "folderCount_plural": "{{count}} folders",
+    "empty": "Empty",
+    "unavailableDuringDownload": "folder not available during download"
   },
   "courseDirectoryScreen": {
+    "selectFiles": "Select files",
     "clearSearch": "Clear search",
     "emptyRootFolder": "There are no files",
     "emptyFolder": "The folder is empty",
     "noResult": "No results found",
     "navigateRecentFiles": "View recent",
-    "search": "Search"
+    "search": "Search",
+    "downloadSelected": "Download selected files",
+    "stopDownload": "Stop download"
   },
   "courseFileListItem": {
     "openFileError": "Cannot open the file.",
     "reDownloadFile": "Redownload file",
-    "fileSavedDocumentsPath": "File saved in the documents folder",
-    "fileSaved": "File saved in {{cachedFilePath}}"
+    "fileSavedPrefix": "File saved in"
   },
   "courseFilesTab": {
     "browseFiles": "Browse files",
     "empty": "There are no files",
     "navigateFolders": "Navigate folders",
     "recentSectionTitle": "Recent files",
-    "title": "Files"
+    "removeFilesTitle": "Remove files",
+    "removeFileConfirmation": "The file will be removed locally from your device. Do you want to continue?",
+    "removeFilesConfirmation": "The {{count}} files will be removed locally from your device. Do you want to continue?",
+    "title": "Files",
+    "updateDownloadedTitle": "Update downloaded files",
+    "updateDownloadedMessage": "{{count}} selected files are already downloaded. Do you want to update them?",
+    "updateDownloadedInfoTitle": "Download",
+    "updateDownloadedInfoMessage": "1 already downloaded file will be updated and 1 new file will be downloaded.",
+    "updateDownloadedInfoMessageOnlyUpdate": "1 already downloaded file will be updated.",
+    "updateDownloadedInfoMessageOnlyUpdates": "{{downloadedCount}} already downloaded files will be updated.",
+    "updateDownloadedInfoMessageOneUpdate": "1 already downloaded file will be updated and {{newCount}} new files will be downloaded.",
+    "updateDownloadedInfoMessageOneDownload": "{{downloadedCount}} already downloaded files will be updated and 1 new file will be downloaded.",
+    "updateDownloadedInfoMessages": "{{downloadedCount}} already downloaded files will be updated and {{newCount}} new files will be downloaded.",
+    "downloadOnlyNew": "New only",
+    "downloadAll": "Download all"
   },
   "courseGuideScreen": {
     "title": "Course guide"
   },
+  "courseStatisticsScreen": {
+    "title": "Statistics",
+    "subtitle": "Access exam statistics",
+    "noData": "Data not available",
+    "period": "Period",
+    "teacher": "Professor",
+    "enrolledExamTitle": "Passed exam",
+    "enrolledExamInfo": "Information on passing the exam",
+    "enrolledExamDetailTitle": "Exam passing details",
+    "enrolledExamDetailInfo": "Detailed information on passing the exam",
+    "examGradeDetailTitle": "Details of votes",
+    "examGradeDetailInfo": "Vote detail information",
+    "enrolledExamBottomSheet": {
+      "title": "Passed exam",
+      "content": "Statistics regarding the total number of exam passes with two types of display:",
+      "item1": {
+        "title": "Single",
+        "content": "statistics for the selected single year."
+      },
+      "item2": {
+        "title": "Comparative",
+        "content": "comparison between the selected year and the two previous years."
+      }
+    },
+    "enrolledExamDetailBottomSheet": {
+      "title": "Exam passing details",
+      "content": "Statistics regarding the number of exam passers divided into three subgroups:",
+      "item1": {
+        "title": "1st year students",
+        "content": " students who registered for the exam during their first year of attendance."
+      },
+      "item2": {
+        "title": "enrolled from the 2nd year onwards",
+        "content": " students who registered for the exam during their second or subsequent year of attendance."
+      }
+    },
+    "gradesDetailBottomSheet": {
+      "title": "Details of votes",
+      "content": "Statistics regarding the details of exam grades divided into three subgroups:",
+      "item1": {
+        "title": "1st year students",
+        "content": " students who registered for the exam during their first year of attendance."
+      },
+      "item2": {
+        "title": "enrolled in the 2nd year onwards",
+        "content": " students who registered for the exam during their second year of attendance onwards."
+      },
+      "item3": {
+        "title": "enrolled from the 3rd year onwards",
+        "content": " students who registered for the exam from the third year of attendance onwards."
+      }
+    },
+    "gradesDetailLegend": {
+      "averageGrade": "Average rating",
+      "firstYear": "Enrolled in the 1st year",
+      "otherYears": "Enrolled from the 2nd year onwards"
+    },
+    "enrolledExamChartLabel": {
+      "firstYear": "1st year",
+      "otherYears": "2nd year onwards"
+    },
+    "enrolledExamChartLegend": {
+      "passed": "Exam passed",
+      "failed": "Exam failed"
+    },
+    "enrolledExamVisualization": {
+      "title": "Visualization",
+      "single": "Single",
+      "compare": "Comparative",
+      "error": "Comparative view not available due to lack of data in previous periods"
+    }
+  },
   "courseHideEventScreen": {
-    "button": "Show in Agenda",
+    "button": "Show in agenda",
     "selectItems": "Select all"
   },
   "courseIconPickerScreen": {
@@ -340,7 +522,7 @@
   },
   "courseInfoTab": {
     "agendaSectionEmptyState": "This course has no entries in the agenda",
-    "agendaSectionTitle": "This course in the agenda",
+    "agendaSectionTitle": "in the agenda",
     "creditsLabel": "Credits",
     "linkDefaultTitle": "Link to",
     "linksSectionEmptyState": "There are no links related to the course",
@@ -349,7 +531,9 @@
     "staffSectionTitle": "Staff",
     "teacherLabel": "Teacher",
     "title": "Info",
-    "yearLabel": "Year"
+    "yearLabel": "Year",
+    "nextLectureLabel": "Course in agenda",
+    "nextLectureEmptyState": "No course found in agenda"
   },
   "courseLecturesTab": {
     "emptyState": "There are no lectures here",
@@ -357,34 +541,42 @@
     "virtualClassroomsSectionTitle": "Virtual classrooms"
   },
   "courseListItem": {
-    "courseWithoutDetailsAlertTitle": "This course doesn't have any details",
     "extra": "Extra APSP",
     "overbooking": "Overbooking"
   },
-  "courseNoticesTab": {
-    "emptyState": "There are no notices here",
-    "title": "Notices"
+  "courseNoAssignmentScreen": {
+    "message": "For the {{year}} academic year, news, materials and lecture calendar are currently unavailable for this activity/course. They may be made available later, if foreseen.",
+    "imessage": "For the {{year}} academic year, the organization of this course has not yet been completed. News, materials and lecture calendar are therefore currently unavailable.",
+    "messagePreviousEditions": "You can select a past edition to access already published contents.",
+    "previousEditions": "Previous editions",
+    "previousEditionsSubtitle": "Access previous contents",
+    "title": "Details not available",
+    "ititle": "Details not available yet"
   },
-  "courseStaffTab": {
-    "title": "Staff"
+  "courseNoticesTab": {
+    "emptyState": "There are no news here",
+    "title": "News"
   },
   "coursePreferencesScreen": {
     "cleanCacheConfirmMessage": "You'll have to re-download the files in order to view them",
     "cleanCacheFeedback": "Files were successfully deleted",
     "cleanCourseFiles": "Clean course files",
     "cleanCourseFilesSubtitle": "This will free approximately {{size}} of memory",
-    "colorSubtitle": "Select a color for the course",
-    "iconSubtitle": "Select an icon for the course",
-    "filesSubtitle": "New material added by collaborators",
+    "colorSubtitle": "Choose a color for the course",
+    "iconSubtitle": "Choose an icon for the course",
+    "filesSubtitle": "New material available",
     "hideInExtracts": "Hide in extracts",
-    "lecturesSubtitle": "New lectures added by collaborators",
-    "newsSubtitle": "Activities from collaborators",
+    "lecturesSubtitle": "New lectures available",
+    "noticesSubtitle": "News sent by the professor",
     "showInExtracts": "Show in extracts",
     "showInExtractsSubtitle": "In home screen and agenda",
-    "showExamCalls": "Show exam calls"
+    "shortName": "Short name",
+    "shortNameSubtitle": "Customize the course name in your calendar"
   },
   "courseScreen": {
-    "fileDownloadFailed": "The download failed. Please try again later."
+    "fileDownloadFailed": "The download failed. Please try again later.",
+    "fileIntegrityCheckFailed": "File integrity check failed. The downloaded file may be corrupted.",
+    "fileNotFound": "File not found on device. Please try downloading it again."
   },
   "courseVirtualClassroomScreen": {
     "liveCta": "Join live streaming",
@@ -401,6 +593,8 @@
     "total": "There are {{ total }} surveys"
   },
   "createTicketScreen": {
+    "duplicateMessage": "You have already created a similar ticket.",
+    "duplicateTitle": "Ticket already exists",
     "insert": "Insert ticket",
     "messageLabel": "Describe your problem and, if you want, attach a file",
     "sendTicket": "Send ticket",
@@ -425,7 +619,9 @@
     "period": "Period",
     "staff": "Staff",
     "title": "Course",
-    "tutoring": "Tutoring"
+    "tutoring": "Tutoring",
+    "statistics": "Statistics",
+    "statisticsSubtitle": "See exam statistics"
   },
   "degreeScreen": {
     "cohort": "Coorte",
@@ -510,7 +706,7 @@
     "requestDetailsTitle": "What dates would you recommend to the coordinator?",
     "responsibilityDeclaration": "I hereby declare that I take responsibility for the following.",
     "requestReason": "Enter your reasons for requesting a change of exam call date here",
-    "requestReasonTitle": "You can ask the college coordinator if you can change the date of your exam call",
+    "requestReasonTitle": "You can ask the course holder if you can change the date of your exam call",
     "screenTitle": "Exam call date change"
   },
   "examScreen": {
@@ -527,7 +723,9 @@
     "notAvailable": "Booking not available",
     "notes": "Notes",
     "title": "Exam call",
-    "noBookedCount": "Data not available"
+    "noBookedCount": "Data not available",
+    "requestReasonTitle": "Request reason",
+    "requestDetailsTitle": "Request details"
   },
   "examsScreen": {
     "emptyState": "There are no open exam calls",
@@ -592,21 +790,19 @@
     "passwordLabel": "Password",
     "passwordLabelAccessibility": "Enter your password here",
     "showPassword": "Show password",
-    "SSO": "Login with SSO",
     "title": "Log in with your polito.it credentials",
-    "unsupportedUserType": "This user type is not supported by PoliTO Faculty.",
-    "usernameLabel": "PoliTO username",
+    "unsupportedUserType": "User type not supported: only students can log in to PoliTO Students.",
+    "usernameLabel": "Student ID",
     "usernameLabelAccessibility": "Enter your username here",
-    "fcmUnsupported": "An error occurred during push notifications setup. This problem can be caused by the lack of Google Play Services on this device. It is possible to keep using this app, however push notifications won't be received."
-  },
-  "ssoScreen": {
-    "ssoButton": "Sign in with Single-Sign-On",
-    "ssoLink": "or sign in with your credentials"
+    "fcmUnsupported": "An error occurred during push notifications setup. This problem can be caused by the lack of Google Play Services on this device. It is possible to keep using this app, however push notifications won't be received.",
+    "SSO": "Login with SSO"
   },
   "messageScreen": {
     "backTitle": "Archive",
     "sender": "Sender",
-    "title": "Message"
+    "title": "Message",
+    "viewProvisionalGrade": "Go to transcript",
+    "viewProvisionalGradeDescription": "Check your provisional grade and take action"
   },
   "messagesScreen": {
     "empty": "You have no messages",
@@ -618,24 +814,12 @@
     "youHaveUnreadMessages": "You have {{total}} unread messages"
   },
   "messagingView": {
-    "pickFile": "Pick file",
+    "pickFile": "Pick file max 32MB",
     "pickFileHint": "From your device or from the cloud",
     "pickPhoto": "Pick image",
     "pickPhotoHint": "From your library",
     "takePhoto": "Take photo",
     "takePhotoHint": "Take one or more photos and generate a file"
-  },
-  "noticesScreen": {
-    "createdAt": "Published on ",
-    "eventStartTime": "Starts on ",
-    "information": "Information",
-    "logo": "Logo",
-    "title": "Notices & Events"
-  },
-  "notifications": {
-    "events": "Events",
-    "important": "Important",
-    "reservationPresence": "Reservations"
   },
   "newsScreen": {
     "createdAt": "Published on ",
@@ -643,6 +827,11 @@
     "information": "Information",
     "logo": "Logo",
     "title": "News & Events"
+  },
+  "notifications": {
+    "events": "Events",
+    "important": "Important",
+    "reservationPresence": "Reservations"
   },
   "notificationsScreen": {
     "title": "Notifications",
@@ -658,30 +847,9 @@
   },
   "offeringScreen": {
     "bachelor": "Bachelor degree",
-    "emptyMessage": "No course available",
+    "emptyState": "No course available",
     "master": "Master degree",
     "title": "Offering"
-  },
-  "onboardingScreen": {
-    "steps": {
-      "0": {
-        "content": "You can customize what you see and make your agenda more organized by choosing the courses to view, the colors and the icons.",
-        "title": "What has changed?"
-      },
-      "1": {
-        "content": "You will find your way around the Polytechnic more easily thanks to the new system of maps and filters to find what you are looking for.",
-        "title": "What has changed?"
-      },
-      "2": {
-        "content": "Your comments help us improve: you can send feedback on the new app by opening a ticket that will go directly to the development team.",
-        "title": "How to give feedback?"
-      },
-      "3": {
-        "content": "To have access to your Polito email, follow the “Configure your email” guide in the new “Guides” section.",
-        "title": "How to configure email?"
-      }
-    },
-    "title": "What's new"
   },
   "personScreen": {
     "call": "Call",
@@ -703,7 +871,8 @@
     "capacity_plural": "{{count}} seats",
     "placeNotFound": "Place not found",
     "title": "Place",
-    "placeDetail": "Place details"
+    "placeDetail": "Place detail",
+    "getDirections": "Obtain directions"
   },
   "placesScreen": {
     "changeFloor": "Change floor",
@@ -727,11 +896,18 @@
       "closed": "Closed",
       "graduated": "Graduated"
     },
+    "cohort": "First year of enrollment",
     "course": "Course",
     "enrollmentYear": "Enrollment year {{- enrollmentYear}}",
     "notifications": "Notifications archive",
+    "qrCode": "QR code",
+    "qrWarning": "Do not share or save screenshots: any improper use remains your responsibility.",
+    "appInfo": "App info",
     "settings": "Settings",
+    "showQr": "Show QR",
     "smartCard": "Smartcard",
+    "smartCardTitle": "SMART CARD",
+    "studentId": "Student ID",
     "title": "Profile",
     "trainingOffer": "Training offer"
   },
@@ -741,8 +917,13 @@
     "acceptGradeFeedback": "The evaluation has been recorded, it will appear in the transcript",
     "contactProfessorCta": "Contact the teacher",
     "rejectGradeConfirmMessage": "By rejecting this evaluation you will no longer be able to change your decision",
-    "rejectGradeCta": "Reject the evaluation by: <br><b>{{date}}</b>",
+    "rejectGradeCta": "Reject the evaluation by: <br/><b>{{date}}</b>",
     "rejectGradeFeedback": "Evaluation rejected, it will be recorded in the next few hours",
+    "teacherMessage": {
+      "title": "Professor's message",
+      "readMore": " more",
+      "readLess": " less"
+    },
     "title": "Evaluation"
   },
   "recordedGradeScreen": {
@@ -750,7 +931,7 @@
     "recordedGradeTitle": "Recorded grade",
     "staff": "Staff",
     "teacher": "Holder",
-    "textModal": "Having taken the exam by the first useful session, you are awarded an additional score of 0.5 out of a maximum of 4.\nYou can consult your total on-time points on career",
+    "textModal": "Having taken the exam by the first useful session, you are awarded an additional score of 0.5, which will be added to your final grade.\nYou can consult your total on-time points on career.\nMore information is available in the Student Guide.",
     "titleOnTimePoint": "On-time Exam points",
     "ctaButtonModal": "Access your career"
   },
@@ -763,12 +944,63 @@
     "subTitleTwo": "Operational services",
     "title": "Services"
   },
+  "appInfoScreen": {
+    "title": "App info",
+    "whatsNew": "What's new",
+    "news": "News",
+    "whatsNewEmpty": "There are no news about the app",
+    "showAll": "Show all",
+    "gotIt": "Got it!",
+    "daysAgo": "{{count}} days ago",
+    "recentCommunications": "Recent Communications",
+    "recentCommunicationsEmpty": "There are no recent communications",
+    "feedback": "Feedback",
+    "reportProblemTitle": "Something not working?",
+    "reportProblemSubtitle": "Report a problem in the app",
+    "suggestionTitle": "Have a suggestion?",
+    "suggestionSubtitle": "Tell us how we can improve",
+    "githubTitle": "GitHub repository",
+    "githubSubtitle": "Go to the github page of Students App",
+    "version": "Version: {{version}} ({{build}})",
+    "showAllHint": "Opens the full list of app news",
+    "openNewsHint": "Opens the news details",
+    "openCommunicationHint": "Opens the communication details",
+    "reportProblemHint": "Opens a ticket to report a problem",
+    "suggestionHint": "Opens a ticket to send a suggestion",
+    "gotItHint": "Closes this news",
+    "whatsNewListLabel": "{{count}} news",
+    "whatsNewListLoaded": "News list loaded",
+    "whatsNewLoading": "Loading news",
+    "recentCommunicationsListLabel": "Recent communications",
+    "recentCommunicationsLoading": "Loading communications",
+    "recentCommunicationsListLoaded": "Communications list loaded",
+    "recentCommunicationsListCount": "{{count}} communications",
+    "feedbackListLabel": "Feedback options"
+  },
   "settingsScreen": {
     "appVersion": "Version {{version}}",
     "cleanCacheConfirmMessage": "You will need to download files again to be able to open them",
     "openLanguageMenu": "Tap twice to open the language selection menu",
     "openThemeMenu": "Tap twice to open the theme selection menu",
-    "title": "Settings"
+    "title": "Settings",
+    "securityTitle": "Security",
+    "authenticatorTitle": "PoliTO Authenticator",
+    "storageTitle": "File storage",
+    "storageInternal": "App internal",
+    "storageCustom": "Custom path",
+    "storageInternalDescription": "Files are saved in the app's private folder",
+    "storageCustomDescription": "Files are also copied to the chosen folder",
+    "storageChangeConfirmMessage": "All locally downloaded course files will be removed. You will need to re-download them if you confirm.",
+    "storageChangeConfirmTitle": "Change storage location?",
+    "storageChanging": "Changing storage...",
+    "storageCustomSet": "Custom folder set",
+    "storageInternalSet": "Internal storage set",
+    "storageMovingFiles": "Moving files...",
+    "storageMovedFiles": "{{count}} files moved"
+  },
+  "ssoScreen": {
+    "ssoButton": "Sign in with Single-Sign-On",
+    "ssoLink": "or sign in with your credentials"
   },
   "surveysScreen": {
     "compiledEmptyState": "There are no compiled surveys",
@@ -777,9 +1009,36 @@
     "toBeCompiledEmptyState": "There are no surveys to be compiled",
     "toBeCompiledTitle": "Surveys to be compiled"
   },
+  "graduationCodeScreen": {
+    "dateTime": "Date and time",
+    "entries": "Entries used",
+    "entriesValue": "{{used}}/{{max}} entries used",
+    "instruction": "Show this QR code for each participant in your group including yourself (maximum {{max}} accesses)",
+    "location": "Location",
+    "openMap": "Show in Places",
+    "pdf": {
+      "admissions": "Entries:",
+      "accessInfo": "Access information:",
+      "codeId": "Code ID:",
+      "date": "Date:",
+      "description": "Description:",
+      "event": "Event:",
+      "footer": "Politecnico di Torino — automatically generated document",
+      "instruction": "Show this QR code at the event entrance for each participant in your group including yourself (maximum {{max}} accesses)",
+      "map": "Event location:",
+      "maxAdmissions": "Maximum {{max}} participants",
+      "qrTitle": "Your entry QR code"
+    },
+    "qrCode": "QR code",
+    "share": "Share",
+    "shareFailure": "Unable to share the PDF: {{reason}}",
+    "title": "Graduation session",
+    "validUntil": "Valid until {{date}} at {{time}}"
+  },
   "teachingScreen": {
-    "allCoursesHidden": "You've hidden all your courses",
+    "allCoursesHidden": "There are no visible courses",
     "cpdTitle": "CPD Surveys",
+    "eventTitle": "QR Code Event Passes",
     "title": "Teaching"
   },
   "theme": {
@@ -807,28 +1066,74 @@
     "headerBackTitle": "Tickets",
     "new": "New ticket",
     "pickFileTitle": "You can include one attachment per message",
+    "virtualOperator": "VIRTUAL OPERATOR",
+    "feedbackTitle": "You have spoken with a virtual operator",
+    "feedbackDescription": "This new service was created to give you faster and more effective support. If you need further assistance, our team will respond to you as soon as possible!",
+    "feedbackQuestion": "Are you satisfied with the answer?",
     "reply": "Reply",
+    "sendFirstMessage": "Ask your question",
     "sendError": "There was an error while sending the message. Try again.",
     "ticketNumber": "Ticket number",
     "title": "Ticket",
-    "youCanReopenTheTicket": "You can reopen the ticket at any time by submitting a reply"
+    "youCanReopenTheTicket": "You can reopen the ticket at any time by submitting a reply",
+    "resolveQuestion": "Was this answer helpful?",
+    "resolveCta": "Yes, resolve the ticket",
+    "resolveConfirmTitle": "Are you sure?",
+    "resolveConfirmMessage": "By confirming your choice the ticket will be resolved, and it will no longer be possible to send further replies.",
+    "rateBarTitle": "The ticket has been resolved",
+    "rateBarSubtitle": "Rate how the ticket was handled and the quality of the assistance you received. Your feedback helps us improve our service.",
+    "rateBarCta": "Send feedback",
+    "infoModalTitle": "Ticket details",
+    "markAsResolved": "Mark as resolved",
+    "infoResolveHint": "If the problem is solved before you receive a reply, we recommend marking the ticket as resolved. This way you help the office focus on requests that are still open.",
+    "feedbackInfoTitle": "Feedback sent",
+    "feedbackInfoRatingPrefix": "You sent a rating of",
+    "feedbackInfoStars": "{{count}} star",
+    "feedbackInfoStars_plural": "{{count}} stars",
+    "feedbackInfoOnDate": "on",
+    "feedbackInfoAtTime": "at",
+    "feedbackInfoThanks": "Thanks for your feedback!",
+    "autoResolvedSubtitle": "Great, your request has been resolved!",
+    "autoResolvedHint": "To submit a new request, open a new ticket!",
+    "autoResolvedBarTitle": "The ticket was automatically resolved",
+    "autoResolvedBarSubtitle": "The ticket was closed after 15 days of inactivity. Tell us about your experience: your feedback helps us improve the service.",
+    "duplicateBarTitle": "Request handled in another ticket",
+    "duplicateBarSubtitle": "Your request has already been handled in another ticket. Check the linked ticket to read the reply and continue the conversation.",
+    "duplicateBarCta": "Go to ticket",
+    "waitingOperatorBarTitle": "Waiting for an operator",
+    "waitingOperatorBarSubtitle": "Since the automatic response was not helpful, your request has been forwarded to one of our operators."
+  },
+  "ticketResolvedScreen": {
+    "title": "Ticket resolved",
+    "rateQuestion": "How would you rate our service?",
+    "rateValue": "{{value}} stars",
+    "commentLabel": "Comment",
+    "commentPlaceholder": "Write your comment here",
+    "minCharsHint": "Enter at least {{count}} character",
+    "minCharsHint_plural": "Enter at least {{count}} characters",
+    "remainingCharsHint": "{{count}} character missing",
+    "remainingCharsHint_plural": "{{count}} characters missing",
+    "sendFeedback": "Send feedback"
   },
   "tickets": {
-    "close": "Close ticket",
-    "closeTip": "Are you sure you want to close this ticket?",
-    "menuAction": "Ticket actions",
     "status": {
+      "autoresolved": "Auto-resolved",
       "closed": "Closed",
+      "duplicate": "Duplicate",
+      "incoming": "Incoming",
       "new": "Open",
-      "pending": "Pending"
+      "open": "Open",
+      "pending": "Pending",
+      "resolved": "Resolved",
+      "waitingUser": "Pending"
     }
   },
   "ticketsScreen": {
     "addNew": "Add ticket",
-    "closed": "Closed tickets",
-    "closedEmptyState": "There are no closed tickets",
-    "openEmptyState": "There are no open tickets",
-    "opened": "Open tickets",
+    "emptyState": "There are no tickets",
+    "insertFeedback": "Insert feedback",
+    "myTickets": "My tickets",
+    "openedOn": "Opened on {{date}}",
     "title": "Ticket"
   },
   "transcriptGradeScreen": {
@@ -842,7 +1147,7 @@
     "provisionalTitle": "Provisional",
     "recordedTitle": "Recorded",
     "rejectedSubtitle": "Rejected on {{-date}} at {{-time}}",
-    "rejectionCountdown": "Rejectable by: <b>{{hours}}</b>",
+    "rejectionCountdown": "Rejectable by:",
     "title": "Grades",
     "total": "There are {{total}} grades"
   },
@@ -850,7 +1155,6 @@
     "acquiredCreditsLabel": "Acquired credits",
     "attendedCreditsLabel": "Attended credits",
     "averages": "Averages",
-    "averagesAndGrades": "Averages and grades",
     "averageLabel": "Average grade for admission to the Final Examination",
     "finalAverageLabelDescription": {
       "description": "It is the average grade, weighted according to the credits relating to each exam with a grade*, adjusted for the {{-excludedCreditsNumber}} worst credits",
@@ -866,7 +1170,7 @@
     "NBDescription": "These definitions are indicative. To find out more, refer to the Student Guide.\nOnly graded exams are considered in all average grade above.",
     "onTimeScores": "On-time Exams points",
     "pointTitle": "Scores",
-    "pointModal": "The total of the Exam on-time points earned. This value can never exceed the maximum allowed by the degree program.\nTo find out more, refer to the Student Guide.",
+    "pointModal": "The total of the Exam on-time points earned. This value can never exceed the maximum allowed by the degree program.\nMore information is available in the Student Guide",
     "thisYear": "This academic year",
     "title": "Career",
     "weightedAverageLabelDescription": {
@@ -890,216 +1194,10 @@
   "videoPlayer": {
     "speedSectionTitle": "Speed"
   },
-  "other": {
-    "personalInfo": "Personal info",
-    "residence": "Residence",
-    "fiscalResidence": "Fiscal residence",
-    "telephone": "Telephone",
-    "privateMail": "Private Mail",
-    "publications": "Publications",
-    "settings": "Settings",
-    "currentCourses": "Current year courses",
-    "other": "Other",
-    "profile": "Profile",
-    "modifyProfile": "Modify Profile",
-    "contacts": "Contacts",
-    "refreshProfile": "Refresh Profile",
-    "services": "Services",
-    "digitalSignature": "Digital Signature",
-    "reportsFault": "Report Fault",
-    "enterResidence": "Enter your residence",
-    "enterFiscalResidence": "Enter your fiscal residence",
-    "enterTelephone": "Enter your telephone",
-    "enterMail": "Enter your mail",
-    "enterPrivateMail": "Enter your private mail",
-    "places": "Places",
-    "bookPlaces": "Book Places",
-    "support": "Audio-video support in the classroom",
-    "lookForPersone": "Look for someone...",
-    "noPersona": "No one found",
-    "preferred": "Preferred",
-    "otherInfo": "Other information",
-    "currentYearCourses": "Current year courses",
-    "toBeSigned": "To be signed",
-    "signedByYou": "Signed by you",
-    "waitingForSigns": "Waiting signs",
-    "completedSigns": "Completed signs",
-    "toBeSignedUntil": "To be signed until",
-    "uploadedBy": "Uploaded by",
-    "sign": "Sign",
-    "showPrev": "Show Preview",
-    "waiting": "waiting",
-    "resolved": "resolved",
-    "rejected": "rejected",
-    "newReport": "New report",
-    "report": "Report",
-    "placeOfFault": "Place of the fault",
-    "details": "Details",
-    "cancelReport": "Cancel Report",
-    "zone": "Zone",
-    "assignedRoom": "Assigned Room",
-    "newReportFault": "New Report Fault",
-    "selectPlace": "Select Place",
-    "selectDate": "Select Date",
-    "selectSlot": "Select slot",
-    "selectDeskType": "Select desk type",
-    "DeskType": "Desk type",
-    "startTime": "Start time",
-    "endTime": "End time",
-    "desk1": "Equipped desk ",
-    "desk2": "Advanced equipped desk",
-    "desk3": "Table Box",
-    "desk4": "Wall Box",
-    "notImportant": "Not important",
-    "enterCapacity": "Enter capacity",
-    "selectRoomSite": "Select room site",
-    "requestReason": "Request reason",
-    "sendRequest": "Send Request",
-    "describeFault": "Describe the fault",
-    "enterDetails": "Enter details",
-    "noSelection": "No selection",
-    "date": "Date",
-    "sendReport": "Send report",
-    "requestRoom": "Request room",
-    "requestEventsPlaces": "Request events places",
-    "bookStructurePlaces": "Book structure places",
-    "request": "Request",
-    "newRequest": "New request",
-    "requirements": "Requirements",
-    "capacity": "Room Capacity",
-    "powerSockets": "Power Sockets",
-    "cancelRequest": "Cancel Request",
-    "accepted": "accepted",
-    "deskType": "Desk type",
-    "expectedParticipants": "Expected participants",
-    "enterNumberOfParticipants": "Enter number of participants",
-    "selectLocal": "Select local",
-    "booking": "Booking",
-    "local": "Local",
-    "selectBefore": "Select date and time slots before",
-    "book": "Book",
-    "audiovideoSupport": "Audio-video support",
-    "avtext1": "Reporting problems and faults related to audio-video systems",
-    "avtext2": "Monday to Friday",
-    "avtext3": "AUDIOVISUAL SYSTEMS",
-    "avtext4": "Call 5003 from an internal phone",
-    "avtext5": "or",
-    "myCourses": "My Courses",
-    "managedCourses": "Managed Courses",
-    "appeals": "Exam calls",
-    "showMore": "Show More",
-    "period": "Period",
-    "today": "Today",
-    "enrolledStudents": "Enrolled Students",
-    "students": "Students",
-    "managingAccesses": "Manage Accesses",
-    "modify": "Modify",
-    "showFolders": "Show Folders",
-    "showFiles": "Show Files",
-    "searchForStudent": "Search by Name or ID",
-    "addStudent": "Add Students",
-    "selectStudents": "Select Students",
-    "noFilters": "No Filters",
-    "currentY": "Current Year",
-    "notExaminated": "Not Examined",
-    "Examinated": "Examined",
-    "delete": "Delete",
-    "download": "Download",
-    "owner": "Owner",
-    "collaborator": "Collaborator",
-    "canDelete": "Can Delete",
-    "canRead": "Can Read",
-    "addCollaborator": "Add Collaborator",
-    "courseAccess": "Course Access",
-    "canEdit": "Can Edit",
-    "removeCollaborator": "Remove Collaborator",
-    "confirm": "Confirm",
-    "createNewNotice": "Create New Notice",
-    "title": "Title",
-    "description": "Description",
-    "setValidity": "Set Validity",
-    "startDate": "Start Date",
-    "endDate": "End Date",
-    "publishNotice": "Publish Notice",
-    "expiresOn": "Expires On",
-    "visibility": "Visibility",
-    "visibleToAll": "Visible to All",
-    "hiddenFromStudents": "Hidden from Students",
-    "lesson": "Lesson",
-    "topic": "Topic",
-    "additionalInformation": "Additional Information",
-    "lessonRoom": "Lesson Room",
-    "contact": "Contact",
-    "degreeCourse": "Degree Course",
-    "passedExams": "Passed Exams",
-    "uploadMaterial": "Upload Material",
-    "folder": "Folder",
-    "selectDirectory": "Select Directory",
-    "uploadFile": "Upload File",
-    "upload": "Upload",
-    "createLesson": "Create Lesson",
-    "selectType": "Select Type",
-    "enterTopic": "Enter Topic",
-    "selectRoom": "Select Room",
-    "selectLanguage": "Select Language",
-    "roomAndLanguage": "Room and Language",
-    "lessonTime": "Lesson Time",
-    "selectStaff": "Select Staff",
-    "you": "You",
-    "publishLesson": "Publish Lesson",
-    "never": "Never",
-    "insertTitle": "Insert title",
-    "insertDescription": "Insert description",
-    "type": "Type",
-    "selectAll": "Select all",
-    "contactSelectedStudents": "Contact selected students",
-    "appeal": "Exam Call",
-    "appealInfo": "Exam call info",
-    "examDate": "Exam date",
-    "bookingDeadline": "Booking deadline",
-    "modality": "Modality",
-    "place": "Place",
-    "open": "Open",
-    "closed": "Closed",
-    "oral": "Oral",
-    "written": "Written",
-    "numberOfBooked": "Number of booked",
-    "lookForStudent": "Look for student...",
-    "createEvent": "Create event",
-    "eventType": "Event type",
-    "appointment": "Appointment",
-    "uploadEvent": "Upload event",
-    "refresh": "Refresh",
-    "weeklyLayout": "Weekly layout",
-    "deleteFromAgenda": "Delete from agenda",
-    "subject": "Subject",
-    "setDate": "Set date",
-    "alertTextAgenda": "Do you want to add this event to the Agenda?",
-    "alertTextAgenda2": "Are you sure to delete this element from Agenda?",
-    "error": "Error",
-    "insertValidCapacity": "Insert a valid capacity",
-    "alertBooking": "Are you sure to send booking request?",
-    "alertBooking2": "Are you sure to cancel this booking?",
-    "alertSegnalation": "Are you sure to cancel this segnalation?",
-    "alertSegnalation2": "Are you sure to send this segnalation?",
-    "alertSignature": "Are you sure to sign this document?",
-    "verify": "Verify",
-    "OTPPIN": "OTP or PIN not valid",
-    "alertFile": "Are you sure to upload this file?",
-    "alertFile2": "Are you sure to delete this file?",
-    "alertLecture": "Are you sure to upload this lesson?",
-    "alertStaffAccess": "Are you sure to set the access level to ",
-    "alertStaffAccess2": "Are you sure to remove ",
-    "alertStaffAccess3": " from course?",
-    "alertStaffAccess4": "this collaborator",
-    "alertNotice": "Are you sure to publish this notice?",
-    "alertNotice2": "Are you sure to delete this notice?",
-    "alertAssignment": "Are you sure to delete this assignment?",
-    "publish": "Publish",
-    "add": "Add",
-    "lookForPeople": "Look for people...",
-    "renderingToMail": "Rendering to mail...",
-    "examInfo": "Exam info",
-    "modifyLecture": "Modify Lecture"
+  "courseShortNameModal": {
+    "title": "Edit short name",
+    "description": "Choose a short name to easily recognize the course in your calendar",
+    "label": "Short name",
+    "counter": "{{count}} of {{max}} characters"
   }
 }
