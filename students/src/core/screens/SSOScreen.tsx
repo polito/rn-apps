@@ -1,10 +1,9 @@
 import { useAuth } from '@polito/lib/features/auth';
-import { SSOScreen as SharedSSOScreen } from '@polito/lib/ui';
+import { PolitoLogo, SSOScreen as SharedSSOScreen } from '@polito/lib/ui';
 import { RouteProp, useRoute } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { GuestStackParamList } from '~/core/components/GuestNavigator.tsx';
-import { PolitoLogo } from '~/core/components/Logo.tsx';
 
 type Props = NativeStackScreenProps<GuestStackParamList, 'SSO'>;
 

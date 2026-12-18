@@ -49,6 +49,7 @@ export * from './ModalContent';
 export * from './OverviewList';
 export * from './PersonListItem';
 export * from './PillButton';
+export * from './PolitoLogo';
 export * from './PillDropdownActivator';
 export * from './PillIconButton';
 export * from './RadioGroup';

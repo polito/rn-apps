@@ -17,6 +17,7 @@ import {
   CtaButton,
   IconButton,
   OverviewList,
+  PolitoLogo,
   Row,
   Section,
   Text,
@@ -25,8 +26,6 @@ import {
   useStylesheet,
   useTheme,
 } from '@polito/lib/ui';
-
-import { PolitoLogo } from '~/core/components/Logo.tsx';
 
 export const LoginScreen = () => {
   const { t } = useTranslation();

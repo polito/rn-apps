@@ -17,6 +17,7 @@ import {
   CtaButton,
   IconButton,
   OverviewList,
+  PolitoLogo,
   Row,
   Section,
   Text,
@@ -25,8 +26,6 @@ import {
   useStylesheet,
   useTheme,
 } from '@polito/lib/ui';
-
-import { Logo } from '../components/Logo';
 
 export const LoginScreen = () => {
   const { t } = useTranslation();
@@ -48,7 +47,7 @@ export const LoginScreen = () => {
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.logoContainer}>
-        <Logo />
+        <PolitoLogo width="100%" height="100%" />
       </View>
       <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
         <Section style={styles.section}>
@@ -128,7 +127,9 @@ export const LoginScreen = () => {
 const createStyles = ({ spacing, fontSizes }: Theme) =>
   StyleSheet.create({
     logoContainer: {
-      alignItems: 'center',
+      width: '30%',
+      aspectRatio: 120 / 168,
+      alignSelf: 'center',
       marginTop: spacing[24],
     },
     section: {
