@@ -43,7 +43,7 @@ import { getFcmToken } from './core/utils/firebase';
 extendSuperJSON();
 library.add(fas, far, fab);
 
-Mapbox.setAccessToken(process.env.EXPO_PUBLIC_MAPBOX_TOKEN! || 'no_token');
+Mapbox.setAccessToken(process.env.EXPO_PUBLIC_MAPBOX_TOKEN || 'no_token');
 
 i18n.use(initReactI18next).init({
   compatibilityJSON: 'v3',
@@ -66,8 +66,6 @@ initSentry({
   dist: DeviceInfo.getBuildNumber(),
   environment: process.env.NODE_ENV,
 });
-
-extendSuperJSON();
 
 const appConfig = {
   id: 'students',

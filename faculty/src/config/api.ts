@@ -1,4 +1,3 @@
-import { API_BASE_PATH } from '@env';
 import {
   Configuration as AuthConfiguration,
   DefaultConfig as AuthDefaultConfig,
@@ -10,6 +9,8 @@ import {
   ConfigurationParameters,
   DefaultConfig,
 } from '@polito/student-api-client';
+
+const API_BASE_PATH = process.env.EXPO_PUBLIC_API_BASE_PATH;
 
 export const updateGlobalApiConfiguration = ({
   token,

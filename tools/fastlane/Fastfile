@@ -26,11 +26,10 @@ end
 def prepare_native_project(app, platform, clean = true)
     UI.user_error!("Unsupported platform: #{platform}") unless %w[android ios].include?(platform)
 
-    # Students uses Expo CNG. Base and Faculty still use checked-in native projects.
-    return unless app == "students"
+    UI.user_error!("Unsupported app: #{app}") unless %w[students faculty base].include?(app)
 
     Dir.chdir(@monorepo_root) do
-        sh("NODE_ENV=production npm --workspace=students run prebuild -- --platform #{platform}#{clean ? ' --clean' : ''}")
+        sh("NODE_ENV=production npm --workspace=#{app} run prebuild -- --platform #{platform}#{clean ? ' --clean' : ''}")
     end
 
     sentry_properties_path = ENV["SENTRY_PROPERTIES_PATH"]
@@ -40,7 +39,7 @@ def prepare_native_project(app, platform, clean = true)
 end
 
 def ios_project_name(app)
-    app == "students" ? "PoliTOStudents" : app
+    "PoliTO#{app.capitalize}"
 end
 
 # -------------------------------------------
@@ -98,28 +97,26 @@ private_lane :build_native do |options|
                 readonly: true,
                 git_private_key: ENV['MATCH_GIT_PRIVATE_KEY']
             )
-            if app == "students"
-                profile_options = {
-                    app_identifier: app_identifier,
-                    type: Match.profile_type_sym(signing_type)
-                }
-                team_id = ENV[Match::Utils.environment_variable_name_team_id(**profile_options)]
-                profile_name = ENV[Match::Utils.environment_variable_name_profile_name(**profile_options)]
-                if team_id.to_s.empty? || profile_name.to_s.empty?
-                    UI.user_error!("Match did not provide an App Store profile and team for #{app_identifier}")
-                end
-
-                update_code_signing_settings(
-                    path: "#{app_ios_dir}/#{project_name}.xcodeproj",
-                    use_automatic_signing: false,
-                    targets: [project_name],
-                    build_configurations: ["Release"],
-                    sdk: "iphoneos*",
-                    team_id: team_id,
-                    code_sign_identity: "Apple Distribution",
-                    profile_name: profile_name
-                )
+            profile_options = {
+                app_identifier: app_identifier,
+                type: Match.profile_type_sym(signing_type)
+            }
+            team_id = ENV[Match::Utils.environment_variable_name_team_id(**profile_options)]
+            profile_name = ENV[Match::Utils.environment_variable_name_profile_name(**profile_options)]
+            if team_id.to_s.empty? || profile_name.to_s.empty?
+                UI.user_error!("Match did not provide an App Store profile and team for #{app_identifier}")
             end
+
+            update_code_signing_settings(
+                path: "#{app_ios_dir}/#{project_name}.xcodeproj",
+                use_automatic_signing: false,
+                targets: [project_name],
+                build_configurations: ["Release"],
+                sdk: "iphoneos*",
+                team_id: team_id,
+                code_sign_identity: "Apple Distribution",
+                profile_name: profile_name
+            )
             build_app(
                 scheme: project_name,
                 export_method: "app-store",

@@ -27,7 +27,6 @@ const App = () => {
   return (
     <SafeAreaProvider>
       <SplashProvider>
-        {/* Provide the app-specific preference key lists and types */}
         <FeedbackProvider>
           <AppContent />
         </FeedbackProvider>

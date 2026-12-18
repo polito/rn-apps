@@ -27,6 +27,7 @@
     "students:prebuild": "npm --workspace=students run prebuild --",
     "faculty:ios": "npm --workspace=faculty run ios",
     "faculty:android": "npm --workspace=faculty run android",
+    "faculty:prebuild": "npm --workspace=faculty run prebuild",
     "base:ios": "npm --workspace=base run ios",
     "base:android": "npm --workspace=base run android",
     "base:prebuild": "npm --workspace=base run prebuild --",

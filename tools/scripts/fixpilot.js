@@ -60,13 +60,10 @@ try {
   const rubyVerFile = fs.readFileSync('.ruby-version', 'utf-8').trim();
   const rubyVersion = execSync('ruby -e "puts RUBY_VERSION"').toString().trim();
   if (rubyVersion !== rubyVerFile) {
-  if (rubyVersion !== rubyVerFile) {
     console.log(
-      `⚠️  Ruby version ${rubyVersion} does not match Gemfile version ${rubyVerFile}.`,
       `⚠️  Ruby version ${rubyVersion} does not match Gemfile version ${rubyVerFile}.`,
     );
     console.log(
-      `Use rvm install 'ruby-${rubyVerFile}' && rvm use to switch to the correct version.`,
       `Use rvm install 'ruby-${rubyVerFile}' && rvm use to switch to the correct version.`,
     );
     process.exit(1);
@@ -130,7 +127,6 @@ try {
       process.chdir(iosPath);
       console.log(`📦 Installing pods for workspace: ${workspace}`);
       try {
-        run('bundle exec pod install', undefined, false); //TO DO: remove when we switch also faculty and base to expo CNG
         run('bundle exec pod install', undefined, false); //TO DO: remove when we switch also faculty and base to expo CNG
       } catch (error) {
         console.log(

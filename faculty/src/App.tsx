@@ -1,8 +1,8 @@
 import { initReactI18next } from 'react-i18next';
 import { LogBox } from 'react-native';
+import DeviceInfo from 'react-native-device-info';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { APP_VERSION, BUILD_NO } from '@env';
 import { AuthApi } from '@polito/auth-api-client';
 import {
   ApiProvider,
@@ -59,12 +59,12 @@ initSentry({
   dsn: '', // TODO: add SENTRY_DSN when available
   enabled: isEnvProduction,
   appName: 'faculty',
-  version: APP_VERSION,
-  dist: BUILD_NO,
+  version: DeviceInfo.getVersion(),
+  dist: DeviceInfo.getBuildNumber(),
   environment: process.env.NODE_ENV || 'development',
 });
 
-Mapbox.setAccessToken(process.env.MAPBOX_TOKEN! || 'no_token');
+Mapbox.setAccessToken(process.env.EXPO_PUBLIC_MAPBOX_TOKEN || 'no_token');
 
 const appConfig = {
   id: 'faculty',
