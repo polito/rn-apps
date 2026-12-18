@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet } from 'react-native';
+import { Alert, Platform, StyleSheet } from 'react-native';
 
-import { faCog } from '@fortawesome/free-solid-svg-icons';
+import { faClock, faCog } from '@fortawesome/free-solid-svg-icons';
 import {
+  EmptyState,
   IconButton,
   Text,
   TopTabBar,
@@ -23,7 +24,6 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCourses } from '../../core/contexts/CoursesContext';
 import { FileNavigator } from '../../features/files/navigation/FileNavigator';
 import { StudentsNavigator } from '../../features/students';
-import { CourseAssignmentsTab } from './CourseAssignmentsTab';
 import { CourseContext } from './CourseContext';
 import { CourseInfoScreen } from './CourseInfoScreen';
 // why: register and staff tabs hidden until they are developed
@@ -35,7 +35,7 @@ import { TeachingStackParamList } from './TeachingNavigator';
 
 export interface CourseTabsParamList
   extends ParamListBase, TeachingStackParamList {
-  CourseInfoScreen: { courseId?: number } | undefined;
+  CourseInfoScreen: { courseId?: number; uniqueShortcode?: string } | undefined;
   CourseStaffScreen: undefined;
   CourseNoticesScreen: undefined;
   CourseFilesScreen: undefined;
@@ -65,7 +65,17 @@ const CourseTopTabBar = (props: MaterialTopTabBarProps) => {
     return null;
   }
 
-  return <TopTabBar {...props} />;
+  return <TopTabBar {...props} disabledRoutes={['CourseAssignmentsScreen']} />;
+};
+
+const ComingSoonTab = () => {
+  const { t } = useTranslation();
+  return (
+    <EmptyState
+      icon={faClock}
+      message={t('bookingsScreen.bookEventComingSoon')}
+    />
+  );
 };
 
 type Props = NativeStackScreenProps<CourseSharedScreensParamList, 'Course'>;
@@ -79,6 +89,11 @@ export const CourseNavigator = ({ navigation, route }: Props) => {
   const courseId = route.params?.id ?? selectedCourse?.id;
   const uniqueShortcode =
     route.params?.uniqueShortcode ?? selectedCourse?.code ?? '';
+  const showAssignmentsComingSoon = () =>
+    Alert.alert(
+      t('common.comingSoon'),
+      t('bookingsScreen.bookEventComingSoon'),
+    );
 
   useEffect(() => {
     navigation.setOptions({
@@ -126,7 +141,7 @@ export const CourseNavigator = ({ navigation, route }: Props) => {
         <TopTabs.Screen
           name="CourseInfoScreen"
           component={CourseInfoScreen}
-          initialParams={{ courseId: route.params?.id }}
+          initialParams={{ courseId: route.params?.id, uniqueShortcode }}
           options={{ title: t('courseInfoTab.title') }}
         />
         {/* why: staff tab hidden until it is developed
@@ -160,8 +175,17 @@ export const CourseNavigator = ({ navigation, route }: Props) => {
         />
         <TopTabs.Screen
           name="CourseAssignmentsScreen"
-          component={CourseAssignmentsTab}
+          component={ComingSoonTab}
           options={{ title: t('courseAssignmentsTab.title') }}
+          listeners={({ navigation: tabNavigation }) => ({
+            tabPress: event => {
+              event.preventDefault();
+              showAssignmentsComingSoon();
+            },
+            focus: () => {
+              tabNavigation.navigate('CourseStudentsScreen');
+            },
+          })}
         />
       </TopTabs.Navigator>
     </CourseContext.Provider>

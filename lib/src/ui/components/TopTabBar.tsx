@@ -14,7 +14,8 @@ export const TopTabBar = ({
   state,
   descriptors,
   navigation,
-}: MaterialTopTabBarProps) => {
+  disabledRoutes,
+}: MaterialTopTabBarProps & { disabledRoutes?: string[] }) => {
   const { accessibility } = usePreferencesContext();
   const scrollViewRef = useRef<ScrollView>(null);
   const containerWidth = useRef(0);
@@ -49,6 +50,7 @@ export const TopTabBar = ({
                 : route.name;
 
           const isFocused = state.index === index;
+          const isDisabled = disabledRoutes?.includes(route.name) ?? false;
 
           const onPress = () => {
             const event = navigation.emit({
@@ -90,17 +92,19 @@ export const TopTabBar = ({
             <Tab
               key={route.key}
               selected={isFocused}
+              accessibilityState={{ selected: isFocused, disabled: isDisabled }}
               accessibilityLabel={options.tabBarAccessibilityLabel}
               testID={route.key}
               onPress={onPress}
               onLongPress={onLongPress}
               onLayout={onTabLayout}
               badge={badgeText}
-              style={
+              style={[
                 accessibility?.fontSize && accessibility.fontSize > 125
                   ? { paddingVertical: 0 }
-                  : undefined
-              }
+                  : undefined,
+                isDisabled && { opacity: 0.5 },
+              ]}
             >
               {label as string}
             </Tab>

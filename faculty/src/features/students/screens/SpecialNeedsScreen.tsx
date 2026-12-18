@@ -8,6 +8,7 @@ import {
   faCircleInfo,
 } from '@fortawesome/free-solid-svg-icons';
 import {
+  ActivityIndicator,
   BottomBarSpacer,
   Card,
   HtmlView,
@@ -32,7 +33,7 @@ export const SpecialNeedsScreen = ({ navigation, route }: Props) => {
   useHideTabs();
   const { palettes, dark, fontSizes, colors } = useTheme();
   const styles = useStylesheet(createStyles);
-  const { data: measures } = useGetCourseStudentSpecialNeeds(
+  const { data: measures, isLoading } = useGetCourseStudentSpecialNeeds(
     courseId,
     studentId,
   );
@@ -59,7 +60,9 @@ export const SpecialNeedsScreen = ({ navigation, route }: Props) => {
     });
   }, [navigation, t, colors.secondaryText]);
 
-  if (!measures) return null;
+  if (!measures) {
+    return isLoading ? <ActivityIndicator style={styles.loader} /> : null;
+  }
 
   const iconColor = dark ? palettes.gray[50] : palettes.primary[700];
 
@@ -120,6 +123,9 @@ export const SpecialNeedsScreen = ({ navigation, route }: Props) => {
 
 const createStyles = ({ spacing, palettes, colors, dark }: Theme) =>
   StyleSheet.create({
+    loader: {
+      marginVertical: spacing[8],
+    },
     scroll: {
       flex: 1,
     },

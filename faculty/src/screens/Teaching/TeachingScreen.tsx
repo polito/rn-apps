@@ -37,7 +37,7 @@ import { useExams } from '../../features/exams/contexts/ExamsContext';
 import { CourseListItem } from './CourseListItem';
 import { TeachingStackParamList, useTeachingScroll } from './TeachingNavigator';
 
-const getUniqueShortcode = (course: {
+export const getUniqueShortcode = (course: {
   shortcode: string;
   modules?: unknown[] | null;
 }) =>

@@ -11,7 +11,12 @@ import {
   faPersonThroughWindow,
 } from '@fortawesome/free-solid-svg-icons';
 import { AuthProfile } from '@polito/auth-api-client';
-import { useApiContext, useOfflineDisabled } from '@polito/lib/core';
+import {
+  deleteProfilePictureFile,
+  useApiContext,
+  useGetProfilePicture,
+  useOfflineDisabled,
+} from '@polito/lib/core';
 import { useLogout } from '@polito/lib/features/auth';
 import {
   BottomBarSpacer,
@@ -43,11 +48,9 @@ import {
   MESSAGES_QUERY_KEY,
   useGetMessages,
   useGetProfile,
-  useGetProfilePicture,
   useGetSmartCard,
   useGetStudent,
 } from '../../../core/queries/studentHooks';
-import { deleteProfilePictureFile } from '../../../utils/profilePicture';
 import { CareerStatus } from '../components/CareerStatus';
 import { SmartCardQrModal } from '../components/SmartCardQrModal';
 import { UserStackParamList } from '../components/UserNavigator';

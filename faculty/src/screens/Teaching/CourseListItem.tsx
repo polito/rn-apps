@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native';
 
+import { usePreferencesContext } from '@polito/lib/core';
 import {
   DisclosureIndicator,
   ListItem,
@@ -48,6 +49,9 @@ export const CourseListItem = ({
   const styles = useStylesheet(createStyles);
   const { colors } = useTheme();
   const { setSelectedCourse } = useCourses();
+  const { courses: coursesPrefs } = usePreferencesContext();
+  const uniqueShortcode = course.uniqueShortcode ?? course.code;
+  const title = coursesPrefs[uniqueShortcode]?.shortName || course.title;
   const navigation =
     useNavigation<NativeStackNavigationProp<TeachingStackParamList>>();
 
@@ -85,18 +89,12 @@ export const CourseListItem = ({
 
       accessible={accessible}
       accessibilityRole="button"
-      accessibilityLabel={[course.title, role, course.code]
-        .filter(Boolean)
-        .join(', ')}
+      accessibilityLabel={[title, role, course.code].filter(Boolean).join(', ')}
       accessibilityHint={t('teachingScreen.courseHint')}
       accessibilityState={{ disabled: !!disabled }}
-      title={course.title}
+      title={title}
       subtitle={subtitle}
-      leadingItem={
-        <CourseIndicator
-          uniqueShortcode={course.uniqueShortcode ?? course.code}
-        />
-      }
+      leadingItem={<CourseIndicator uniqueShortcode={uniqueShortcode} />}
       trailingItem={<DisclosureIndicator />}
       disabled={disabled}
       onPress={

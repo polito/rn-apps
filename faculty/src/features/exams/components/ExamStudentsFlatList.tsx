@@ -1,5 +1,11 @@
 import { ReactElement } from 'react';
-import { FlatList, Platform, StyleSheet, View } from 'react-native';
+import {
+  FlatList,
+  Platform,
+  RefreshControlProps,
+  StyleSheet,
+  View,
+} from 'react-native';
 
 import {
   BottomBarSpacer,
@@ -9,35 +15,38 @@ import {
   useStylesheet,
 } from '@polito/lib/ui';
 
-import { ExamStudent } from '../types/exams';
-
-type Props = {
-  students: ExamStudent[];
-  renderStudent: (student: ExamStudent, index: number) => ReactElement;
+type Props<T extends { id: string | number }> = {
+  students: T[];
+  renderStudent: (student: T, index: number) => ReactElement;
   emptyStateText: string;
   loading?: boolean;
   header?: ReactElement | false;
   bottomBarSpacer?: boolean;
+  footer?: ReactElement;
+  refreshControl?: ReactElement<RefreshControlProps>;
 };
 
-export const ExamStudentsFlatList = ({
+export const ExamStudentsFlatList = <T extends { id: string | number }>({
   students,
   renderStudent,
   emptyStateText,
   loading = false,
   header,
   bottomBarSpacer = false,
-}: Props) => {
+  footer,
+  refreshControl,
+}: Props<T>) => {
   const styles = useStylesheet(createStyles);
   const lastIndex = students.length - 1;
 
   return (
     <FlatList
       data={loading ? [] : students}
-      keyExtractor={student => student.id}
+      keyExtractor={student => String(student.id)}
       accessibilityRole="list"
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
+      refreshControl={refreshControl}
       contentContainerStyle={styles.content}
       initialNumToRender={10}
       maxToRenderPerBatch={10}
@@ -52,7 +61,9 @@ export const ExamStudentsFlatList = ({
           emptyStateText={emptyStateText}
         />
       }
-      ListFooterComponent={bottomBarSpacer ? <BottomBarSpacer /> : null}
+      ListFooterComponent={
+        footer ?? (bottomBarSpacer ? <BottomBarSpacer /> : null)
+      }
       ItemSeparatorComponent={
         Platform.OS === 'ios'
           ? () => (

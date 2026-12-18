@@ -24,6 +24,7 @@ export type ExamsStackParamList = {
   ExamMessage: { id: number };
   ExamAddStudents: { id: number };
   ExamStudent: { examId: number; studentId: string };
+  StudentContact: { courseId: number; studentId: number };
 };
 
 const Stack = createNativeStackNavigator<ExamsStackParamList>();

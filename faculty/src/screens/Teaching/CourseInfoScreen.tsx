@@ -48,7 +48,13 @@ const StaffSectionHeader = () => {
   return <SectionHeader title={t('courseInfoTab.staffSectionTitle')} />;
 };
 
-const ApiCourseInfo = ({ courseId }: { courseId: number }) => {
+const ApiCourseInfo = ({
+  courseId,
+  uniqueShortcode,
+}: {
+  courseId: number;
+  uniqueShortcode?: string;
+}) => {
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
   const navigation = useNavigation();
@@ -58,6 +64,10 @@ const ApiCourseInfo = ({ courseId }: { courseId: number }) => {
   const examsQuery = useGetCourseExams(courseId);
   const staffIds = course?.staff.map(member => member.id);
   const { queries: staffQueries } = useGetPersons(staffIds);
+  const { courses: coursesPrefs } = usePreferencesContext();
+  const shortName = uniqueShortcode
+    ? coursesPrefs[uniqueShortcode]?.shortName
+    : undefined;
 
   const nextLessons: Lesson[] = useMemo(() => {
     const lecture = nextLectureQuery.data;
@@ -115,7 +125,9 @@ const ApiCourseInfo = ({ courseId }: { courseId: number }) => {
     >
       <SafeAreaView>
         <Section style={styles.screenTitle}>
-          <ScreenTitle title={course.name} />
+          <ScreenTitle
+            title={shortName ? `[${shortName}] ${course.name}` : course.name}
+          />
           <Text variant="caption">
             {course.shortcode}
             {course.cfu
@@ -200,7 +212,12 @@ export const CourseInfoScreen = () => {
     useRoute<RouteProp<CourseTabsParamList, 'CourseInfoScreen'>>();
 
   if (params?.courseId !== undefined) {
-    return <ApiCourseInfo courseId={params.courseId} />;
+    return (
+      <ApiCourseInfo
+        courseId={params.courseId}
+        uniqueShortcode={params.uniqueShortcode}
+      />
+    );
   }
 
   return <FakeCourseInfo />;

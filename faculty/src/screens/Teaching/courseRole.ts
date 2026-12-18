@@ -1,13 +1,14 @@
 import type { TagColor } from '../../core/components/Tag';
 import type { Staff } from '../../core/contexts/CoursesContext';
 
-export type CourseRole = 'owner' | 'collaborator' | 'viewer';
+export type CourseRole = 'owner' | 'collaborator' | 'manager' | 'viewer';
 
 const CURRENT_USER_PROFILE_ID = 0;
 
 export const COURSE_ROLE_TAG_COLOR: Record<CourseRole, TagColor> = {
   owner: 'primary',
   collaborator: 'success',
+  manager: 'primary',
   viewer: 'gray',
 };
 

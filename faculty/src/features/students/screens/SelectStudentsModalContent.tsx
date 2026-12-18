@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -21,7 +15,6 @@ import {
   GlobalStyles,
   Icon,
   ListItem,
-  OverviewList,
   TextButton,
   Theme,
   TranslucentTextField,
@@ -34,6 +27,7 @@ import { MenuView } from '@react-native-menu/menu';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { useGetFacultyCourseStudents } from '../../../core/queries/facultyCourseHooks';
+import { ExamStudentsFlatList } from '../../exams/components/ExamStudentsFlatList';
 import {
   ContactMethod,
   ContactMethodOverlay,
@@ -50,7 +44,12 @@ export const SelectStudentsModalContent = ({ navigation, route }: Props) => {
   const { courseId, initialSelectAll } = route.params;
   const studentsQuery = useGetFacultyCourseStudents(courseId);
   const students = useMemo(
-    () => studentsQuery.data ?? [],
+    () =>
+      [...(studentsQuery.data ?? [])].sort(
+        (a, b) =>
+          a.lastName.localeCompare(b.lastName) ||
+          a.firstName.localeCompare(b.firstName),
+      ),
     [studentsQuery.data],
   );
   const [searchText, setSearchText] = useState('');
@@ -188,29 +187,16 @@ export const SelectStudentsModalContent = ({ navigation, route }: Props) => {
             />
           </View>
 
-          <ScrollView
-            style={styles.scroll}
-            contentInsetAdjustmentBehavior="automatic"
-            contentContainerStyle={styles.content}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-          >
-            <OverviewList
-              dividers
-              indented
-              emptyStateText={
-                filteredStudents.length === 0
-                  ? t('other.noStudentsFound')
-                  : undefined
-              }
-              style={styles.list}
-            >
-              {filteredStudents.map(student => (
+          <View style={styles.flex}>
+            <ExamStudentsFlatList
+              students={filteredStudents}
+              loading={studentsQuery.isLoading}
+              emptyStateText={t('other.noStudentsFound')}
+              renderStudent={student => (
                 <ListItem
-                  key={student.id}
                   title={
                     <HighlightedText
-                      text={`${student.firstName} ${student.lastName}`}
+                      text={`${student.lastName} ${student.firstName}`}
                       highlight={searchText}
                     />
                   }
@@ -227,9 +213,9 @@ export const SelectStudentsModalContent = ({ navigation, route }: Props) => {
                     />
                   }
                 />
-              ))}
-            </OverviewList>
-          </ScrollView>
+              )}
+            />
+          </View>
 
           <View style={styles.ctaRow}>
             <CtaButton
@@ -278,15 +264,6 @@ const createStyles = ({ colors, spacing }: Theme) =>
       paddingVertical: spacing[2],
     },
     searchField: {
-      marginHorizontal: spacing[5],
-    },
-    scroll: {
-      flex: 1,
-    },
-    content: {
-      paddingBottom: spacing[4],
-    },
-    list: {
       marginHorizontal: spacing[5],
     },
     checkboxContainer: {

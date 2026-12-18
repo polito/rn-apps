@@ -50,7 +50,7 @@ export const ExamScreen = ({ navigation, route }: Props) => {
   const { colors, fontSizes } = useTheme();
   const styles = useStylesheet(createStyles);
   const bottomBarHeight = useSafeBottomBarHeight();
-  const { exam, bookedStudents } = useExam(id);
+  const { exam, bookedStudents, isLoadingStudents } = useExam(id);
   const [showAggregated, setShowAggregated] = useState(false);
 
   if (!exam) {
@@ -177,6 +177,11 @@ export const ExamScreen = ({ navigation, route }: Props) => {
             count: bookedStudents.length,
           })}
           icon={faUsers}
+          loading={isLoadingStudents}
+          accessibilityState={{
+            busy: isLoadingStudents,
+            disabled: isLoadingStudents,
+          }}
           accessibilityHint={t('examScreen.enrolledStudentsHint')}
           action={() =>
             navigation.navigate('ExamEnrolledStudents', { id: exam.id })

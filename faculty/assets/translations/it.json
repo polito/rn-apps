@@ -590,7 +590,9 @@
     "noticesSubtitle": "Avvisi dai professori",
     "showInExtracts": "Mostra negli estratti",
     "showInExtractsSubtitle": "In home screen e agenda",
-    "showExamCalls": "Mostra appelli d'esame"
+    "showExamCalls": "Mostra appelli d'esame",
+    "shortName": "Nome breve",
+    "shortNameSubtitle": "Personalizza il nome del corso"
   },
   "courseScreen": {
     "fileDownloadFailed": "C'è stato un errore durante il download del file. Riprova più tardi."
@@ -601,6 +603,8 @@
   },
   "coursesScreen": {
     "emptyState": "Non ci sono corsi",
+    "collaboratorCourses": "Corsi in collaborazione",
+    "viewerCourses": "Corsi in visualizzazione",
     "otherCoursesSectionTitle": "Altri corsi",
     "title": "Corsi",
     "total": "Sono presenti {{total}} corsi"
@@ -1142,6 +1146,7 @@
     "owner": "Titolare",
     "title": "Didattica",
     "collaborator": "Collaboratore",
+    "manager": "Gestore",
     "viewer": "Visualizzatore"
   },
   "theme": {
@@ -1385,7 +1390,7 @@
     "modify": "Modifica",
     "showFolders": "Mostra cartelle",
     "showFiles": "Mostra files",
-    "searchForStudent": "Cerca studenti",
+    "searchForStudent": "Cerca studente",
     "addStudent": "Aggiungi studenti",
     "addOneStudent": "Aggiungi studente",
     "selectStudents": "Seleziona studenti",
@@ -1522,7 +1527,6 @@
     "message": "Messaggio",
     "writeTitleHere": "Scrivi il titolo qui",
     "writeMessageHere": "Scrivi il messaggio qui",
-    "send": "Invia",
     "student": "Studente",
     "cds": "CDS",
     "specialNeeds": "Misure compensative",
@@ -1539,7 +1543,7 @@
     "totalEnrolledStudents": "Studenti iscritti totali",
     "studentsAttendanceIssues": "Studenti con problemi di frequenza",
     "studentsTakenExam": "Studenti che hanno sostenuto l'esame",
-    "studentsExamDebts": "Studenti con debiti d'esame",
+    "studentsExamDebts": "Studenti in debito d'esame",
     "studentsEligible": "Studenti idonei all'esame",
     "studentsFirstTime": "Studenti al primo anno accademico",
     "specialNeedsTitle": "Misure compensative",
@@ -1674,5 +1678,11 @@
     "customColorTitle": "Colori a scelta",
     "dontShowAgain": "Non mostrare più",
     "title": "Seleziona un colore"
+  },
+  "courseShortNameModal": {
+    "title": "Modifica nome breve",
+    "description": "Scegli un nome breve per riconoscere più facilmente il corso",
+    "label": "Nome breve",
+    "counter": "{{count}} di {{max}} caratteri"
   }
 }

@@ -5,11 +5,7 @@ import {
   GetAccessTokenAcceptEnum,
   TokenType,
 } from '@polito/auth-api-client';
-import {
-  pluckData,
-  toOASTruncable,
-  withNativeDownloader,
-} from '@polito/lib/core';
+import { pluckData, toOASTruncable } from '@polito/lib/core';
 import {
   ExamGrade,
   Message,
@@ -30,7 +26,6 @@ import {
 import { DateTime } from 'luxon';
 
 import { filterUnread } from '../../utils/messages';
-import { getProfilePictureFileName } from '../../utils/profilePicture';
 import { useMfaChallengeHandler } from '../hooks/useMfaChallengeHandler';
 import { UpdateNotificationPreferencesRequestKey } from '../types/notificationTypes';
 import { COURSE_QUERY_PREFIX } from './courseHooks';
@@ -38,7 +33,6 @@ import { COURSE_QUERY_PREFIX } from './courseHooks';
 export const STUDENT_QUERY_KEY = ['student'];
 export const PROFILE_QUERY_KEY = ['profile'];
 export const SMART_CARD_QUERY_KEY = ['smartCard'];
-const PROFILE_PICTURE_QUERY_KEY = ['profilePicture'];
 const SMART_CARD_QR_CODE_QUERY_KEY = ['smartCardQrCode'];
 const GRADES_QUERY_KEY = ['grades'];
 const PROVISIONAL_GRADES_QUERY_KEY = ['provisionalGrades'];
@@ -68,23 +62,6 @@ export const useGetSmartCard = () =>
     queryKey: SMART_CARD_QUERY_KEY,
     queryFn: () => new AuthApi().getSmartCardLink().then(pluckData),
     gcTime: Infinity,
-  });
-
-export const useGetProfilePicture = (username?: string) =>
-  useQuery({
-    queryKey: [...PROFILE_PICTURE_QUERY_KEY, username],
-    enabled: !!username,
-    queryFn: () =>
-      withNativeDownloader(
-        AuthApi,
-        client => client.getProfilePicture(),
-        getProfilePictureFileName(username!),
-      ),
-    staleTime: Infinity,
-    gcTime: Infinity,
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
   });
 
 export const useGetSmartCardQrCode = (enabled: boolean) =>

@@ -1,14 +1,15 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Defs, LinearGradient, Rect, Stop, Svg } from 'react-native-svg';
 
 import { faCircleUser } from '@fortawesome/free-regular-svg-icons';
 import {
-  faChevronDown,
-  faChevronUp,
   faEllipsis,
   faEnvelope,
+  faGraduationCap,
+  faHandHoldingHeart,
+  faNoteSticky,
   faPlus,
   faSearch,
 } from '@fortawesome/free-solid-svg-icons';
@@ -23,14 +24,11 @@ import {
   Icon,
   IconButton,
   ListItem,
-  OverviewList,
   RefreshControl,
   Row,
-  StatefulMenuView,
   Text,
   Theme,
   TranslucentTextField,
-  useSafeAreaSpacing,
   useSafeBottomBarHeight,
   useStylesheet,
   useTheme,
@@ -48,6 +46,7 @@ import {
   TeachingNavigatorID,
   TeachingStackParamList,
 } from '../../../screens/Teaching/TeachingNavigator';
+import { ExamStudentsFlatList } from '../../exams/components/ExamStudentsFlatList';
 import { ParentNavigatorNotFoundError } from '../errors/ParentNavigatorNotFoundError';
 import type { StudentsStackParamList } from '../navigation/StudentsNavigator';
 
@@ -90,15 +89,10 @@ export const CourseStudentsTab = () => {
   const studentsQuery = useGetFacultyCourseStudents(courseId);
   const statsQuery = useGetCourseStudentsStats(courseId);
   const stats = statsQuery.data;
-  const { paddingHorizontal } = useSafeAreaSpacing();
   const { palettes, fontSizes, dark, spacing } = useTheme();
   const styles = useStylesheet(createStyles);
   const { setFeedback } = useFeedbackContext();
   const [searchText, setSearchText] = useState('');
-  const [isFilterMenuOpen, setFilterMenuOpen] = useState(false);
-  const [filterType, setFilterType] = useState<
-    'all' | 'notExamined' | 'examined'
-  >('all');
   const { t } = useTranslation();
   const navigation =
     useNavigation<NativeStackNavigationProp<StudentsStackParamList>>();
@@ -107,54 +101,20 @@ export const CourseStudentsTab = () => {
 
   const filteredStudents = useMemo(
     () =>
-      (students ?? []).filter(student => {
-        const matchesSearch =
-          !query ||
-          student.username.toLowerCase().includes(query) ||
-          student.firstName.toLowerCase().includes(query) ||
-          student.lastName.toLowerCase().includes(query);
-
-        const passesFilter =
-          filterType === 'all' ||
-          (filterType === 'notExamined' && !student.hasTakenExam) ||
-          (filterType === 'examined' && student.hasTakenExam);
-
-        return matchesSearch && passesFilter;
-      }),
-    [filterType, query, students],
-  );
-
-  const filterLabel = useMemo(() => {
-    switch (filterType) {
-      case 'examined':
-        return t('other.examined', { defaultValue: 'Examined' });
-      case 'notExamined':
-        return t('other.notExaminated', { defaultValue: 'Not Examined' });
-      case 'all':
-      default:
-        return t('other.noFilters', { defaultValue: 'No filter' });
-    }
-  }, [filterType, t]);
-
-  const filterActions: MenuAction[] = useMemo(
-    () => [
-      {
-        id: 'all',
-        title: t('other.noFilters', { defaultValue: 'No filter' }),
-        state: filterType === 'all' ? 'on' : 'off',
-      },
-      {
-        id: 'examined',
-        title: t('other.examined', { defaultValue: 'Examined' }),
-        state: filterType === 'examined' ? 'on' : 'off',
-      },
-      {
-        id: 'notExamined',
-        title: t('other.notExaminated', { defaultValue: 'Not Examined' }),
-        state: filterType === 'notExamined' ? 'on' : 'off',
-      },
-    ],
-    [filterType, t],
+      (students ?? [])
+        .filter(
+          student =>
+            !query ||
+            student.username.toLowerCase().includes(query) ||
+            student.firstName.toLowerCase().includes(query) ||
+            student.lastName.toLowerCase().includes(query),
+        )
+        .sort(
+          (a, b) =>
+            a.lastName.localeCompare(b.lastName) ||
+            a.firstName.localeCompare(b.firstName),
+        ),
+    [query, students],
   );
 
   const moreActions: MenuAction[] = useMemo(
@@ -170,6 +130,28 @@ export const CourseStudentsTab = () => {
     ],
     [t],
   );
+
+  const getStudentTags = (student: NonNullable<typeof students>[number]) =>
+    [
+      student.isGraduating && {
+        key: 'graduating',
+        text: t('examEnrolledStudentsScreen.graduating'),
+        icon: faGraduationCap,
+        palette: palettes.primary,
+      },
+      student.hasSpecialNeeds && {
+        key: 'specialNeeds',
+        text: t('examEnrolledStudentsScreen.specialNeeds'),
+        icon: faHandHoldingHeart,
+        palette: palettes.purple,
+      },
+      student.notes.length > 0 && {
+        key: 'notes',
+        text: t('examEnrolledStudentsScreen.hasNotes'),
+        icon: faNoteSticky,
+        palette: palettes.gray,
+      },
+    ].filter((tag): tag is Exclude<typeof tag, false> => !!tag);
 
   const openStudent = useCallback(
     (student: NonNullable<typeof students>[number]) => {
@@ -204,167 +186,154 @@ export const CourseStudentsTab = () => {
 
   return (
     <View style={styles.root}>
-      <ScrollView
-        style={styles.scroll}
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={[paddingHorizontal, styles.scrollContent]}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
+      <ExamStudentsFlatList
+        students={filteredStudents}
+        loading={studentsQuery.isLoading}
+        emptyStateText={t('other.noStudentsFound')}
         refreshControl={
           <RefreshControl queries={[studentsQuery, statsQuery]} manual />
         }
-      >
-        <Card spaced={false} style={styles.infoCard}>
-          <Row justify="space-between" align="center" mb={2}>
-            <Text weight="medium" style={styles.infoLabel}>
-              {t('other.totalEnrolledStudents')}
-            </Text>
-            <Text weight="semibold">{stats?.totalEnrolled ?? '—'}</Text>
-          </Row>
-          <Row justify="space-between" align="center">
-            <Text variant="secondaryText" style={styles.infoLabel}>
-              {t('other.studentsAttendanceIssues')}
-            </Text>
-            <Text weight="semibold">{stats?.withAttendanceIssues ?? '—'}</Text>
-          </Row>
-          <Row justify="space-between" align="center">
-            <Text variant="secondaryText" style={styles.infoLabel}>
-              {t('other.studentsTakenExam')}
-            </Text>
-            <Text weight="semibold">{stats?.tookExam ?? '—'}</Text>
-          </Row>
-          <Row justify="space-between" align="center">
-            <Text variant="secondaryText" style={styles.infoLabel}>
-              {t('other.studentsExamDebts')}
-            </Text>
-            <Text weight="semibold">{stats?.withExamDebts ?? '—'}</Text>
-          </Row>
-          <Row justify="space-between" align="center">
-            <Text variant="secondaryText" style={styles.infoLabel}>
-              {t('other.studentsEligible')}
-            </Text>
-            <Text weight="semibold">{stats?.eligibleForExam ?? '—'}</Text>
-          </Row>
-          <Row justify="space-between" align="center">
-            <Text variant="secondaryText" style={styles.infoLabel}>
-              {t('other.studentsFirstTime')}
-            </Text>
-            <Text weight="semibold">
-              {stats?.firstTimeInAcademicYear ?? '—'}
-            </Text>
-          </Row>
-        </Card>
+        footer={
+          <>
+            <CtaButtonSpacer />
+            <BottomBarSpacer />
+          </>
+        }
+        header={
+          <View>
+            <Card spaced={false} style={styles.infoCard}>
+              <Row justify="space-between" align="center" mb={2}>
+                <Text weight="medium" style={styles.infoLabel}>
+                  {t('other.totalEnrolledStudents')}
+                </Text>
+                <Text weight="semibold">{stats?.totalEnrolled ?? '—'}</Text>
+              </Row>
+              <Row justify="space-between" align="center">
+                <Text variant="secondaryText" style={styles.infoLabel}>
+                  {t('other.studentsAttendanceIssues')}
+                </Text>
+                <Text weight="semibold">
+                  {stats?.withAttendanceIssues ?? '—'}
+                </Text>
+              </Row>
+              <Row justify="space-between" align="center">
+                <Text variant="secondaryText" style={styles.infoLabel}>
+                  {t('other.studentsTakenExam')}
+                </Text>
+                <Text weight="semibold">{stats?.tookExam ?? '—'}</Text>
+              </Row>
+              <Row justify="space-between" align="center">
+                <Text variant="secondaryText" style={styles.infoLabel}>
+                  {t('other.studentsExamDebts')}
+                </Text>
+                <Text weight="semibold">{stats?.withExamDebts ?? '—'}</Text>
+              </Row>
+              <Row justify="space-between" align="center">
+                <Text variant="secondaryText" style={styles.infoLabel}>
+                  {t('other.studentsEligible')}
+                </Text>
+                <Text weight="semibold">{stats?.eligibleForExam ?? '—'}</Text>
+              </Row>
+              <Row justify="space-between" align="center">
+                <Text variant="secondaryText" style={styles.infoLabel}>
+                  {t('other.studentsFirstTime')}
+                </Text>
+                <Text weight="semibold">
+                  {stats?.firstTimeInAcademicYear ?? '—'}
+                </Text>
+              </Row>
+            </Card>
 
-        <View style={styles.searchBar}>
-          <TranslucentTextField
-            autoCorrect={false}
-            leadingIcon={faSearch}
-            value={searchText}
-            onChangeText={setSearchText}
-            style={GlobalStyles.grow}
-            containerStyle={styles.searchField}
-            label={t('other.searchForStudent')}
-            editable
-            isClearable={searchText.length > 0}
-            onClear={() => setSearchText('')}
-            onClearLabel={t('contactsScreen.clearSearch')}
-          />
-        </View>
-
-        <Row
-          mh={4}
-          justify="space-between"
-          align="center"
-          style={styles.filterRow}
-        >
-          <StatefulMenuView
-            actions={filterActions}
-            onPressAction={({ nativeEvent }) => {
-              const id = nativeEvent.event;
-              if (id === 'all' || id === 'examined' || id === 'notExamined') {
-                setFilterType(id);
-              }
-            }}
-            onCloseMenu={() => setFilterMenuOpen(false)}
-            onOpenMenu={() => setFilterMenuOpen(true)}
-          >
-            <Row align="center" gap={1}>
-              <Text weight="semibold" style={styles.filterLabel}>
-                {filterLabel}
-              </Text>
-              <Icon
-                icon={isFilterMenuOpen ? faChevronUp : faChevronDown}
-                size={fontSizes.sm}
-                color={palettes.primary[400]}
+            <View style={styles.searchBar}>
+              <TranslucentTextField
+                autoCorrect={false}
+                leadingIcon={faSearch}
+                value={searchText}
+                onChangeText={setSearchText}
+                style={GlobalStyles.grow}
+                containerStyle={styles.searchField}
+                label={t('other.searchForStudent')}
+                editable
+                isClearable={searchText.length > 0}
+                onClear={() => setSearchText('')}
+                onClearLabel={t('contactsScreen.clearSearch')}
               />
+            </View>
+
+            <Row
+              mh={4}
+              justify="flex-end"
+              align="center"
+              style={styles.filterRow}
+            >
+              <MenuView
+                actions={moreActions}
+                onPressAction={({ nativeEvent }) => {
+                  const initialSelectAll = nativeEvent.event === 'selectAll';
+                  if (
+                    nativeEvent.event !== 'select' &&
+                    nativeEvent.event !== 'selectAll'
+                  ) {
+                    return;
+                  }
+
+                  try {
+                    const getParentById = navigation.getParent as unknown as (
+                      id: typeof TeachingNavigatorID,
+                    ) =>
+                      | NativeStackNavigationProp<TeachingStackParamList>
+                      | undefined;
+                    const teachingNavigation =
+                      getParentById(TeachingNavigatorID);
+
+                    if (!teachingNavigation) {
+                      throw new ParentNavigatorNotFoundError(
+                        t('other.parentNavigatorNotFound', {
+                          defaultValue: 'Could not open select students.',
+                        }),
+                      );
+                    }
+
+                    teachingNavigation.navigate('SelectStudents', {
+                      courseId,
+                      initialSelectAll,
+                    });
+                  } catch (e) {
+                    if (e instanceof ParentNavigatorNotFoundError) {
+                      setFeedback({ text: e.message, isError: true });
+                      return;
+                    }
+                    throw e;
+                  }
+                }}
+              >
+                <IconButton
+                  icon={faEllipsis}
+                  color={palettes.primary[400]}
+                  size={fontSizes.lg}
+                  iconPadding={spacing[1.5]}
+                  style={styles.moreButton}
+                  accessibilityLabel={t('common.moreOptions', {
+                    defaultValue: 'More options',
+                  })}
+                />
+              </MenuView>
             </Row>
-          </StatefulMenuView>
-          <MenuView
-            actions={moreActions}
-            onPressAction={({ nativeEvent }) => {
-              const initialSelectAll = nativeEvent.event === 'selectAll';
-              if (
-                nativeEvent.event !== 'select' &&
-                nativeEvent.event !== 'selectAll'
-              ) {
-                return;
-              }
-
-              try {
-                const getParentById = navigation.getParent as unknown as (
-                  id: typeof TeachingNavigatorID,
-                ) =>
-                  | NativeStackNavigationProp<TeachingStackParamList>
-                  | undefined;
-                const teachingNavigation = getParentById(TeachingNavigatorID);
-
-                if (!teachingNavigation) {
-                  throw new ParentNavigatorNotFoundError(
-                    t('other.parentNavigatorNotFound', {
-                      defaultValue: 'Could not open select students.',
-                    }),
-                  );
-                }
-
-                teachingNavigation.navigate('SelectStudents', {
-                  courseId,
-                  initialSelectAll,
-                });
-              } catch (e) {
-                if (e instanceof ParentNavigatorNotFoundError) {
-                  setFeedback({ text: e.message, isError: true });
-                  return;
-                }
-                throw e;
-              }
-            }}
-          >
-            <IconButton
-              icon={faEllipsis}
-              color={palettes.primary[400]}
-              size={fontSizes.lg}
-              iconPadding={spacing[1.5]}
-              style={styles.moreButton}
-              accessibilityLabel={t('common.moreOptions', {
-                defaultValue: 'More options',
-              })}
-            />
-          </MenuView>
-        </Row>
-
-        <OverviewList
-          dividers
-          indented
-          emptyStateText={t('other.noStudentsFound')}
-          style={styles.list}
-        >
-          {filteredStudents.map(student => (
+          </View>
+        }
+        renderStudent={student => {
+          const tags = getStudentTags(student);
+          return (
             <ListItem
-              key={student.id}
               onPress={() => openStudent(student)}
+              accessibilityLabel={[
+                `${student.lastName} ${student.firstName}`,
+                student.username,
+                ...tags.map(tag => tag.text),
+              ].join(', ')}
               title={
                 <HighlightedText
-                  text={`${student.firstName} ${student.lastName}`}
+                  text={`${student.lastName} ${student.firstName}`}
                   highlight={searchText}
                 />
               }
@@ -377,56 +346,77 @@ export const CourseStudentsTab = () => {
                 />
               }
               trailingItem={
-                <View onStartShouldSetResponder={() => true}>
-                  <IconButton
-                    icon={faEnvelope}
-                    size={16}
-                    noPadding
-                    color={dark ? palettes.gray[50] : palettes.primary[700]}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    accessibilityLabel={t('other.contactStudent', {
-                      defaultValue: 'Contact student by email',
-                    })}
-                    onPress={() => {
-                      try {
-                        const getParentById =
-                          navigation.getParent as unknown as (
-                            id: typeof TeachingNavigatorID,
-                          ) =>
-                            | NativeStackNavigationProp<TeachingStackParamList>
-                            | undefined;
-                        const teachingNavigation =
-                          getParentById(TeachingNavigatorID);
+                <Row align="center" gap={2}>
+                  {tags.map(tag => (
+                    <View
+                      key={tag.key}
+                      importantForAccessibility="no-hide-descendants"
+                      accessibilityElementsHidden
+                      style={[
+                        styles.tag,
+                        {
+                          backgroundColor: dark
+                            ? tag.palette[800]
+                            : tag.palette[100],
+                        },
+                      ]}
+                    >
+                      <Icon
+                        icon={tag.icon}
+                        size={fontSizes.sm}
+                        color={dark ? tag.palette[200] : tag.palette[600]}
+                      />
+                    </View>
+                  ))}
+                  <View onStartShouldSetResponder={() => true}>
+                    <IconButton
+                      icon={faEnvelope}
+                      size={16}
+                      noPadding
+                      color={dark ? palettes.gray[50] : palettes.primary[700]}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      accessibilityLabel={t('other.contactStudent', {
+                        defaultValue: 'Contact student by email',
+                      })}
+                      onPress={() => {
+                        try {
+                          const getParentById =
+                            navigation.getParent as unknown as (
+                              id: typeof TeachingNavigatorID,
+                            ) =>
+                              | NativeStackNavigationProp<TeachingStackParamList>
+                              | undefined;
+                          const teachingNavigation =
+                            getParentById(TeachingNavigatorID);
 
-                        if (!teachingNavigation) {
-                          throw new ParentNavigatorNotFoundError(
-                            t('other.parentNavigatorNotFound', {
-                              defaultValue: 'Could not open email.',
-                            }),
-                          );
-                        }
+                          if (!teachingNavigation) {
+                            throw new ParentNavigatorNotFoundError(
+                              t('other.parentNavigatorNotFound', {
+                                defaultValue: 'Could not open email.',
+                              }),
+                            );
+                          }
 
-                        teachingNavigation.navigate('EmailCompose', {
-                          courseId,
-                          selectedIds: [student.id],
-                        });
-                      } catch (e) {
-                        if (e instanceof ParentNavigatorNotFoundError) {
-                          setFeedback({ text: e.message, isError: true });
-                          return;
+                          teachingNavigation.navigate('EmailCompose', {
+                            courseId,
+                            selectedIds: [student.id],
+                          });
+                        } catch (e) {
+                          if (e instanceof ParentNavigatorNotFoundError) {
+                            setFeedback({ text: e.message, isError: true });
+                            return;
+                          }
+                          throw e;
                         }
-                        throw e;
-                      }
-                    }}
-                  />
-                </View>
+                      }}
+                    />
+                  </View>
+                </Row>
               }
             />
-          ))}
-        </OverviewList>
-        <CtaButtonSpacer />
-        <BottomBarSpacer />
-      </ScrollView>
+          );
+        }}
+      />
 
       <CtaFade />
 
@@ -470,12 +460,6 @@ const createStyles = ({ spacing, palettes, fontSizes, colors, dark }: Theme) =>
       flex: 1,
       backgroundColor: colors.background,
     },
-    scroll: {
-      flex: 1,
-    },
-    scrollContent: {
-      paddingTop: spacing[4],
-    },
     searchBar: {
       marginHorizontal: spacing[4],
     },
@@ -487,17 +471,15 @@ const createStyles = ({ spacing, palettes, fontSizes, colors, dark }: Theme) =>
       marginHorizontal: 0,
       marginTop: spacing[2],
     },
-    filterLabel: {
-      color: palettes.primary[400],
-      fontSize: fontSizes.sm,
-      marginLeft: spacing[3],
+    tag: {
+      width: 26,
+      height: 26,
+      borderRadius: 13,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     moreButton: {
       marginRight: spacing[1],
-    },
-    list: {
-      marginHorizontal: spacing[4],
-      marginTop: 0,
     },
     infoCard: {
       marginHorizontal: spacing[4],

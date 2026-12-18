@@ -1,6 +1,6 @@
 import { useLayoutEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import {
   faBell,
@@ -9,7 +9,12 @@ import {
   faPersonThroughWindow,
   faUser,
 } from '@fortawesome/free-solid-svg-icons';
-import { useOfflineDisabled, usePreferencesContext } from '@polito/lib/core';
+import {
+  deleteProfilePictureFile,
+  useGetProfilePicture,
+  useOfflineDisabled,
+  usePreferencesContext,
+} from '@polito/lib/core';
 import { useLogout } from '@polito/lib/features/auth';
 import {
   Icon,
@@ -29,6 +34,8 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { Logo } from '../../core/components/Logo';
 import { useMfaChallengeHandler } from '../../core/hooks/useMfaChallengeHandler';
+import { useGetFacultyProfile } from '../../core/queries/profileHooks';
+import { ProfessorCard } from './ProfessorCard';
 import { ProfileStackParamList } from './ProfileNavigator';
 
 export const ProfileScreen = () => {
@@ -39,9 +46,20 @@ export const ProfileScreen = () => {
   const bottomBarAwareStyles = useBottomBarAwareStyles();
   const styles = useStylesheet(createStyles);
   const { username } = usePreferencesContext();
-  const { mutate: handleLogout } = useLogout();
+  const { mutate: logout } = useLogout();
+  const handleLogout = () =>
+    logout(undefined, {
+      onSuccess: () => {
+        if (username) {
+          deleteProfilePictureFile(username);
+        }
+      },
+    });
   const isOffline = useOfflineDisabled();
   const mfaChallengeQuery = useMfaChallengeHandler();
+  const profileQuery = useGetFacultyProfile();
+  const personalData = profileQuery.data?.personalData;
+  const pictureQuery = useGetProfilePicture(username);
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -75,13 +93,21 @@ export const ProfileScreen = () => {
       style={{ flex: 1 }}
       contentContainerStyle={bottomBarAwareStyles}
       contentInsetAdjustmentBehavior="automatic"
-      refreshControl={<RefreshControl manual queries={[mfaChallengeQuery]} />}
+      refreshControl={
+        <RefreshControl
+          manual
+          queries={[mfaChallengeQuery, profileQuery, pictureQuery]}
+        />
+      }
     >
-      <Image
-        source={require('../../core/contexts/smartcard.png')}
-        style={styles.smartcardImage}
-        resizeMode="contain"
-      />
+      <View style={styles.smartcard}>
+        <ProfessorCard
+          firstName={personalData?.firstName}
+          lastName={personalData?.lastName}
+          id={personalData?.id}
+          picture={pictureQuery.data}
+        />
+      </View>
       <Section>
         <SectionHeader title={t('other.general')} />
         <OverviewList indented>
@@ -120,11 +146,8 @@ export const ProfileScreen = () => {
 
 const createStyles = ({ spacing }: Theme) =>
   StyleSheet.create({
-    smartcardImage: {
-      width: '100%',
-      height: 207,
-      marginTop: spacing[5],
-      marginBottom: spacing[5],
-      alignSelf: 'center',
+    smartcard: {
+      marginHorizontal: spacing[4],
+      marginVertical: spacing[5],
     },
   });

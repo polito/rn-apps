@@ -6,6 +6,7 @@ import { faClipboardCheck, faInbox } from '@fortawesome/free-solid-svg-icons';
 import { CtaButton, EmptyState, Theme, useStylesheet } from '@polito/lib/ui';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { useGetFacultyCourseStudents } from '../../../core/queries/facultyCourseHooks';
 import { ExamEnrolledStudentListItem } from '../components/ExamEnrolledStudentListItem';
 import { ExamEnrolledSummary } from '../components/ExamEnrolledSummary';
 import { ExamHeaderMenuButton } from '../components/ExamHeaderMenuButton';
@@ -27,6 +28,7 @@ export const ExamEnrolledStudentsScreen = ({ navigation, route }: Props) => {
   const { t } = useTranslation();
   const styles = useStylesheet(createStyles);
   const { exam, bookedStudents, summary, isLoadingStudents } = useExam(id);
+  const { data: courseStudents } = useGetFacultyCourseStudents(exam?.courseId);
   const [sort, setSort] = useState<{
     key: StudentSortKey;
     ascending: boolean;
@@ -93,7 +95,13 @@ export const ExamEnrolledStudentsScreen = ({ navigation, route }: Props) => {
     <View style={styles.root}>
       <View style={styles.top}>
         <ExamStudentFilters
-          filters={['all', 'firstAttendance', 'specialNeeds', 'attendanceDebt']}
+          filters={[
+            'all',
+            'firstAttendance',
+            'specialNeeds',
+            'attendanceDebt',
+            'graduating',
+          ]}
           value={filter}
           onChange={setFilter}
         />
@@ -131,12 +139,22 @@ export const ExamEnrolledStudentsScreen = ({ navigation, route }: Props) => {
             highlight={searchText}
             index={index}
             total={filteredStudents.length}
-            onPress={() =>
-              navigation.navigate('ExamStudent', {
-                examId: id,
-                studentId: student.id,
-              })
-            }
+            onPress={() => {
+              const courseStudent = courseStudents?.find(
+                item => String(item.id) === student.id,
+              );
+              if (courseStudent) {
+                navigation.navigate('StudentContact', {
+                  courseId: exam.courseId,
+                  studentId: courseStudent.id,
+                });
+              } else {
+                navigation.navigate('ExamStudent', {
+                  examId: id,
+                  studentId: student.id,
+                });
+              }
+            }}
           />
         )}
       />

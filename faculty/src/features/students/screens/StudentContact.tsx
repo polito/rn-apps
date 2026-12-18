@@ -11,6 +11,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { formatDateFromString } from '@polito/lib/core';
 import {
+  ActivityIndicator,
   Badge,
   BottomBarSpacer,
   Card,
@@ -41,13 +42,15 @@ export const StudentContact = ({ navigation, route }: Props) => {
   const { courseId, studentId } = route.params;
   const { colors, fontSizes, palettes, dark, shapes } = useTheme();
   const styles = useStylesheet(createStyles);
-  const { data: selectedStudent } = useGetFacultyCourseStudent(
+  const { data: selectedStudent, isLoading } = useGetFacultyCourseStudent(
     courseId,
     studentId,
   );
   const { t } = useTranslation();
 
-  if (!selectedStudent) return null;
+  if (!selectedStudent) {
+    return isLoading ? <ActivityIndicator style={styles.loader} /> : null;
+  }
 
   const courseCode = `${selectedStudent.course.shortcode} - ${selectedStudent.course.cfu} CFU`;
   const studentEmail = selectedStudent.email;
@@ -55,6 +58,9 @@ export const StudentContact = ({ navigation, route }: Props) => {
     ? formatDateFromString(selectedStudent.examResult.date.toISOString())
     : '—';
   const subscriptionYear = selectedStudent.attendanceYear;
+  const degreeName =
+    selectedStudent.degreeName.charAt(0).toUpperCase() +
+    selectedStudent.degreeName.slice(1).toLowerCase();
   const iconColor = dark ? palettes.gray[50] : colors.heading;
 
   return (
@@ -98,9 +104,8 @@ export const StudentContact = ({ navigation, route }: Props) => {
                 />
                 <Metric
                   title={t('other.cds', { defaultValue: 'Cds' })}
-                  value={selectedStudent.degreeName}
+                  value={degreeName}
                   color={palettes.primary[dark ? 400 : 500]}
-                  valueStyle={styles.metricValue}
                 />
               </Col>
             </Row>
@@ -201,6 +206,9 @@ export const StudentContact = ({ navigation, route }: Props) => {
 
 const createStyles = ({ spacing, fontSizes }: Theme) =>
   StyleSheet.create({
+    loader: {
+      marginVertical: spacing[8],
+    },
     scroll: {
       flex: 1,
     },

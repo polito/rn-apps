@@ -587,7 +587,9 @@
     "newsSubtitle": "Activities from collaborators",
     "showInExtracts": "Show in extracts",
     "showInExtractsSubtitle": "In home screen and agenda",
-    "showExamCalls": "Show exam calls"
+    "showExamCalls": "Show exam calls",
+    "shortName": "Short name",
+    "shortNameSubtitle": "Customize the course name"
   },
   "courseScreen": {
     "fileDownloadFailed": "The download failed. Please try again later."
@@ -598,6 +600,8 @@
   },
   "coursesScreen": {
     "emptyState": "No courses available",
+    "collaboratorCourses": "Collaboration courses",
+    "viewerCourses": "View-only courses",
     "otherCoursesSectionTitle": "Other courses",
     "title": "Courses",
     "total": "There are {{total}} courses"
@@ -1146,6 +1150,7 @@
     "owner": "Owner",
     "title": "Teaching",
     "collaborator": "Collaborator",
+    "manager": "Manager",
     "viewer": "Viewer"
   },
   "theme": {
@@ -1388,7 +1393,7 @@
     "modify": "Modify",
     "showFolders": "Show Folders",
     "showFiles": "Show Files",
-    "searchForStudent": "Search students",
+    "searchForStudent": "Search student",
     "addStudent": "Add Students",
     "addOneStudent": "Add student",
     "selectStudents": "Select Students",
@@ -1530,7 +1535,6 @@
     "message": "Message",
     "writeTitleHere": "Write your title here",
     "writeMessageHere": "Write your message here",
-    "send": "Send",
     "student": "Student",
     "cds": "CDS",
     "specialNeeds": "Special Needs",
@@ -1682,5 +1686,11 @@
     "customColorTitle": "Custom colors",
     "dontShowAgain": "Don't show again",
     "title": "Pick a color"
+  },
+  "courseShortNameModal": {
+    "title": "Edit short name",
+    "description": "Choose a short name to easily recognize the course",
+    "label": "Short name",
+    "counter": "{{count}} of {{max}} characters"
   }
 }
