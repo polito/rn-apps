@@ -1,10 +1,9 @@
 import { useAuth } from '@polito/lib/features/auth';
-import { SSOScreen as SharedSSOScreen } from '@polito/lib/ui';
+import { PolitoLogo, SSOScreen as SharedSSOScreen } from '@polito/lib/ui';
 import { RouteProp, useRoute } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { GuestStackParamList } from '../components/GuestNavigator';
-import { Logo } from '../components/Logo';
 
 type Props = NativeStackScreenProps<GuestStackParamList, 'SSO'>;
 
@@ -20,7 +19,7 @@ export const SSOScreen = ({ navigation }: Props) => {
 
   return (
     <SharedSSOScreen
-      logo={<Logo />}
+      logo={<PolitoLogo width="100%" height="100%" />}
       isLoading={isLoading}
       onLoginPress={() => navigation.navigate('Login')}
       onSsoPress={() => handleSSO()}

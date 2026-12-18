@@ -1880,6 +1880,7 @@ PODS:
     - Yoga
   - react-native-context-menu-view (1.21.0):
     - React
+  - react-native-date-picker (5.0.13):
   - react-native-geolocation (3.4.0):
     - boost
     - DoubleConversion
@@ -3277,6 +3278,7 @@ DEPENDENCIES:
   - React-microtasksnativemodule (from `../../node_modules/react-native/ReactCommon/react/nativemodule/microtasks`)
   - "react-native-blur (from `../../node_modules/@react-native-community/blur`)"
   - react-native-context-menu-view (from `../../node_modules/react-native-context-menu-view`)
+  - react-native-date-picker (from `../../node_modules/react-native-date-picker`)
   - "react-native-geolocation (from `../../node_modules/@react-native-community/geolocation`)"
   - react-native-get-random-values (from `../../node_modules/react-native-get-random-values`)
   - "react-native-menu (from `../../node_modules/@react-native-menu/menu`)"
@@ -3452,6 +3454,8 @@ EXTERNAL SOURCES:
     :path: "../../node_modules/@react-native-community/blur"
   react-native-context-menu-view:
     :path: "../../node_modules/react-native-context-menu-view"
+  react-native-date-picker:
+    :path: "../../node_modules/react-native-date-picker"
   react-native-geolocation:
     :path: "../../node_modules/@react-native-community/geolocation"
   react-native-get-random-values:
@@ -3620,6 +3624,7 @@ SPEC CHECKSUMS:
   React-microtasksnativemodule: 6c4ee39a36958c39c97b074d28f360246a335e84
   react-native-blur: 6af83e7e3c4c1446a188d9b2c493600fc4beb173
   react-native-context-menu-view: da39a4612c1294d651907162529cfba8421e9b89
+  react-native-date-picker: 4f4f40f6e65798038bb4b1bff47890c2be69c2e6
   react-native-geolocation: 95e48fe2687e5a8280103085372fa62c2297c5d6
   react-native-get-random-values: d16467cf726c618e9c7a8c3c39c31faa2244bbba
   react-native-menu: 8d2c831a735c9e6528c28b26ca14e57591d87e14

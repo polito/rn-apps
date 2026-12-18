@@ -22,6 +22,7 @@ export const useGetPersons = (personIds: number[] | undefined) => {
           .then(pluckData)
           .catch(ignoreNotFound),
       staleTime: Infinity,
+      enabled: personId != null,
     })),
   });
 

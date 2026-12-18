@@ -1,29 +1,24 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Platform,
-  StyleSheet,
-  TouchableWithoutFeedback,
-  View,
-} from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { faCalendar } from '@fortawesome/free-regular-svg-icons';
 import {
   faBookOpen,
   faCircleInfo,
   faCompass,
   faUser,
 } from '@fortawesome/free-solid-svg-icons';
-import { usePreferencesContext } from '@polito/lib/core';
+import { usePreferencesContext, useSplashContext } from '@polito/lib/core';
+import { useCheckMfa } from '@polito/lib/features/auth';
 import {
   PlacesNavigator,
-  PlacesStackParamList,
   useGetCurrentCampus,
   useGetSites,
 } from '@polito/lib/features/places';
 import {
   Icon,
+  TabBarStyleContext,
   Theme,
   TranslucentView,
   tabBarStyle,
@@ -34,28 +29,14 @@ import {
   BottomTabNavigationProp,
   createBottomTabNavigator,
 } from '@react-navigation/bottom-tabs';
-import { NavigatorScreenParams, useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useNavigation } from '@react-navigation/native';
 
-import {
-  AgendaNavigator,
-  AgendaStackParamList,
-} from '../../screens/Agenda/AgendaNavigator';
 import { ProfileNavigator } from '../../screens/Profile/ProfileNavigator';
 import { ServiceNavigator } from '../../screens/Servizi/ServiceNavigator';
-import {
-  TeachingNavigator,
-  TeachingStackParamList,
-} from '../../screens/Teaching/TeachingNavigator';
+import { TeachingNavigator } from '../../screens/Teaching/TeachingNavigator';
+import { type RootParamList } from '../types/navigation';
 import { AppPreferences } from '../types/preferences';
 
-export type RootParamList = {
-  Didattica: NavigatorScreenParams<TeachingStackParamList>;
-  Agenda: NavigatorScreenParams<AgendaStackParamList>;
-  Places: NavigatorScreenParams<PlacesStackParamList>;
-  Services: undefined;
-  Profile: undefined;
-};
 const TabNavigator = createBottomTabNavigator<RootParamList>();
 const androidTabBarHeight = 60;
 
@@ -64,214 +45,123 @@ export const RootNavigator = () => {
   const { colors } = useTheme();
   const { bottom } = useSafeAreaInsets();
   const styles = useStylesheet(createStyles);
-  const { updatePreference } = usePreferencesContext<AppPreferences>();
+  const { updatePreference, accessibility, politoAuthnEnrolmentStatus } =
+    usePreferencesContext<AppPreferences>();
+  const { isSplashLoaded } = useSplashContext();
+  const { data: mfaStatus } = useCheckMfa();
+  const showMfaPrompt =
+    mfaStatus?.status === 'available' &&
+    !politoAuthnEnrolmentStatus?.hideInitialPrompt;
   const campus = useGetCurrentCampus();
   const { data: sites } = useGetSites();
+  const [tabBarIconSize, setTabBarIconSize] = useState(20);
+
   useEffect(() => {
     if (!campus && sites?.data?.length) {
       updatePreference('campusId', sites?.data[0].id);
     }
   }, [campus, sites?.data, updatePreference]);
 
-  const [isDID, setIsDID] = useState(true);
+  useEffect(() => {
+    if (accessibility?.fontSize && accessibility.fontSize > 125) {
+      setTabBarIconSize(accessibility.fontSize === 150 ? 30 : 40);
+    } else {
+      setTabBarIconSize(20);
+    }
+  }, [accessibility?.fontSize]);
 
-  const teachingNavigation =
-    useNavigation<NativeStackNavigationProp<TeachingStackParamList>>();
-  const bottomNavigation =
+  const instantAnimation = {
+    animation: 'timing' as const,
+    config: { duration: 0 },
+  };
+
+  const rootNavigation =
     useNavigation<BottomTabNavigationProp<RootParamList>>();
-  const placesNavigation = useNavigation<BottomTabNavigationProp<any>>();
+  useEffect(() => {
+    if (!isSplashLoaded || !showMfaPrompt) return;
+    rootNavigation.navigate('ProfileTab', {
+      screen: 'PolitoAuthenticator',
+      params: { activeView: 'enroll' },
+      initial: false,
+    });
+  }, [isSplashLoaded, showMfaPrompt, rootNavigation]);
+
   const androidTabBarBottom = useMemo(
     () =>
       Platform.select({ android: { height: androidTabBarHeight + bottom } }),
     [bottom],
   );
+  const appTabBarStyle = useMemo(
+    () => [styles.tabBarStyle, androidTabBarBottom],
+    [styles.tabBarStyle, androidTabBarBottom],
+  );
+
   return (
-    <TabNavigator.Navigator
-      backBehavior="history"
-      screenOptions={{
-        tabBarShowLabel: true,
-        headerShown: false,
-        tabBarHideOnKeyboard: true,
-        // tabBarVisibilityAnimationConfig: {
-        //   show: instantAnimation,
-        //   hide: instantAnimation,
-        // },
-        tabBarStyle: [styles.tabBarStyle, androidTabBarBottom],
-        tabBarBackground: () => <TranslucentView fallbackOpacity={1} />,
-        tabBarItemStyle: styles.tabBarItemStyle,
-        tabBarLabelStyle: [styles.tabBarLabelStyle],
-        tabBarInactiveTintColor: colors.tabBarInactive,
-        tabBarBadgeStyle: styles.tabBarBadgeStyle,
-      }}
-    >
-      {isDID ? (
-        <TabNavigator.Screen
-          name="Didattica"
-          component={TeachingNavigator}
-          options={{
-            headerShown: false,
-            tabBarLabel: t('teachingScreen.title'),
-            tabBarIcon: ({ color }) => (
-              <Icon icon={faBookOpen} color={color} size={20} />
-            ),
-            tabBarButton: props => (
-              <TouchableWithoutFeedback
-                onPress={() => {
-                  setIsDID(true);
-                  teachingNavigation.navigate('Roles');
-                  // You can navigate to a specific screen or perform any action here
-                }}
-              >
-                <View style={props.style} testID={props.testID}>
-                  {props.children}
-                </View>
-              </TouchableWithoutFeedback>
-            ),
-          }}
-        />
-      ) : (
-        <TabNavigator.Screen
-          name="Didattica"
-          component={TeachingNavigator}
-          options={{
-            headerShown: false,
-            tabBarLabel: t('teachingScreen.title'),
-            tabBarIcon: ({ color }) => (
-              <Icon icon={faBookOpen} color={color} size={20} />
-            ),
-            tabBarButton: props => (
-              <TouchableWithoutFeedback
-                onPress={() => {
-                  // Prima esegui il setIsDID(false)
-                  setIsDID(true);
-
-                  // Poi procedi con la navigazione
-                  bottomNavigation.navigate({
-                    name: 'Didattica',
-                    params: { screen: 'Roles' },
-                    merge: true,
-                  }); // Se desideri navigare in modo esplicito
-                }}
-              >
-                <View style={props.style} testID={props.testID}>
-                  {props.children}
-                </View>
-              </TouchableWithoutFeedback>
-            ),
-          }}
-        />
-      )}
-      <TabNavigator.Screen
-        name="Agenda"
-        component={AgendaNavigator}
-        options={{
+    <TabBarStyleContext.Provider value={appTabBarStyle}>
+      <TabNavigator.Navigator
+        backBehavior="history"
+        screenOptions={{
+          tabBarShowLabel:
+            accessibility?.fontSize && accessibility.fontSize > 125
+              ? false
+              : true,
           headerShown: false,
-          tabBarLabel: t('agendaScreen.title'),
-          tabBarIcon: ({ color }) => (
-            <Icon icon={faCalendar} color={color} size={20} />
-          ),
-          tabBarButton: props => (
-            <TouchableWithoutFeedback
-              onPress={() => {
-                // Prima esegui il setIsDID(false)
-                setIsDID(false);
-
-                // Poi procedi con la navigazione
-                bottomNavigation.navigate('Agenda', { screen: 'Agenda2' }); // Se desideri navigare in modo esplicito
-              }}
-            >
-              <View style={props.style} testID={props.testID}>
-                {props.children}
-              </View>
-            </TouchableWithoutFeedback>
-          ),
-        }}
-      />
-
-      <TabNavigator.Screen
-        name="Places"
-        options={{
-          headerShown: false,
-          tabBarLabel: t('other.places'),
-          tabBarIcon: ({ color }) => (
-            <Icon icon={faCompass} color={color} size={20} />
-          ),
-          tabBarButton: props => (
-            <TouchableWithoutFeedback
-              onPress={() => {
-                // Prima esegui il setIsDID(false)
-                setIsDID(false);
-
-                // Poi procedi con la navigazione
-                placesNavigation.navigate({
-                  name: 'Places',
-                  params: { screen: 'Places1' },
-                  merge: true,
-                }); // Se desideri navigare in modo esplicito
-              }}
-            >
-              <View style={props.style} testID={props.testID}>
-                {props.children}
-              </View>
-            </TouchableWithoutFeedback>
-          ),
+          tabBarHideOnKeyboard: true,
+          tabBarVisibilityAnimationConfig: {
+            show: instantAnimation,
+            hide: instantAnimation,
+          },
+          tabBarStyle: appTabBarStyle,
+          tabBarBackground: () => <TranslucentView fallbackOpacity={1} />,
+          tabBarItemStyle: styles.tabBarItemStyle,
+          tabBarLabelStyle: [styles.tabBarLabelStyle],
+          tabBarInactiveTintColor: colors.tabBarInactive,
+          tabBarBadgeStyle: styles.tabBarBadgeStyle,
         }}
       >
-        {() => <PlacesNavigator unreadMessagesModal={View} />}
-      </TabNavigator.Screen>
-      <TabNavigator.Screen
-        name="Services"
-        component={ServiceNavigator}
-        options={{
-          headerShown: false,
-          tabBarLabel: t('other.services'),
-          tabBarIcon: ({ color }) => (
-            <Icon icon={faCircleInfo} color={color} size={20} />
-          ),
-          tabBarButton: props => (
-            <TouchableWithoutFeedback
-              onPress={() => {
-                // Prima esegui il setIsDID(false)
-                setIsDID(false);
-
-                // Poi procedi con la navigazione
-                bottomNavigation.navigate('Services'); // Se desideri navigare in modo esplicito
-              }}
-            >
-              <View style={props.style} testID={props.testID}>
-                {props.children}
-              </View>
-            </TouchableWithoutFeedback>
-          ),
-        }}
-      />
-      <TabNavigator.Screen
-        name="Profile"
-        component={ProfileNavigator}
-        options={{
-          headerShown: false,
-          tabBarLabel: t('other.profile'),
-          tabBarIcon: ({ color }) => (
-            <Icon icon={faUser} color={color} size={20} />
-          ),
-          tabBarButton: props => (
-            <TouchableWithoutFeedback
-              onPress={() => {
-                // Prima esegui il setIsDID(false)
-                setIsDID(false);
-
-                // Poi procedi con la navigazione
-                bottomNavigation.navigate('Profile'); // Se desideri navigare in modo esplicito
-              }}
-            >
-              <View style={props.style} testID={props.testID}>
-                {props.children}
-              </View>
-            </TouchableWithoutFeedback>
-          ),
-        }}
-      />
-    </TabNavigator.Navigator>
+        <TabNavigator.Screen
+          name="TeachingTab"
+          component={TeachingNavigator}
+          options={{
+            tabBarLabel: t('teachingScreen.title'),
+            tabBarIcon: ({ color }) => (
+              <Icon icon={faBookOpen} color={color} size={tabBarIconSize} />
+            ),
+          }}
+        />
+        <TabNavigator.Screen
+          name="PlacesTab"
+          options={{
+            tabBarLabel: t('other.places'),
+            tabBarIcon: ({ color }) => (
+              <Icon icon={faCompass} color={color} size={tabBarIconSize} />
+            ),
+          }}
+        >
+          {() => <PlacesNavigator unreadMessagesModal={View} />}
+        </TabNavigator.Screen>
+        <TabNavigator.Screen
+          name="ServicesTab"
+          component={ServiceNavigator}
+          options={{
+            tabBarLabel: t('other.services'),
+            tabBarIcon: ({ color }) => (
+              <Icon icon={faCircleInfo} color={color} size={tabBarIconSize} />
+            ),
+          }}
+        />
+        <TabNavigator.Screen
+          name="ProfileTab"
+          component={ProfileNavigator}
+          options={{
+            tabBarLabel: t('other.profile'),
+            tabBarIcon: ({ color }) => (
+              <Icon icon={faUser} color={color} size={tabBarIconSize} />
+            ),
+          }}
+        />
+      </TabNavigator.Navigator>
+    </TabBarStyleContext.Provider>
   );
 };
 

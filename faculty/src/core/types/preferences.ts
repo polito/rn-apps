@@ -21,6 +21,7 @@ export const editablePreferenceKeys = [
   'agendaScreen',
   'filesScreen',
   'hideGrades',
+  'showColorWarning',
 ] as const;
 
 // Specify here complex keys, that require serialization/deserialization
@@ -41,6 +42,7 @@ export const objectPreferenceKeys = [
 interface CoursePreferencesProps {
   color: string;
   icon?: string;
+  shortName?: string;
   isHidden: boolean;
   order?: number;
   isHiddenInAgenda: boolean;
@@ -74,6 +76,7 @@ export type AppPreferences = {
   };
   filesScreen: 'filesView' | 'directoryView';
   hideGrades?: boolean;
+  showColorWarning?: boolean;
 };
 
 export const initialAppPreferences: AppPreferences = {

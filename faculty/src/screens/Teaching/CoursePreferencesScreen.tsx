@@ -5,21 +5,14 @@ import { SafeAreaView, ScrollView, StyleSheet, View } from 'react-native';
 import {
   faCircle as faCircleRegular,
   faEye,
-  faEyeSlash,
 } from '@fortawesome/free-regular-svg-icons';
-import {
-  faBell,
-  faBroom,
-  faCalendarDay,
-  faCircle,
-  faFile,
-  faVideoCamera,
-} from '@fortawesome/free-solid-svg-icons';
+import { faBroom, faCircle, faFont } from '@fortawesome/free-solid-svg-icons';
 // import { useFeedbackContext } from '../../core/contexts/FeedbackContext';
 import { usePreferencesContext } from '@polito/lib/core';
-import { courseColors } from '@polito/lib/features/courses';
+import { courseColors, courseIcons } from '@polito/lib/features/courses';
 import {
   BottomBarSpacer,
+  BottomModal,
   Icon,
   IndentedDivider,
   ListItem,
@@ -27,6 +20,7 @@ import {
   Section,
   SectionHeader,
   SwitchListItem,
+  useBottomModal,
 } from '@polito/lib/ui';
 import { Theme, useStylesheet, useTheme } from '@polito/lib/ui';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -35,6 +29,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { CourseContext } from './CourseContext';
 import { CourseSharedScreensParamList } from './CourseSharedScreens';
+import { CourseShortNameBottomModal } from './CourseShortNameBottomModal';
 
 const CleanCourseFilesListItem = () => {
   const { t } = useTranslation();
@@ -62,7 +57,9 @@ const CleanCourseFilesListItem = () => {
     <ListItem
       isAction
       title={t('coursePreferencesScreen.cleanCourseFiles')}
-      subtitle={t('coursePreferencesScreen.cleanCourseFilesSubtitle')}
+      subtitle={t('coursePreferencesScreen.cleanCourseFilesSubtitle', {
+        size: '-- MB',
+      })}
       // , {
       // size: cacheSize == null ? '-- MB' : formatFileSize(cacheSize),
       // })}
@@ -111,6 +108,11 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
 
   const selectedColor = coursePrefs?.color || defaultPrefs.color;
   const styles = useStylesheet(createStyles);
+  const {
+    open: showBottomModal,
+    close: closeBottomModal,
+    modal: bottomModal,
+  } = useBottomModal();
 
   return (
     <CourseContext.Provider value={courseId}>
@@ -158,32 +160,44 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
                     })
                   }
                   leadingItem={
-                    <Icon icon={faCircleRegular} size={fontSizes['2xl']} />
+                    <Icon
+                      icon={
+                        coursePrefs?.icon && coursePrefs.icon in courseIcons
+                          ? courseIcons[coursePrefs.icon]
+                          : faCircleRegular
+                      }
+                      size={fontSizes['2xl']}
+                    />
                   }
                 />
                 <IndentedDivider />
-                <SwitchListItem
-                  title={t('coursePreferencesScreen.showInExtracts')}
-                  subtitle={t('coursePreferencesScreen.showInExtractsSubtitle')}
-                  value={!coursePrefs?.isHidden}
-                  leadingItem={<Icon icon={faEye} size={fontSizes['2xl']} />}
-                  onChange={value => {
-                    updatePreference('courses', {
-                      ...coursesPrefs,
-                      [uniqueShortcode]: {
-                        ...defaultPrefs,
-                        ...coursePrefs,
-                        isHidden: !value,
-                      },
-                    });
-                    // updateCoursePreferences({
-                    //   notifications: {
-                    //     notices: value,
-                    //     lectures: value,
-                    //     files: value,
-                    //   },
-                    // });
-                  }}
+                <ListItem
+                  title={t('coursePreferencesScreen.shortName')}
+                  subtitle={
+                    coursePrefs?.shortName ||
+                    t('coursePreferencesScreen.shortNameSubtitle')
+                  }
+                  isAction
+                  onPress={() =>
+                    showBottomModal(
+                      <CourseShortNameBottomModal
+                        initialValue={coursePrefs?.shortName}
+                        onClose={closeBottomModal}
+                        onConfirm={shortName => {
+                          updatePreference('courses', {
+                            ...coursesPrefs,
+                            [uniqueShortcode]: {
+                              ...defaultPrefs,
+                              ...coursePrefs,
+                              shortName,
+                            },
+                          });
+                          closeBottomModal();
+                        }}
+                      />,
+                    )
+                  }
+                  leadingItem={<Icon icon={faFont} size={fontSizes['2xl']} />}
                 />
                 <IndentedDivider />
                 <SwitchListItem
@@ -204,105 +218,6 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
               </OverviewList>
             </Section>
 
-            {/* Notifications */}
-            <Section>
-              <SectionHeader title={t('common.notifications')} />
-              <OverviewList style={styles.listContainer} indented>
-                <SwitchListItem
-                  title={t('common.news')}
-                  subtitle={t('coursePreferencesScreen.newsSubtitle')}
-                  subtitleProps={{ numberOfLines: 1 }}
-                  //   disabled={!courseQuery.data}
-                  //   value={courseQuery.data?.notifications.notices}
-                  leadingItem={<Icon icon={faBell} size={fontSizes['2xl']} />}
-                  //   onChange={() => {
-                  //     updateCoursePreferences({
-                  //       notifications: {
-                  //         notices: !courseQuery.data?.notifications.notices,
-                  //       },
-                  //     });
-                  //   }}
-                />
-                <IndentedDivider />
-                <SwitchListItem
-                  title={t('common.file_plural')}
-                  subtitle={t('coursePreferencesScreen.filesSubtitle')}
-                  subtitleProps={{ numberOfLines: 1 }}
-                  //   disabled={!courseQuery.data}
-                  //   value={courseQuery.data?.notifications.files}
-                  leadingItem={<Icon icon={faFile} size={fontSizes['2xl']} />}
-                  //   onChange={() => {
-                  //     updateCoursePreferences({
-                  //       notifications: {
-                  //         files: !courseQuery.data?.notifications.files,
-                  //       },
-                  //     });
-                  //   }}
-                />
-                <IndentedDivider />
-                <SwitchListItem
-                  title={t('common.lecture_plural')}
-                  subtitle={t('coursePreferencesScreen.lecturesSubtitle')}
-                  subtitleProps={{ numberOfLines: 1 }}
-                  //   disabled={!courseQuery.data}
-                  //   value={courseQuery.data?.notifications.lectures}
-                  leadingItem={
-                    <Icon icon={faVideoCamera} size={fontSizes['2xl']} />
-                  }
-                  //   onChange={() => {
-                  //     updateCoursePreferences({
-                  //       notifications: {
-                  //         lectures: !courseQuery.data?.notifications.lectures,
-                  //       },
-                  //     });
-                  //   }}
-                />
-              </OverviewList>
-            </Section>
-
-            {/* Agenda */}
-            <Section>
-              <SectionHeader title={t('common.agenda')} />
-              <OverviewList style={styles.listContainer} indented>
-                <SwitchListItem
-                  title={t('AgendaPreferences.hideInAgenda')}
-                  disabled={!coursePrefs}
-                  value={coursePrefs?.isHiddenInAgenda || coursePrefs?.isHidden}
-                  leadingItem={
-                    <Icon icon={faEyeSlash} size={fontSizes['2xl']} />
-                  }
-                  onChange={value => {
-                    updatePreference('courses', {
-                      ...coursesPrefs,
-                      [uniqueShortcode]: {
-                        ...defaultPrefs,
-                        ...coursePrefs,
-                        isHiddenInAgenda: value,
-                      },
-                    });
-                  }}
-                />
-                <IndentedDivider />
-                <ListItem
-                  title={t('common.hiddenEvents')}
-                  isAction
-                  onPress={() => {
-                    navigation.navigate('CourseHideEvent', {
-                      courseId,
-                      uniqueShortcode,
-                    });
-                  }}
-                  //   disabled={
-                  //     !coursePrefs?.itemsToHideInAgenda?.length &&
-                  //     !coursePrefs.singleItemsToHideInAgenda?.length
-                  //   }
-                  leadingItem={
-                    <Icon icon={faCalendarDay} size={fontSizes['2xl']} />
-                  }
-                />
-              </OverviewList>
-            </Section>
-
             {/* Files */}
             <Section>
               <SectionHeader title={t('common.file_plural')} />
@@ -314,6 +229,7 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
           <BottomBarSpacer />
         </SafeAreaView>
       </ScrollView>
+      <BottomModal dismissable {...bottomModal} />
     </CourseContext.Provider>
   );
 };

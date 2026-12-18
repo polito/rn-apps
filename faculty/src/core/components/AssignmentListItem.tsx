@@ -1,113 +1,96 @@
-import { JSX, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Alert } from 'react-native';
+
+import { faTrash } from '@fortawesome/free-solid-svg-icons';
+import { FacultyCourseAssignmentOverview } from '@polito/faculty-api-client';
 import {
-  Alert,
-  StyleProp,
-  StyleSheet,
-  TouchableHighlightProps,
-  TouchableOpacity,
-  View,
-  ViewStyle,
-} from 'react-native';
-import Popover from 'react-native-popover-view';
+  DisclosureIndicator,
+  IconButton,
+  ListItem,
+  useTheme,
+} from '@polito/lib/ui';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { faEllipsisV } from '@fortawesome/free-solid-svg-icons';
-import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { ListItem, Text, Theme, useStylesheet } from '@polito/lib/ui';
-
-import { useCourses } from '../../core/contexts/CoursesContext';
+import { useDeleteCourseAssignment } from '../../core/queries/facultyCourseHooks';
+import { TeachingStackParamList } from '../../screens/Teaching/TeachingNavigator';
 
 interface Props {
-  title: string | JSX.Element;
-  subtitle?: string | JSX.Element;
-  trailingItem?: JSX.Element;
-  sizeInKiloBytes?: number;
-  downloadProgress?: number;
-  containerStyle?: StyleProp<ViewStyle>;
-  mimeType?: string;
-  isCorrupted?: boolean;
-  assignmentId: number;
-  date: string;
-  student: string;
+  courseId: number;
+  assignment: FacultyCourseAssignmentOverview;
 }
 
-export const AssignmentListItem = ({
-  title,
-  date,
-  student,
-  assignmentId,
-}: TouchableHighlightProps & Props) => {
-  const styles = useStylesheet(createItemStyles);
-  const { selectedCourse, removeAssignmentFromCourse } = useCourses();
-  const [isMenuVisible, setMenuVisible] = useState(false);
-  const buttonRef = useRef(null);
+export const AssignmentListItem = ({ courseId, assignment }: Props) => {
+  const { fontSizes, palettes } = useTheme();
+  const { mutate: deleteAssignment } = useDeleteCourseAssignment(courseId);
   const { t } = useTranslation();
-  if (selectedCourse == null) return null;
+  const navigation =
+    useNavigation<NativeStackNavigationProp<TeachingStackParamList>>();
+
+  const fileName = assignment.filename;
+  const removalRequested = assignment.isRemovalRequested;
+  const unread = assignment.status === 'new';
+  const dangerColor = palettes.danger[600];
+  const subtitle = removalRequested
+    ? t('assignmentListItem.removalRequested')
+    : `s${assignment.student.id} - ${assignment.student.lastName} ${assignment.student.firstName}`;
+
+  const confirmDelete = () => {
+    Alert.alert(t('other.confirm'), t('other.alertAssignment'), [
+      { text: t('common.no'), style: 'cancel' },
+      {
+        text: t('common.yes'),
+        style: 'destructive',
+        onPress: () => deleteAssignment(assignment.id),
+      },
+    ]);
+  };
+
+  const accessibilityLabel = [
+    unread ? t('assignmentListItem.unread') : undefined,
+    fileName,
+    subtitle,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
   return (
-    <>
-      <ListItem
-        title={title}
-        subtitle={`${t('newsScreen.createdAt')} ${date} by ${student}`}
-        trailingItem={
-          <View ref={buttonRef}>
-            <FontAwesomeIcon icon={faEllipsisV} size={24} />
-          </View>
-        }
-        onPress={() => {
-          setMenuVisible(true);
-        }}
-      />
-      <Popover
-        isVisible={isMenuVisible}
-        from={buttonRef.current}
-        onRequestClose={() => setMenuVisible(false)}
-      >
-        <TouchableOpacity
-          onPress={() => {
-            Alert.alert(t('other.confirm'), t('other.alertAssignment'), [
-              {
-                text: t('common.cancel'),
-                style: 'cancel',
-              },
-              {
-                text: t('other.confirm'),
-                style: 'destructive',
-                onPress: () => {
-                  removeAssignmentFromCourse(selectedCourse.id, assignmentId);
-                  setMenuVisible(false);
-                },
-              },
-            ]);
-          }}
-        >
-          <Text style={styles.menuItem}>{t('other.delete')}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => {}}>
-          <Text style={styles.menuItem}>{t('other.download')}</Text>
-        </TouchableOpacity>
-      </Popover>
-    </>
+    <ListItem
+      title={fileName}
+      unread={unread}
+      subtitle={subtitle}
+      subtitleStyle={removalRequested ? { color: dangerColor } : undefined}
+      trailingItem={
+        removalRequested ? (
+          <IconButton
+            icon={faTrash}
+            color={dangerColor}
+            size={fontSizes.xl}
+            adjustSpacing="right"
+            accessibilityLabel={t('other.delete')}
+            onPress={confirmDelete}
+          />
+        ) : (
+          <DisclosureIndicator />
+        )
+      }
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityHint={t('assignmentListItem.openHint')}
+      accessibilityActions={
+        removalRequested
+          ? [{ name: 'delete', label: t('other.delete') }]
+          : undefined
+      }
+      onAccessibilityAction={event => {
+        if (event.nativeEvent.actionName === 'delete') confirmDelete();
+      }}
+      onPress={() =>
+        navigation.navigate('Assignment', {
+          courseId,
+          assignmentId: assignment.id,
+        })
+      }
+    />
   );
 };
-
-const createItemStyles = ({ spacing, colors }: Theme) =>
-  StyleSheet.create({
-    fileSize: {
-      paddingLeft: spacing[1],
-    },
-    downloadedIconContainer: {
-      padding: 2,
-      borderRadius: 16,
-      backgroundColor: colors.background,
-      position: 'absolute',
-      top: -5,
-      left: -8,
-    },
-    subtitle: {
-      flexShrink: 1,
-    },
-    menuItem: {
-      padding: 10,
-      fontSize: 16,
-    },
-  });

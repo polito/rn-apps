@@ -1,14 +1,11 @@
 import { useTranslation } from 'react-i18next';
-import { Alert, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
-import { Platform } from 'react-native';
+import { Alert, ScrollView, StyleSheet } from 'react-native';
 
 import {
-  faArrowLeft,
   faBookOpen,
   faLocationDot,
   faTrash,
 } from '@fortawesome/free-solid-svg-icons';
-import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import {
   Card,
   CtaButton,
@@ -26,24 +23,9 @@ import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { RootParamList } from '../../core/components/RootNavigator';
 import { useCourses } from '../../core/contexts/CoursesContext';
+import { type RootParamList } from '../../core/types/navigation';
 import { AgendaStackParamList } from './AgendaNavigator';
-
-const CustomBackButton2 = () => {
-  const navigation = useNavigation();
-
-  return (
-    <TouchableOpacity
-      onPress={() => {
-        navigation.goBack(); // Altrimenti torna alla schermata "Courses"
-      }}
-      style={{ paddingHorizontal: 10 }}
-    >
-      <FontAwesomeIcon icon={faArrowLeft} size={22} color="black" />
-    </TouchableOpacity>
-  );
-};
 
 export const SingleElementScreen = () => {
   const styles = useStylesheet(createStyles);
@@ -53,7 +35,6 @@ export const SingleElementScreen = () => {
     useNavigation<NativeStackNavigationProp<AgendaStackParamList>>();
   const bottomNavigation =
     useNavigation<BottomTabNavigationProp<RootParamList>>();
-  const placesNavigation = useNavigation<any>();
   const { t } = useTranslation();
   if (!selectedAgendaItem) return null;
 
@@ -63,33 +44,11 @@ export const SingleElementScreen = () => {
     selectedAgendaItem.type === 'LEZIONE'
   ) {
     agendaNavigator.setOptions({
-      headerTitle: () => (
-        <Text
-          variant="heading"
-          style={{
-            marginLeft: Platform.OS === 'android' ? 110 : 40,
-            width: 100,
-          }}
-        >
-          Lezione
-        </Text>
-      ),
-      headerLeft: () => <CustomBackButton2 />,
+      headerTitle: t('common.lecture'),
     });
   } else {
     agendaNavigator.setOptions({
-      headerTitle: () => (
-        <Text
-          variant="heading"
-          style={{
-            marginLeft: Platform.OS === 'android' ? 75 : 10,
-            width: Platform.OS === 'android' ? 200 : 120,
-          }}
-        >
-          Appuntamento
-        </Text>
-      ),
-      headerLeft: () => <CustomBackButton2 />,
+      headerTitle: t('other.appointment'),
     });
   }
 
@@ -126,7 +85,7 @@ export const SingleElementScreen = () => {
                   title={t('other.lessonRoom')}
                   subtitle={selectedAgendaItem.location}
                   onPress={() => {
-                    placesNavigation.navigate('Places', {
+                    agendaNavigator.navigate('PlacesAgendaStack', {
                       screen: 'Place',
                       params: { placeId: 'TO_CEN03-XPTE-E002' },
                     });
@@ -142,7 +101,7 @@ export const SingleElementScreen = () => {
                   title={t('common.course')}
                   subtitle={selectedCourse.title}
                   onPress={() => {
-                    bottomNavigation.navigate('Didattica', {
+                    bottomNavigation.navigate('TeachingTab', {
                       screen: 'Course',
                       params: { from: 'Agenda' },
                     });

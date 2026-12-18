@@ -1,219 +1,193 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, useWindowDimensions } from 'react-native';
+import { Alert, Platform, StyleSheet } from 'react-native';
 
-import { faSliders } from '@fortawesome/free-solid-svg-icons';
-import { IconButton, Text, TopTabBar } from '@polito/lib/ui';
-import { useTheme, useTitlesStyles } from '@polito/lib/ui';
-import { createMaterialTopTabNavigator } from '@react-navigation/material-top-tabs';
-import { ParamListBase } from '@react-navigation/native';
+import { faClock, faCog } from '@fortawesome/free-solid-svg-icons';
+import {
+  EmptyState,
+  IconButton,
+  Text,
+  TopTabBar,
+  useTheme,
+  useTitlesStyles,
+} from '@polito/lib/ui';
+import {
+  MaterialTopTabBarProps,
+  createMaterialTopTabNavigator,
+} from '@react-navigation/material-top-tabs';
+import {
+  ParamListBase,
+  getFocusedRouteNameFromRoute,
+} from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { useCourses } from '../../core/contexts/CoursesContext';
-import { CourseAssignmentsTab } from './CourseAssignmentsTab';
-import { CourseFilesTab } from './CourseFilesTab';
+import { FileNavigator } from '../../features/files/navigation/FileNavigator';
+import { StudentsNavigator } from '../../features/students';
+import { CourseContext } from './CourseContext';
 import { CourseInfoScreen } from './CourseInfoScreen';
-import { CourseLecturesTab } from './CourseLecturesTab';
+// why: register and staff tabs hidden until they are developed
+// import { CourseLecturesTab } from './CourseLecturesTab';
 import { CourseNoticesTab } from './CourseNoticesTab';
 import { CourseSharedScreensParamList } from './CourseSharedScreens';
-import { StaffScreen } from './CourseStaffScreen';
-import { CourseStudentsTab } from './CourseStudentsTab';
+// import { StaffScreen } from './CourseStaffScreen';
 import { TeachingStackParamList } from './TeachingNavigator';
 
 export interface CourseTabsParamList
   extends ParamListBase, TeachingStackParamList {
-  CourseInfoScreen: { courseId?: number } | undefined;
+  CourseInfoScreen: { courseId?: number; uniqueShortcode?: string } | undefined;
   CourseStaffScreen: undefined;
   CourseNoticesScreen: undefined;
   CourseFilesScreen: undefined;
-  CourseLecturesScreen: undefined;
+  CourseRegisterScreen: undefined;
   CourseStudentsScreen: undefined;
   CourseAssignmentsScreen: undefined;
 }
 
 const TopTabs = createMaterialTopTabNavigator<CourseTabsParamList>();
 
+const CourseTopTabBar = (props: MaterialTopTabBarProps) => {
+  const focusedRoute = props.state.routes[props.state.index];
+  const tabBarStyle = StyleSheet.flatten(
+    props.descriptors[focusedRoute.key].options.tabBarStyle,
+  );
+
+  const focusedNestedRoute = getFocusedRouteNameFromRoute(
+    focusedRoute as never,
+  );
+  const hideTabsOnAndroid =
+    Platform.OS === 'android' &&
+    focusedRoute?.name === 'CourseFilesScreen' &&
+    focusedNestedRoute != null &&
+    focusedNestedRoute !== 'CourseFilesScreen';
+
+  if (tabBarStyle?.display === 'none' || hideTabsOnAndroid) {
+    return null;
+  }
+
+  return <TopTabBar {...props} disabledRoutes={['CourseAssignmentsScreen']} />;
+};
+
+const ComingSoonTab = () => {
+  const { t } = useTranslation();
+  return (
+    <EmptyState
+      icon={faClock}
+      message={t('bookingsScreen.bookEventComingSoon')}
+    />
+  );
+};
+
 type Props = NativeStackScreenProps<CourseSharedScreensParamList, 'Course'>;
 
 export const CourseNavigator = ({ navigation, route }: Props) => {
   const { t } = useTranslation();
   const theme = useTheme();
-  const { palettes, fontSizes, spacing } = theme;
-  const { width } = useWindowDimensions();
-
-  const { selectedCourse } = useCourses();
-
-  const [showPlusButton, setShowPlusButton] = useState<boolean>(false); // <--- Stato
-  const [_formPage, setFormPage] = useState('');
-  const [tab, setTab] = useState('Info');
+  const { palettes, fontSizes } = theme;
   const titleStyles = useTitlesStyles(theme);
+  const { selectedCourse } = useCourses();
+  const courseId = route.params?.id ?? selectedCourse?.id;
+  const uniqueShortcode =
+    route.params?.uniqueShortcode ?? selectedCourse?.code ?? '';
+  const showAssignmentsComingSoon = () =>
+    Alert.alert(
+      t('common.comingSoon'),
+      t('bookingsScreen.bookEventComingSoon'),
+    );
 
   useEffect(() => {
     navigation.setOptions({
+      headerTitleAlign: 'center',
       headerTitle: () => (
         <Text
-          variant="heading"
-          style={{
-            fontSize: fontSizes.md,
-            textAlign: 'center',
-            fontStyle: 'normal',
-          }}
-          weight="semibold"
+          variant="title"
+          style={[titleStyles.headerTitleStyle, { fontSize: 17 }]}
           numberOfLines={1}
         >
           {t('common.course')}
         </Text>
       ),
-      headerRight: () =>
-        tab === 'Info' ? (
-          <IconButton
-            icon={faSliders}
-            color={palettes.primary[400]}
-            size={fontSizes.lg}
-            accessibilityLabel={t('common.preferences')}
-            hitSlop={{ left: spacing[3], right: spacing[3] }}
-            onPress={() => {
-              if (selectedCourse) {
-                navigation.navigate('CoursePreferences', {
-                  courseId: selectedCourse?.id,
-                  uniqueShortcode: selectedCourse.code,
-                });
-              }
-            }}
-          />
-        ) : (
-          <View style={{ width: width * 0.1 }} />
-        ),
+      headerRight: () => (
+        <IconButton
+          icon={faCog}
+          color={palettes.primary[400]}
+          size={fontSizes.lg}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.preferences')}
+          adjustSpacing="right"
+          onPress={() => {
+            if (courseId == null) return;
+            navigation.navigate('CoursePreferences', {
+              courseId,
+              uniqueShortcode,
+            });
+          }}
+        />
+      ),
     });
   }, [
-    tab,
-    selectedCourse,
-    showPlusButton, // 🔥 Trigga il re-render dell'header
+    courseId,
     fontSizes.lg,
     navigation,
-    spacing,
-    t,
     palettes.primary,
+    t,
     titleStyles.headerTitleStyle,
-    width,
-    fontSizes,
+    uniqueShortcode,
   ]);
 
   return (
-    <TopTabs.Navigator tabBar={props => <TopTabBar {...props} />}>
-      <TopTabs.Screen
-        name="CourseInfoScreen"
-        component={CourseInfoScreen}
-        initialParams={{ courseId: route.params?.id }}
-        options={{ title: 'Info' }}
-        listeners={{
-          tabPress: () => {
-            setShowPlusButton(false);
-            setTab('Info');
-            setFormPage('');
-          },
-          focus: () => {
-            setShowPlusButton(false);
-            setFormPage('');
-          },
-        }}
-      />
-      <TopTabs.Screen
-        name="CourseStaffScreen"
-        component={StaffScreen}
-        options={{ title: t('courseStaffTab.title') }}
-        listeners={{
-          tabPress: () => {
-            setShowPlusButton(false);
-            setFormPage('');
-            setTab('Staff');
-          },
-          focus: () => {
-            setShowPlusButton(false);
-            setFormPage('');
-          },
-        }}
-      />
-      <TopTabs.Screen
-        name="CourseNoticesScreen"
-        component={CourseNoticesTab}
-        options={{ title: t('common.notice_plural') }}
-        listeners={{
-          tabPress: () => {
-            setShowPlusButton(false);
-            setFormPage('');
-            setTab('Notices');
-          },
-          focus: () => {
-            setShowPlusButton(false);
-            setFormPage('');
-          },
-        }}
-      />
-      <TopTabs.Screen
-        name="CourseFilesScreen"
-        component={CourseFilesTab}
-        options={{ title: t('courseFilesTab.title') }}
-        listeners={{
-          tabPress: () => {
-            setShowPlusButton(true);
-            setFormPage('Files');
-            setTab('Files');
-          },
-          focus: () => {
-            setShowPlusButton(true);
-            setFormPage('Files');
-          },
-        }}
-      />
-      <TopTabs.Screen
-        name="CourseLecturesScreen"
-        component={CourseLecturesTab}
-        options={{ title: t('common.lecture_plural') }}
-        listeners={{
-          tabPress: () => {
-            setShowPlusButton(true);
-            setFormPage('Lecture');
-            setTab('Lectures');
-          },
-          focus: () => {
-            setShowPlusButton(true);
-            setFormPage('Lecture');
-          },
-        }}
-      />
-      <TopTabs.Screen
-        name="CourseStudentsScreen"
-        component={CourseStudentsTab}
-        options={{ title: t('other.students') }}
-        listeners={{
-          tabPress: () => {
-            setShowPlusButton(false);
-            setFormPage('Students');
-            setTab('Students');
-          },
-          focus: () => {
-            setShowPlusButton(false);
-            setFormPage('Students');
-          },
-        }}
-      />
-      <TopTabs.Screen
-        name="CourseAssignmentsScreen"
-        component={CourseAssignmentsTab}
-        options={{ title: t('courseAssignmentsTab.title') }}
-        listeners={{
-          tabPress: () => {
-            setShowPlusButton(false);
-            setFormPage('');
-            setTab('Assignments');
-          },
-          focus: () => {
-            setShowPlusButton(false);
-            setFormPage('');
-          },
-        }}
-      />
-    </TopTabs.Navigator>
+    <CourseContext.Provider value={courseId}>
+      <TopTabs.Navigator tabBar={props => <CourseTopTabBar {...props} />}>
+        <TopTabs.Screen
+          name="CourseInfoScreen"
+          component={CourseInfoScreen}
+          initialParams={{ courseId: route.params?.id, uniqueShortcode }}
+          options={{ title: t('courseInfoTab.title') }}
+        />
+        {/* why: staff tab hidden until it is developed
+        <TopTabs.Screen
+          name="CourseStaffScreen"
+          component={StaffScreen}
+          options={{ title: t('courseStaffTab.title') }}
+        />
+        */}
+        <TopTabs.Screen
+          name="CourseNoticesScreen"
+          component={CourseNoticesTab}
+          options={{ title: t('courseNoticesTab.title') }}
+        />
+        <TopTabs.Screen
+          name="CourseFilesScreen"
+          component={FileNavigator}
+          options={{ title: t('courseFilesTab.title') }}
+        />
+        {/* why: register tab hidden until it is developed
+        <TopTabs.Screen
+          name="CourseRegisterScreen"
+          component={CourseLecturesTab}
+          options={{ title: t('courseLecturesScreen.title') }}
+        />
+        */}
+        <TopTabs.Screen
+          name="CourseStudentsScreen"
+          component={StudentsNavigator}
+          options={{ title: t('other.students') }}
+        />
+        <TopTabs.Screen
+          name="CourseAssignmentsScreen"
+          component={ComingSoonTab}
+          options={{ title: t('courseAssignmentsTab.title') }}
+          listeners={({ navigation: tabNavigation }) => ({
+            tabPress: event => {
+              event.preventDefault();
+              showAssignmentsComingSoon();
+            },
+            focus: () => {
+              tabNavigation.navigate('CourseStudentsScreen');
+            },
+          })}
+        />
+      </TopTabs.Navigator>
+    </CourseContext.Provider>
   );
 };

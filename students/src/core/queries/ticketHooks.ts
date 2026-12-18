@@ -1,6 +1,10 @@
 import { useCallback, useMemo } from 'react';
 
-import { pluckData, rethrowApiError } from '@polito/lib/core';
+import {
+  pluckData,
+  rethrowApiError,
+  withNativeDownloader,
+} from '@polito/lib/core';
 import {
   CreateTicketRequest,
   GetTicketAttachmentRequest,
@@ -13,8 +17,6 @@ import {
   TicketsApi,
 } from '@polito/student-api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
-import { withNativeDownloader } from '../storage/apiDownload';
 
 export const TICKETS_QUERY_KEY = ['tickets'];
 export const TICKET_QUERY_PREFIX = 'ticket';

@@ -1,56 +1,57 @@
-import { FlatList } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import { faInbox } from '@fortawesome/free-solid-svg-icons';
 import {
   BottomBarSpacer,
   EmptyState,
-  GlobalStyles,
-  IndentedDivider,
-  useSafeAreaSpacing,
+  OverviewList,
+  RefreshControl,
+  Theme,
+  useStylesheet,
 } from '@polito/lib/ui';
 
-import { CourseAssignmentsListItem } from '../../core/components/CourseAssignmentsListItem';
-import { useCourses } from '../../core/contexts/CoursesContext';
+import { AssignmentListItem } from '../../core/components/AssignmentListItem';
+import { useGetFacultyCourseAssignments } from '../../core/queries/facultyCourseHooks';
+import { useCourseContext } from './CourseContext';
 
 export const CourseAssignmentsTab = () => {
-  const { paddingHorizontal } = useSafeAreaSpacing();
-  const { selectedCourse } = useCourses();
-  // Troviamo il corso corrispondente
-  const course = selectedCourse;
-
-  // Se il corso non esiste, restituiamo null
-  if (!course) {
-    return null;
-  }
-
-  const { assignments } = course;
-
-  if (selectedCourse == null) return null;
+  const { t } = useTranslation();
+  const styles = useStylesheet(createStyles);
+  const courseId = useCourseContext();
+  const assignmentsQuery = useGetFacultyCourseAssignments(courseId);
+  const assignments = assignmentsQuery.data ?? [];
 
   return (
-    <FlatList
+    <ScrollView
       contentInsetAdjustmentBehavior="automatic"
-      initialNumToRender={15}
-      style={GlobalStyles.grow}
-      contentContainerStyle={paddingHorizontal}
-      data={assignments}
-      keyExtractor={item => item.id.toString()}
-      renderItem={({ item: assign }) => (
-        <CourseAssignmentsListItem
-          assignmentId={assign.id}
-          title={assign.name}
-          date={assign.date}
-          student={assign.student}
+      contentContainerStyle={styles.content}
+      refreshControl={<RefreshControl queries={[assignmentsQuery]} manual />}
+    >
+      {assignmentsQuery.isLoading ? null : assignments.length === 0 ? (
+        <EmptyState
+          icon={faInbox}
+          message={t('courseAssignmentsTab.emptyState')}
         />
+      ) : (
+        <OverviewList indented rounded>
+          {assignments.map(assignment => (
+            <AssignmentListItem
+              key={assignment.id}
+              courseId={courseId}
+              assignment={assignment}
+            />
+          ))}
+        </OverviewList>
       )}
-      ListFooterComponent={<BottomBarSpacer />}
-      ItemSeparatorComponent={() => <IndentedDivider />}
-      ListEmptyComponent={() => {
-        if (assignments.length === 0) {
-          return <EmptyState icon={faInbox} message="Notices empty" />;
-        }
-        return null;
-      }}
-    />
+      <BottomBarSpacer />
+    </ScrollView>
   );
 };
+
+const createStyles = ({ spacing }: Theme) =>
+  StyleSheet.create({
+    content: {
+      paddingTop: spacing[4],
+    },
+  });

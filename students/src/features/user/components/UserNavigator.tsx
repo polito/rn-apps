@@ -4,7 +4,12 @@ import { Platform } from 'react-native';
 import { UserNavigatorID } from '@polito/lib/core';
 import { MfaSettings } from '@polito/lib/features/auth';
 import { NewsItemScreen } from '@polito/lib/features/news';
-import { HeaderLogoNoProps, useTheme, useTitlesStyles } from '@polito/lib/ui';
+import {
+  AccessibilitySettingsScreen,
+  HeaderLogoNoProps,
+  useTheme,
+  useTitlesStyles,
+} from '@polito/lib/ui';
 import {
   NativeStackScreenProps,
   createNativeStackNavigator,
@@ -14,7 +19,6 @@ import { SharedScreens } from '../../../shared/navigation/SharedScreens';
 import { DegreeTopTabsNavigator } from '../../offering/navigation/DegreeTopTabsNavigator';
 import { OfferingStackParamList } from '../../services/components/ServicesNavigator';
 import { CreateTicketScreen } from '../../tickets/screens/CreateTicketScreen';
-import { AccessibilitySettingsScreen } from '../screens/AccessibilityFontSettingsScreen.tsx';
 import { AppInfoScreen } from '../screens/AppInfoScreen.tsx';
 import { MessageScreen } from '../screens/MessageScreen';
 import { MessagesScreen } from '../screens/MessagesScreen';
