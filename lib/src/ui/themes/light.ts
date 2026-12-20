@@ -174,6 +174,10 @@ export const lightTheme: Theme = {
     lectureCardSecondary: gray[600],
     errorCardText: rose[700],
     errorCardBorder: rose[500],
+    // Info message from the Figma design (booking forms).
+    infoMessageBorder: '#007595',
+    infoMessageBackground: 'rgba(206, 250, 254, 0.5)',
+    infoMessageText: '#104e64',
     black: '#000000',
     yellow: '#FFD700',
     readMore: navy[400],
@@ -199,6 +203,24 @@ export const lightTheme: Theme = {
     muted: gray,
     info: lightBlue,
     tertiary: tertiary,
+  },
+  // Event type tags from the AgendaItem designs (no dark variants yet: the
+  // dark theme reuses these).
+  eventTags: {
+    green: { background: '#DCFCE7', foreground: '#008236' },
+    violet: { background: '#EDE9FE', foreground: '#7008E7' },
+    lime: { background: '#ECFCCA', foreground: '#497D00' },
+    indigo: { background: '#E0E7FF', foreground: '#432DD7' },
+    orange: { background: '#FFEDD4', foreground: '#CA3500' },
+    slate: { background: '#E2E8F0', foreground: '#314158' },
+    navy: { background: '#DCF3FF', foreground: '#006DB4' },
+    rose: { background: '#FFE4E6', foreground: '#C70036' },
+    mango: { background: '#FFF2C5', foreground: '#B94B04' },
+    cyan: { background: '#CEFAFE', foreground: '#007595' },
+    emerald: { background: '#D0FAE5', foreground: '#007A55' },
+    pink: { background: '#FCE7F3', foreground: '#C6005C' },
+    teal: { background: '#CBFBF1', foreground: '#00786F' },
+    yellow: { background: '#FEF9C2', foreground: '#A65F00' },
   },
   fontFamilies: {
     heading: 'Montserrat-SemiBold',

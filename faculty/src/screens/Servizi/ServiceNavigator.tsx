@@ -27,7 +27,6 @@ import { BookingScreen } from '../../features/bookings/screens/BookingScreen';
 import { FacilitySpaceCalendarScreen } from '../../features/bookings/screens/FacilitySpaceCalendarScreen';
 import { FacilitySpaceTimelineScreen } from '../../features/bookings/screens/FacilitySpaceTimelineScreen';
 import { NewFacilityBookingScreen } from '../../features/bookings/screens/NewFacilityBookingScreen';
-import { NewReservationScreen } from '../../features/bookings/screens/NewReservationScreen';
 import { RequestDetailsScreen } from '../../features/bookings/screens/RequestDetailsScreen';
 import { ContactScreen } from './ContactScreen';
 import { DigitalSignatureScreen } from './DigitalSignatureScreen';
@@ -46,12 +45,17 @@ export type ProfileStackParamList = NewsStackParamList & {
   UsefulContact: { id: string };
   Supporto: undefined;
   Prenotazione: undefined;
-  NuovaPrenotazione: undefined;
   CalendarioSpaziStrutture: undefined;
   VistaCalendarioSpazio: { spaceId: string };
-  NuovaPrenotazioneSpazio: { spaceId: string; eventId?: string } | undefined;
+  NuovaPrenotazioneSpazio: {
+    spaceId: string;
+    eventId?: string;
+    date?: string;
+    /** For a recurring event: edit only this occurrence or the whole series. */
+    editScope?: 'event' | 'series';
+  };
   DigitalSignature: undefined;
-  RequestDetails: undefined;
+  RequestDetails: { spaceId: string; eventId: string };
   SignatureScreen: undefined;
   Emergency: undefined;
   EmergencyDetails: { id: string };
@@ -192,20 +196,6 @@ export const ServiceNavigator = () => {
       />
 
       <Stack.Screen
-        name="NuovaPrenotazione"
-        component={NewReservationScreen}
-        options={{
-          headerShown: true,
-          headerTitle: t('bookingsScreen.title'),
-          headerTitleAlign: 'center',
-          headerBackTitle: t('common.services'),
-          headerTransparent: IS_IOS,
-          headerShadowVisible: true,
-          headerStyle: bookingsHeaderStyle,
-        }}
-      />
-
-      <Stack.Screen
         name="CalendarioSpaziStrutture"
         component={FacilitySpaceCalendarScreen}
         options={{
@@ -213,7 +203,6 @@ export const ServiceNavigator = () => {
           headerLargeTitle: false,
           headerTitle: t('bookingsScreen.facilitySpaceCalendar'),
           headerTitleAlign: 'center',
-          headerBackTitle: '',
           headerBackButtonDisplayMode: 'minimal',
           headerTransparent: IS_IOS,
           headerShadowVisible: true,
@@ -227,6 +216,17 @@ export const ServiceNavigator = () => {
         options={{
           headerShown: true,
           headerLargeTitle: false,
+          headerTitle: t('bookingsScreen.facilitySpaceCalendar'),
+          headerTitleAlign: 'center',
+          headerBackButtonDisplayMode: 'minimal',
+          headerTransparent: false,
+          headerShadowVisible: false,
+          headerStyle: {
+            backgroundColor: Platform.select({
+              ios: colors.surface,
+              android: dark ? colors.background : colors.surface,
+            }),
+          },
         }}
       />
 
@@ -237,10 +237,17 @@ export const ServiceNavigator = () => {
           presentation: 'modal',
           headerShown: true,
           headerLargeTitle: false,
-          headerTitle: '',
+          headerTitle: t('bookingsScreen.newBooking'),
+          headerTitleAlign: 'center',
+          headerBackVisible: false,
           headerBackButtonDisplayMode: 'minimal',
           headerShadowVisible: true,
           headerTransparent: false,
+          headerStyle: {
+            backgroundColor: dark
+              ? colors.background
+              : colors.headersBackground,
+          },
           contentStyle: {
             backgroundColor: theme.colors.background,
           },
@@ -261,9 +268,9 @@ export const ServiceNavigator = () => {
         component={RequestDetailsScreen}
         options={{
           headerShown: true,
-          headerTitle: t('other.requestRoom'),
+          headerTitle: t('common.event'),
           headerTitleAlign: 'center',
-          headerBackTitle: t('common.services'),
+          headerBackButtonDisplayMode: 'minimal',
           headerTransparent: IS_IOS,
           headerShadowVisible: true,
           headerStyle: bookingsHeaderStyle,

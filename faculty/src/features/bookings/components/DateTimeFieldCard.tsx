@@ -1,53 +1,50 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
-import { Icon, Text, Theme, useStylesheet, useTheme } from '@polito/lib/ui';
+import {
+  Col,
+  Icon,
+  Row,
+  Text,
+  Theme,
+  useStylesheet,
+  useTheme,
+} from '@polito/lib/ui';
+
+const ICON_SIZE = 22;
+const CHEVRON_SIZE = 14;
+const CARD_HEIGHT = 72;
 
 interface Props {
   icon: IconDefinition;
   label: string;
   value: string;
   onPress: () => void;
-  iconSize?: number;
-  chevronSize?: number;
-  cardHeight?: number;
 }
 
-export const DateTimeFieldCard = ({
-  icon,
-  label,
-  value,
-  onPress,
-  iconSize = 22,
-  chevronSize = 14,
-  cardHeight = 72,
-}: Props) => {
+export const DateTimeFieldCard = ({ icon, label, value, onPress }: Props) => {
   const { dark, colors, palettes } = useTheme();
   const styles = useStylesheet(createStyles);
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={[styles.card, { height: cardHeight }]}
-    >
+    <Pressable accessibilityRole="button" onPress={onPress} style={styles.card}>
       <Icon
         icon={icon}
-        size={iconSize}
+        size={ICON_SIZE}
         color={dark ? colors.secondaryText : palettes.gray[400]}
       />
-      <View style={styles.fieldTextBlock}>
+      <Col flex={1} gap={0.5} style={styles.fieldTextBlock}>
         <Text style={styles.fieldLabel} numberOfLines={1}>
           {label}
         </Text>
-        <View style={styles.fieldValueRow}>
+        <Row align="center" gap={1.5}>
           <Text style={styles.fieldValue} numberOfLines={1}>
             {value}
           </Text>
-          <Icon icon={faChevronDown} size={chevronSize} color={colors.prose} />
-        </View>
-      </View>
+          <Icon icon={faChevronDown} size={CHEVRON_SIZE} color={colors.prose} />
+        </Row>
+      </Col>
     </Pressable>
   );
 };
@@ -64,6 +61,7 @@ const createStyles = ({
   StyleSheet.create({
     card: {
       flex: 1,
+      height: CARD_HEIGHT,
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing[3],
@@ -74,8 +72,6 @@ const createStyles = ({
       overflow: 'hidden',
     },
     fieldTextBlock: {
-      flex: 1,
-      gap: spacing[0.5],
       minWidth: 0,
     },
     fieldLabel: {
@@ -84,11 +80,6 @@ const createStyles = ({
       fontWeight: fontWeights.normal,
       lineHeight: 20,
       color: colors.secondaryText,
-    },
-    fieldValueRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing[1.5],
     },
     fieldValue: {
       flexShrink: 1,

@@ -33,6 +33,10 @@ export const darkTheme: Theme = {
     tabBarInactive: lightTheme.palettes.gray[400],
     errorCardText: lightTheme.palettes.rose[200],
     errorCardBorder: lightTheme.palettes.rose[500],
+    // Same as InfoMessage's default info colours in dark mode.
+    infoMessageBorder: lightTheme.palettes.info[500],
+    infoMessageBackground: lightTheme.palettes.info[900],
+    infoMessageText: lightTheme.palettes.info[200],
     readMore: lightTheme.palettes.navy[500],
   },
 };

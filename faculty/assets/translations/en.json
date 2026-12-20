@@ -62,13 +62,33 @@
     "confirmBooking": "Confirm booking",
     "reservationDetails": "Reservation details",
     "saveChanges": "Save changes",
+    "saveAndExit": "Save and exit",
     "showCalendar": "Show calendar",
+    "timeEnd": "Time End",
     "timeSlot": "Time slot",
+    "timeStart": "Time Start",
     "typeOfEvent": "Type of event",
     "specifySeats": "Specify seats",
     "availableSeats": "{{count}} available seats",
+    "availableSeatsOf": "{{selected}}/{{total}} available seats",
+    "numberOfEvents": "Number of events:",
+    "requesterDetails": "Requester details",
+    "requester": "Requester",
+    "editRecurringEvent": "Edit recurring event",
+    "editRecurringEventMessage": "Which events do you want to edit?",
+    "deleteRecurringEvent": "Delete recurring event",
+    "deleteRecurringEventMessage": "Which events do you want to delete?",
+    "thisEventOnly": "This event only",
+    "entireSeries": "Entire series",
+    "recurrencePartialTitle": "Some events were not created",
+    "recurrencePartialMessage": "The space is already booked on: {{dates}}",
+    "surname": "Surname",
+    "note": "Note",
+    "notePrivateHint": "Notes will not be made public",
+    "recurrenceDays": "Recurrence days",
     "recurringEvent": "Recurring event",
-    "visibleToOthers": "Visible to others",
+    "visibleToOthers": "Visible to all",
+    "visibleToOthersSubtitle": "Make the event visible to students too",
     "eventTypes": {
       "meeting": "Meeting",
       "seminar": "Seminar",
@@ -79,11 +99,6 @@
     "sectionDescription": "Here you will find the latest reservations you made.",
     "sectionTitle": "Active reservations",
     "showOthers": "Show others ({{count}} more)",
-    "status": {
-      "accepted": "Accepted",
-      "pending": "Pending",
-      "rejected": "Rejected"
-    },
     "title": "Booking tool"
   },
   "colors": {
@@ -113,6 +128,8 @@
     "showInAgenda": "Show in agenda"
   },
   "common": {
+    "yes": "Yes",
+    "no": "No",
     "actionPotentiallyNotUndoable": "This action may not be undoable",
     "activeStatus": {
       "false": "Non active",
@@ -296,7 +313,9 @@
     "virtualClassroom_plural": "Virtual classrooms",
     "visualization": "Visualization",
     "year": "year",
-    "yesterday": "Yesterday"
+    "yesterday": "Yesterday",
+    "fromTime": "from",
+    "toTime": "to"
   },
   "contactsScreen": {
     "cancelRecentSearch": "Remove",

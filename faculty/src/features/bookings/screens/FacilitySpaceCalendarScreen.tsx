@@ -1,15 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { faCity, faMap } from '@fortawesome/free-solid-svg-icons';
 import {
   CtaButton,
-  Divider,
   ListItem,
   OverviewList,
+  RefreshControl,
   Section,
-  Text,
+  SectionHeader,
   Theme,
   useHideTabs,
   useStylesheet,
@@ -18,17 +19,24 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
+import { useGetInterdepartmentalSpaces } from '../../../core/queries/departmentalSpacesHooks';
 import { ProfileStackParamList } from '../../../screens/Servizi/ServiceNavigator';
+import { RadioIndicator } from '../components/RadioIndicator';
 import { SelectMenuField } from '../components/SelectMenuField';
-import { useGetInterdepartmentalSpaces } from '../hooks/useInterdepartmentalSpaces';
+
+/** The chosen value if it is still an option, otherwise the first option. */
+const pickOption = <T,>(options: T[], chosen: T | undefined) =>
+  chosen !== undefined && options.includes(chosen) ? chosen : options[0];
 
 export const FacilitySpaceCalendarScreen = () => {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { spacing } = useTheme();
   const styles = useStylesheet(createStyles);
+  const { bottom } = useSafeAreaInsets();
   const navigation =
     useNavigation<NativeStackNavigationProp<ProfileStackParamList>>();
-  const { data: filter, isLoading } = useGetInterdepartmentalSpaces();
+  const spacesQuery = useGetInterdepartmentalSpaces();
+  const { data: filter, isLoading } = spacesQuery;
 
   useHideTabs(undefined, undefined, { hideOnIos: true });
 
@@ -36,68 +44,44 @@ export const FacilitySpaceCalendarScreen = () => {
   const [location, setLocation] = useState<string>();
   const [selectedSpaceId, setSelectedSpaceId] = useState<string>();
 
-  useEffect(() => {
-    if (!filter) return;
-    setSite(prev => prev ?? filter.sites[0]);
-    setLocation(prev => prev ?? filter.locations[0]);
-  }, [filter]);
+  // Each choice falls back to the first option, so switching city never
+  // leaves a campus (or a space) that does not belong to it.
+  const sites = useMemo(() => filter?.sites ?? [], [filter]);
+  const currentSite = pickOption(sites, site);
 
-  useEffect(() => {
-    if (!filter || !site || !location) return;
-    const roomsForSelection = filter.rooms.filter(
-      room => room.site === site && room.location === location,
-    );
-    setSelectedSpaceId(prev => {
-      if (prev && roomsForSelection.some(room => room.id === prev)) {
-        return prev;
-      }
-      return roomsForSelection[0]?.id;
-    });
-  }, [filter, site, location]);
+  const locations = useMemo(
+    () => [
+      ...new Set(
+        (filter?.rooms ?? [])
+          .filter(room => room.site === currentSite)
+          .map(room => room.location),
+      ),
+    ],
+    [filter, currentSite],
+  );
+  const currentLocation = pickOption(locations, location);
+
+  const filteredRooms = useMemo(
+    () =>
+      (filter?.rooms ?? []).filter(
+        room => room.site === currentSite && room.location === currentLocation,
+      ),
+    [filter, currentSite, currentLocation],
+  );
+  const currentSpaceId = pickOption(
+    filteredRooms.map(room => room.id),
+    selectedSpaceId,
+  );
 
   const siteActions = useMemo(
-    () => filter?.sites.map(item => ({ id: item, title: item })) ?? [],
-    [filter?.sites],
+    () => sites.map(item => ({ id: item, title: item })),
+    [sites],
   );
 
   const locationActions = useMemo(
-    () => filter?.locations.map(item => ({ id: item, title: item })) ?? [],
-    [filter?.locations],
+    () => locations.map(item => ({ id: item, title: item })),
+    [locations],
   );
-
-  const filteredRooms = useMemo(() => {
-    if (!filter || !site || !location) return [];
-    return filter.rooms.filter(
-      room => room.site === site && room.location === location,
-    );
-  }, [filter, site, location]);
-
-  useEffect(() => {
-    if (!filteredRooms.length) return;
-    if (!filteredRooms.some(room => room.id === selectedSpaceId)) {
-      setSelectedSpaceId(filteredRooms[0].id);
-    }
-  }, [filteredRooms, selectedSpaceId]);
-
-  const radioColor = colors.secondaryText;
-
-  const renderRadio = (selected: boolean) => (
-    <View style={[styles.radio, { borderColor: radioColor }]}>
-      {selected && (
-        <View
-          style={[styles.radioSelectedInner, { backgroundColor: radioColor }]}
-        />
-      )}
-    </View>
-  );
-
-  if (isLoading || !filter || !site || !location || !selectedSpaceId) {
-    return (
-      <View style={[styles.screen, styles.loadingContainer]}>
-        <ActivityIndicator />
-      </View>
-    );
-  }
 
   return (
     <View style={styles.screen}>
@@ -105,56 +89,63 @@ export const FacilitySpaceCalendarScreen = () => {
         style={styles.scroll}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.scrollContent}
+        refreshControl={<RefreshControl queries={[spacesQuery]} manual />}
       >
-        <OverviewList style={styles.filtersList} dividers={false}>
-          <SelectMenuField
-            inverted
-            icon={faMap}
-            title={t('common.location')}
-            value={site}
-            options={siteActions}
-            onSelect={setSite}
-            iconSize={24}
-            containerStyle={styles.listItem}
-          />
-          <Divider />
-          <SelectMenuField
-            inverted
-            icon={faCity}
-            title={t('common.campus')}
-            value={location}
-            options={locationActions}
-            onSelect={setLocation}
-            iconSize={24}
-            containerStyle={styles.listItem}
-          />
-        </OverviewList>
+        {!!currentSite && !!currentLocation && (
+          <OverviewList style={styles.filtersList} dividers>
+            <SelectMenuField
+              inverted
+              icon={faMap}
+              title={t('common.location')}
+              value={currentSite}
+              options={siteActions}
+              onSelect={setSite}
+              iconSize={24}
+              containerStyle={styles.listItem}
+            />
+            <SelectMenuField
+              inverted
+              icon={faCity}
+              title={t('common.campus')}
+              value={currentLocation}
+              options={locationActions}
+              onSelect={setLocation}
+              iconSize={24}
+              containerStyle={styles.listItem}
+            />
+          </OverviewList>
+        )}
 
         <Section style={styles.section}>
-          <Text style={styles.sectionTitle}>
-            {t('bookingsScreen.chooseASpace')}
-          </Text>
-          <OverviewList style={styles.spacesList} dividers={false}>
-            {filteredRooms.map((space, index) => {
-              const selected = space.id === selectedSpaceId;
-              return (
-                <View key={space.id}>
-                  <ListItem
-                    title={space.name}
-                    titleStyle={styles.listTitle}
-                    subtitle={t('bookingsScreen.seats', {
-                      count: space.numSeats,
-                    })}
-                    subtitleStyle={styles.listSubtitle}
-                    subtitleProps={{ numberOfLines: 1 }}
-                    containerStyle={styles.listItem}
-                    onPress={() => setSelectedSpaceId(space.id)}
-                    trailingItem={renderRadio(selected)}
-                  />
-                  {index < filteredRooms.length - 1 && <Divider />}
-                </View>
-              );
-            })}
+          <SectionHeader
+            title={t('bookingsScreen.chooseASpace')}
+            titleStyle={styles.sectionTitle}
+            ellipsizeTitle={false}
+            separator={false}
+          />
+          <OverviewList
+            style={styles.spacesList}
+            loading={isLoading}
+            dividers
+            emptyStateText={t('common.notFound')}
+          >
+            {filteredRooms.map(space => (
+              <ListItem
+                key={space.id}
+                title={space.name}
+                titleStyle={styles.listTitle}
+                subtitle={t('bookingsScreen.seats', {
+                  count: space.numSeats,
+                })}
+                subtitleStyle={styles.listSubtitle}
+                subtitleProps={{ numberOfLines: 1 }}
+                containerStyle={styles.listItem}
+                onPress={() => setSelectedSpaceId(space.id)}
+                trailingItem={
+                  <RadioIndicator selected={space.id === currentSpaceId} />
+                }
+              />
+            ))}
           </OverviewList>
         </Section>
       </ScrollView>
@@ -162,15 +153,14 @@ export const FacilitySpaceCalendarScreen = () => {
       <CtaButton
         title={t('bookingsScreen.showCalendar')}
         action={() =>
+          currentSpaceId &&
           navigation.navigate('VistaCalendarioSpazio', {
-            spaceId: selectedSpaceId,
+            spaceId: currentSpaceId,
           })
         }
+        disabled={!currentSpaceId}
         absolute={false}
-        variant="filled"
-        style={styles.ctaButton}
-        containerStyle={styles.ctaContainer}
-        textStyle={styles.ctaButtonText}
+        containerStyle={{ paddingBottom: bottom + spacing[4] }}
       />
     </View>
   );
@@ -178,21 +168,15 @@ export const FacilitySpaceCalendarScreen = () => {
 
 const createStyles = ({
   colors,
-  palettes,
   fontFamilies,
   fontSizes,
   fontWeights,
   spacing,
-  shapes,
 }: Theme) =>
   StyleSheet.create({
     screen: {
       flex: 1,
       backgroundColor: colors.background,
-    },
-    loadingContainer: {
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     scroll: {
       flex: 1,
@@ -216,7 +200,6 @@ const createStyles = ({
       fontWeight: fontWeights.bold,
       lineHeight: 20,
       color: colors.heading,
-      paddingHorizontal: spacing[4],
     },
     listItem: {
       minHeight: 52,
@@ -243,44 +226,5 @@ const createStyles = ({
       fontWeight: fontWeights.medium,
       lineHeight: 16,
       color: colors.prose,
-    },
-    radio: {
-      width: 16,
-      height: 16,
-      borderRadius: 8,
-      borderWidth: 1.5,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    radioSelectedInner: {
-      width: 6,
-      height: 6,
-      borderRadius: 3,
-    },
-    ctaContainer: {
-      paddingHorizontal: spacing[4],
-      paddingTop: spacing[2],
-      paddingBottom: spacing[12],
-      alignItems: 'flex-start',
-    },
-    ctaButton: {
-      height: 45,
-      paddingVertical: spacing[3],
-      paddingHorizontal: 20,
-      justifyContent: 'center',
-      alignItems: 'center',
-      width: '100%',
-      borderRadius: shapes.lg,
-      backgroundColor: palettes.navy[500],
-      borderColor: palettes.navy[500],
-      elevation: 0,
-    },
-    ctaButtonText: {
-      color: palettes.gray[50],
-      textAlign: 'center',
-      fontFamily: fontFamilies.heading,
-      fontSize: fontSizes.sm,
-      fontWeight: fontWeights.semibold,
-      lineHeight: 20,
     },
   });

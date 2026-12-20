@@ -1,24 +1,23 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   faCalendar,
+  faCheck,
+  faClock,
   faEye,
   faGrip,
   faRotate,
   faTimes,
 } from '@fortawesome/free-solid-svg-icons';
-import {
-  IS_ANDROID,
-  IS_IOS,
-  dateFormatter,
-  formatMachineDate,
-} from '@polito/lib/core';
+import { APP_TIMEZONE, IS_ANDROID, useScreenTitle } from '@polito/lib/core';
 import {
   CtaButton,
   Icon,
   IconButton,
+  InfoMessage,
   OverviewList,
   Section,
   SectionHeader,
@@ -31,63 +30,90 @@ import {
   useStylesheet,
   useTheme,
 } from '@polito/lib/ui';
-import DateTimePicker, {
-  DateTimePickerAndroid,
-  DateTimePickerEvent,
-} from '@react-native-community/datetimepicker';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { DateTime } from 'luxon';
 
-import { ProfileStackParamList } from '../../../screens/Servizi/ServiceNavigator';
-import { DateTimeFieldRow } from '../components/DateTimeFieldRow';
-import { LimitedTextArea } from '../components/LimitedTextArea';
-import { SelectMenuField } from '../components/SelectMenuField';
-import { useBookings } from '../hooks/useBookings';
 import {
+  toRecurrenceDay,
   useCreateSpaceEvent,
+  useCreateSpaceRecurrence,
   useGetInterdepartmentalSpace,
   useGetInterdepartmentalSpaceTypes,
   useUpdateSpaceEvent,
-} from '../hooks/useInterdepartmentalSpaces';
-import { fromApiTime, toApiTime } from '../utils/apiDates';
+  useUpdateSpaceRecurrence,
+} from '../../../core/queries/departmentalSpacesHooks';
+import { ProfileStackParamList } from '../../../screens/Servizi/ServiceNavigator';
+import { CtaFade } from '../components/CtaFade';
+import { DateTimeFieldRow } from '../components/DateTimeFieldRow';
+import { InlineDateTimePicker } from '../components/InlineDateTimePicker';
+import { LimitedTextArea } from '../components/LimitedTextArea';
+import {
+  RecurrenceDaysSelector,
+  WEEK_DAYS,
+} from '../components/RecurrenceDaysSelector';
+import { RequesterSection } from '../components/RequesterSection';
+import { SelectMenuField } from '../components/SelectMenuField';
+import { useCurrentUserId } from '../hooks/useCurrentUserId';
+import { useDateTimePickers } from '../hooks/useDateTimePickers';
+import { DayOfWeek } from '../types/interdepartmentalSpaces';
+import {
+  buildTime,
+  countWeekdays,
+  ensureEndAfterStart,
+  formatApiDate,
+  formatApiTime,
+  formatShortDate,
+  formatTime,
+  inAppZone,
+  toUtcDateTime,
+} from '../utils/bookingDates';
+import {
+  canCreateSpaceEvent,
+  canManageSpaceEvent,
+} from '../utils/spacePermissions';
+import { stripIdPrefix } from '../utils/userId';
 
 const DESCRIPTION_MAX_LENGTH = 30;
-
-const buildTime = (hour: number, minute: number) => {
-  const date = new Date();
-  date.setHours(hour, minute, 0, 0);
-  return date;
-};
-
-const formatTime = dateFormatter('HH:mm');
-
-const ensureEndAfterStart = (start: Date, end: Date) => {
-  if (end.getTime() > start.getTime()) {
-    return end;
-  }
-  return DateTime.fromJSDate(start).plus({ minutes: 30 }).toJSDate();
-};
+const NOTE_MAX_LENGTH = 30;
 
 export const NewFacilityBookingScreen = () => {
   const { t } = useTranslation();
-  const { dark, colors, palettes } = useTheme();
+  const { colors, palettes, spacing } = useTheme();
   const styles = useStylesheet(createStyles);
+  const { bottom } = useSafeAreaInsets();
   const navigation =
     useNavigation<NativeStackNavigationProp<ProfileStackParamList>>();
+  /** Set once this screen navigates away, so the refetch after a save does not go back twice. */
+  const isLeavingRef = useRef(false);
+  const leave = () => {
+    if (isLeavingRef.current) return;
+    isLeavingRef.current = true;
+    navigation.goBack();
+  };
   const route =
     useRoute<RouteProp<ProfileStackParamList, 'NuovaPrenotazioneSpazio'>>();
-  const spaceId = route.params?.spaceId;
-  const eventId = route.params?.eventId;
-  const { user, bookings, addBooking, updateBooking } = useBookings();
+  const spaceId = route.params.spaceId;
+  const eventId = route.params.eventId;
+  const initialDateParam = route.params.date;
+  const currentUserId = useCurrentUserId();
   const { data: space } = useGetInterdepartmentalSpace(spaceId);
   const { data: spaceTypes } = useGetInterdepartmentalSpaceTypes();
-  const createSpaceEvent = useCreateSpaceEvent(spaceId ?? '');
-  const updateSpaceEvent = useUpdateSpaceEvent(spaceId ?? '');
+  const createSpaceEvent = useCreateSpaceEvent(spaceId);
+  const updateSpaceEvent = useUpdateSpaceEvent(spaceId);
+  const createSpaceRecurrence = useCreateSpaceRecurrence(spaceId);
+  const updateSpaceRecurrence = useUpdateSpaceRecurrence(spaceId);
   const editingSlot = space?.slotsOccupied.find(slot => slot.id === eventId);
   const isEditing = !!editingSlot;
-  const canEdit = !editingSlot || editingSlot.bookedBy.email === user.email;
+  // A series update cannot change dates, times, days, space or seats.
+  const isSeriesEdit =
+    route.params.editScope === 'series' && !!editingSlot?.recurrenceId;
+  const canEdit = !space
+    ? true
+    : editingSlot
+      ? canManageSpaceEvent(space, editingSlot, currentUserId)
+      : !eventId && canCreateSpaceEvent(space);
   const availableSeats = space?.numSeats ?? 10;
 
   useHideTabs();
@@ -102,13 +128,9 @@ export const NewFacilityBookingScreen = () => {
   );
 
   useEffect(() => {
-    if (!spaceId) {
-      navigation.goBack();
-    }
-  }, [spaceId, navigation]);
-
-  useEffect(() => {
+    if (isLeavingRef.current) return;
     if (eventId && !canEdit) {
+      isLeavingRef.current = true;
       navigation.goBack();
     }
   }, [eventId, canEdit, navigation]);
@@ -125,24 +147,38 @@ export const NewFacilityBookingScreen = () => {
     [availableSeats, t],
   );
 
-  const [selectedDate, setSelectedDate] = useState(() =>
-    editingSlot ? fromApiTime(editingSlot.startAt) : new Date(),
-  );
-  const [showDatePicker, setShowDatePicker] = useState(false);
+  // The day is chosen on the timeline screen; this screen only picks times.
+  const [selectedDate, setSelectedDate] = useState(() => {
+    if (editingSlot) return new Date(editingSlot.startAt);
+    if (initialDateParam)
+      return DateTime.fromISO(initialDateParam, {
+        zone: APP_TIMEZONE,
+      }).toJSDate();
+    return new Date();
+  });
   const [startTime, setStartTime] = useState(() =>
-    editingSlot ? fromApiTime(editingSlot.startAt) : buildTime(11, 30),
+    editingSlot ? new Date(editingSlot.startAt) : buildTime(11, 30),
   );
   const [endTime, setEndTime] = useState(() =>
-    editingSlot ? fromApiTime(editingSlot.endAt) : buildTime(12, 30),
+    editingSlot ? new Date(editingSlot.endAt) : buildTime(12, 30),
   );
-  const [showTimePicker, setShowTimePicker] = useState(false);
-  const [seats, setSeats] = useState(String(availableSeats));
+  const pickers = useDateTimePickers<
+    'startTime' | 'endTime' | 'startDate' | 'endDate'
+  >();
+  const [endDate, setEndDate] = useState(() => selectedDate);
+  const [recurrenceDays, setRecurrenceDays] = useState<DayOfWeek[]>(() => [
+    WEEK_DAYS[inAppZone(selectedDate).weekday - 1],
+  ]);
+  // Empty until the space has loaded; filled in by the effect below.
+  const [seats, setSeats] = useState(() =>
+    space ? String(space.numSeats) : '',
+  );
   const [eventTypeId, setEventTypeId] = useState(() => {
-    if (!editingSlot?.type) return eventTypes[0]?.id ?? 'meeting';
+    if (!editingSlot?.type) return eventTypes[0]?.id ?? '';
     return (
       eventTypes.find(item => item.id === editingSlot.type)?.id ??
       eventTypes[0]?.id ??
-      'meeting'
+      ''
     );
   });
   const [recurringEvent, setRecurringEvent] = useState(false);
@@ -150,187 +186,188 @@ export const NewFacilityBookingScreen = () => {
   const [description, setDescription] = useState(
     () => editingSlot?.description ?? '',
   );
+  const [note, setNote] = useState(() => editingSlot?.note ?? '');
+  const [ctaFooterHeight, setCtaFooterHeight] = useState(0);
+  const [requesterSurname, setRequesterSurname] = useState('');
+  const [requesterStudentId, setRequesterStudentId] = useState('');
+  const [requesterEmail, setRequesterEmail] = useState('');
 
   useEffect(() => {
     if (!editingSlot) return;
-    setSelectedDate(fromApiTime(editingSlot.startAt));
-    setStartTime(fromApiTime(editingSlot.startAt));
-    setEndTime(fromApiTime(editingSlot.endAt));
+    setSelectedDate(new Date(editingSlot.startAt));
+    setStartTime(new Date(editingSlot.startAt));
+    setEndTime(new Date(editingSlot.endAt));
     setDescription(editingSlot.description);
+    setNote(editingSlot.note);
     setEventTypeId(
       eventTypes.find(item => item.id === editingSlot.type)?.id ??
         eventTypes[0]?.id ??
-        'meeting',
+        '',
     );
+    setVisibleToOthers(editingSlot.isPubliclyVisible);
+    if (editingSlot.seatsToAllocate != null) {
+      setSeats(String(editingSlot.seatsToAllocate));
+    }
   }, [editingSlot, eventTypes]);
+
+  // The space may load after the screen opens: default to all of its seats.
+  useEffect(() => {
+    if (!space) return;
+    setSeats(prev => (prev === '' ? String(space.numSeats) : prev));
+  }, [space]);
+
+  // Types load after the screen opens: pick the first one for a new booking.
+  useEffect(() => {
+    if (!eventTypeId && eventTypes[0]) setEventTypeId(eventTypes[0].id);
+  }, [eventTypeId, eventTypes]);
 
   const iconColor = colors.secondaryText;
 
-  const eventTypeTitle =
-    eventTypes.find(item => item.id === eventTypeId)?.title ?? '';
-  const formattedDate =
-    DateTime.fromJSDate(selectedDate).toFormat('dd/MM/yyyy');
-  const formattedTimeSlot = `${formatTime(startTime)}-${formatTime(endTime)}`;
   const isDescriptionEmpty = !description.trim();
 
-  const handleConfirmBooking = async () => {
-    if (!spaceId) return;
+  const numberOfEvents = useMemo(
+    () =>
+      countWeekdays(
+        selectedDate,
+        endDate,
+        recurrenceDays.map(day => WEEK_DAYS.indexOf(day) + 1),
+      ),
+    [selectedDate, endDate, recurrenceDays],
+  );
 
-    const request = {
-      eventDate: formatMachineDate(selectedDate),
-      startsAt: toApiTime(startTime),
-      endsAt: toApiTime(endTime),
-      type: eventTypeId,
+  // A series with no selected day in its range would create nothing.
+  // Seats and event type stay empty until the space and types have loaded.
+  const isSubmitDisabled =
+    isDescriptionEmpty ||
+    seats === '' ||
+    eventTypeId === '' ||
+    (recurringEvent && numberOfEvents === 0);
+
+  const handleConfirmBooking = async () => {
+    const requestedById = editingSlot
+      ? stripIdPrefix(editingSlot.requestedBy?.id ?? '') || currentUserId
+      : stripIdPrefix(requesterStudentId) || currentUserId;
+    const fields = {
+      requestedById,
+      typeId: Number(eventTypeId),
       eventDescription: description.trim(),
-      seatsToAllocate: Number(seats),
-      notes: editingSlot?.note ?? '',
+      notes: note.trim(),
       isPubliclyVisible: visibleToOthers,
     };
+    const singleEvent = {
+      ...fields,
+      spaceId,
+      startsAt: toUtcDateTime(selectedDate, startTime),
+      endsAt: toUtcDateTime(selectedDate, endTime),
+      seatsToAllocate: Number(seats),
+    };
 
-    const time = `${formatTime(startTime)} - ${formatTime(endTime)}`;
-    const details = [eventTypeTitle, description.trim()]
-      .filter(Boolean)
-      .join(' — ');
-
-    if (editingSlot && eventId) {
-      await updateSpaceEvent.mutateAsync({ eventId, request });
-
-      const linkedBooking = bookings.find(
-        booking =>
-          booking.type === 2 &&
-          booking.spaceId === spaceId &&
-          booking.eventId === eventId,
-      );
-      if (linkedBooking) {
-        updateBooking({
-          ...linkedBooking,
-          date: formattedDate,
-          time,
-          details,
-          capacity: Number(seats),
-          eventType: eventTypeTitle,
-          recurringEvent,
-          visibleToOthers,
-        });
-      }
-    } else {
-      const newEventId = await createSpaceEvent.mutateAsync(request);
-      const bookingId = Date.now();
-
-      addBooking({
-        id: bookingId,
-        type: 2,
-        title: `${t('other.booking')} #${String(bookingId).slice(-5)}`,
-        date: formattedDate,
-        time,
-        details,
-        status: 'accettata',
-        capacity: Number(seats),
-        eventType: eventTypeTitle,
-        recurringEvent,
-        visibleToOthers,
-        ownerName: user.name,
-        spaceId,
-        eventId: newEventId,
-      });
-    }
-
-    navigation.goBack();
-  };
-
-  const openDatePicker = () => {
-    setShowTimePicker(false);
-    if (IS_ANDROID) {
-      DateTimePickerAndroid.open({
-        value: selectedDate,
-        mode: 'date',
-        onChange: (event, date) => {
-          if (event.type === 'set' && date) {
-            setSelectedDate(date);
-          }
-        },
-      });
-      return;
-    }
-    setShowDatePicker(prev => !prev);
-  };
-
-  const openAndroidEndTimePicker = (nextStart: Date) => {
-    DateTimePickerAndroid.open({
-      value: ensureEndAfterStart(nextStart, endTime),
-      mode: 'time',
-      is24Hour: true,
-      onChange: (event, date) => {
-        if (event.type === 'set' && date) {
-          setEndTime(ensureEndAfterStart(nextStart, date));
+    try {
+      if (editingSlot && eventId) {
+        if (isSeriesEdit && editingSlot.recurrenceId) {
+          await updateSpaceRecurrence.mutateAsync({
+            recurrenceId: editingSlot.recurrenceId,
+            request: fields,
+          });
+        } else {
+          await updateSpaceEvent.mutateAsync({
+            eventId,
+            request: singleEvent,
+          });
         }
-      },
-    });
-  };
 
-  const openTimePicker = () => {
-    setShowDatePicker(false);
-    if (IS_ANDROID) {
-      DateTimePickerAndroid.open({
-        value: startTime,
-        mode: 'time',
-        is24Hour: true,
-        onChange: (event, date) => {
-          if (event.type !== 'set' || !date) {
-            return;
-          }
-          setStartTime(date);
-          setEndTime(ensureEndAfterStart(date, endTime));
-          openAndroidEndTimePicker(date);
-        },
-      });
-      return;
-    }
-    setShowTimePicker(prev => !prev);
-  };
+        leave();
+        return;
+      }
 
-  const handleDateChange = (event: DateTimePickerEvent, date?: Date) => {
-    if (event.type === 'set' && date) {
-      setSelectedDate(date);
-    }
-    if (IS_ANDROID) {
-      setShowDatePicker(false);
-    }
-  };
+      if (recurringEvent) {
+        const result = await createSpaceRecurrence.mutateAsync({
+          ...fields,
+          spaceId,
+          fromDate: formatApiDate(selectedDate),
+          toDate: formatApiDate(endDate),
+          startsAt: formatApiTime(startTime),
+          endsAt: formatApiTime(endTime),
+          seatsToAllocate: Number(seats),
+          recurrenceDays: recurrenceDays.map(day =>
+            toRecurrenceDay(WEEK_DAYS.indexOf(day) + 1),
+          ),
+        });
+        if (result.failed_dates.length > 0) {
+          Alert.alert(
+            t('bookingsScreen.recurrencePartialTitle'),
+            t('bookingsScreen.recurrencePartialMessage', {
+              dates: result.failed_dates
+                .map(date => DateTime.fromISO(date).toFormat('dd/MM/yyyy'))
+                .join(', '),
+            }),
+          );
+        }
+      } else {
+        await createSpaceEvent.mutateAsync(singleEvent);
+      }
 
-  const handleStartTimeChange = (event: DateTimePickerEvent, date?: Date) => {
-    if (event.type === 'set' && date) {
-      setStartTime(date);
-      setEndTime(prev => ensureEndAfterStart(date, prev));
+      leave();
+    } catch {
+      // Stay on the form: the global API error handler shows the error.
     }
   };
 
-  const handleEndTimeChange = (event: DateTimePickerEvent, date?: Date) => {
-    if (event.type === 'set' && date) {
-      setEndTime(ensureEndAfterStart(startTime, date));
-    }
+  const pickStartTime = (date: Date) => {
+    setStartTime(date);
+    setEndTime(prev => ensureEndAfterStart(date, prev));
   };
+
+  const pickEndTime = (date: Date) => {
+    setEndTime(ensureEndAfterStart(startTime, date));
+  };
+
+  const pickStartDate = (date: Date) => {
+    setSelectedDate(date);
+    if (endDate < date) setEndDate(date);
+  };
+
+  const pickEndDate = (date: Date) => {
+    setEndDate(date < selectedDate ? selectedDate : date);
+  };
+
+  const startTimePicker = {
+    mode: 'time',
+    value: startTime,
+    onPick: pickStartTime,
+  } as const;
+  const endTimePicker = {
+    mode: 'time',
+    value: endTime,
+    onPick: pickEndTime,
+  } as const;
+  const startDatePicker = {
+    mode: 'date',
+    value: selectedDate,
+    onPick: pickStartDate,
+  } as const;
+  const endDatePicker = {
+    mode: 'date',
+    value: endDate,
+    onPick: pickEndDate,
+    minimumDate: selectedDate,
+  } as const;
+
+  // When editing, the header names the event, e.g. "Meeting 11:30 - 12:30".
+  const editHeaderTitle = useMemo(() => {
+    if (!editingSlot) return undefined;
+    const typeLabel =
+      eventTypes.find(item => item.id === editingSlot.type)?.title ??
+      editingSlot.type;
+    const start = formatTime(new Date(editingSlot.startAt));
+    const end = formatTime(new Date(editingSlot.endAt));
+    return `${typeLabel} ${start} - ${end}`;
+  }, [editingSlot, eventTypes]);
+
+  useScreenTitle(editHeaderTitle, false);
 
   useLayoutEffect(() => {
     navigation.setOptions({
-      headerTitle: () => (
-        <Text style={styles.headerTitle}>
-          {isEditing
-            ? t('bookingsScreen.reservationDetails')
-            : t('bookingsScreen.newBooking')}
-        </Text>
-      ),
-      headerTitleAlign: 'center',
-      headerBackTitle: '',
-      headerBackVisible: false,
-      headerShadowVisible: true,
-      headerTransparent: false,
-      headerStyle: {
-        backgroundColor: dark ? colors.background : colors.headersBackground,
-      },
-      contentStyle: {
-        backgroundColor: colors.background,
-      },
       headerLeft: () =>
         IS_ANDROID ? (
           <IconButton
@@ -352,19 +389,9 @@ export const NewFacilityBookingScreen = () => {
           </TextButton>
         ),
     });
-  }, [
-    navigation,
-    t,
-    dark,
-    colors.background,
-    colors.headersBackground,
-    palettes.primary,
-    styles.headerTitle,
-    styles.closeButton,
-    isEditing,
-  ]);
+  }, [navigation, t, palettes.primary, styles.closeButton]);
 
-  if (!spaceId || (eventId && !canEdit)) {
+  if (eventId && !canEdit) {
     return null;
   }
 
@@ -377,61 +404,59 @@ export const NewFacilityBookingScreen = () => {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <DateTimeFieldRow
-          fields={[
-            {
-              icon: faCalendar,
-              label: t('other.date'),
-              value: formattedDate,
-              onPress: openDatePicker,
-            },
-            {
-              icon: faCalendar,
-              label: t('bookingsScreen.timeSlot'),
-              value: formattedTimeSlot,
-              onPress: openTimePicker,
-            },
-          ]}
+        {!isSeriesEdit && (
+          <>
+            <DateTimeFieldRow
+              fields={[
+                {
+                  icon: faClock,
+                  label: t('bookingsScreen.timeStart'),
+                  value: formatTime(startTime),
+                  onPress: () => pickers.open('startTime', startTimePicker),
+                },
+                {
+                  icon: faClock,
+                  label: t('bookingsScreen.timeEnd'),
+                  value: formatTime(endTime),
+                  onPress: () => pickers.open('endTime', endTimePicker),
+                },
+              ]}
+            />
+
+            {pickers.active === 'startTime' && (
+              <InlineDateTimePicker {...startTimePicker} />
+            )}
+
+            {pickers.active === 'endTime' && (
+              <InlineDateTimePicker {...endTimePicker} />
+            )}
+          </>
+        )}
+
+        <LimitedTextArea
+          label={t('other.description')}
+          value={description}
+          onChange={setDescription}
+          maxLength={DESCRIPTION_MAX_LENGTH}
+          placeholder={t('other.writeSomething')}
         />
 
-        {IS_IOS && showDatePicker && (
-          <DateTimePicker
-            value={selectedDate}
-            mode="date"
-            display="spinner"
-            onChange={handleDateChange}
-            style={styles.datePicker}
-          />
-        )}
-
-        {IS_IOS && showTimePicker && (
-          <View style={styles.timePickers}>
-            <View style={styles.timePickerColumn}>
-              <Text style={styles.timePickerLabel}>{t('other.startTime')}</Text>
-              <DateTimePicker
-                value={startTime}
-                mode="time"
-                display="spinner"
-                minuteInterval={30}
-                is24Hour
-                onChange={handleStartTimeChange}
-                style={styles.datePicker}
-              />
-            </View>
-            <View style={styles.timePickerColumn}>
-              <Text style={styles.timePickerLabel}>{t('other.endTime')}</Text>
-              <DateTimePicker
-                value={endTime}
-                mode="time"
-                display="spinner"
-                minuteInterval={30}
-                is24Hour
-                onChange={handleEndTimeChange}
-                style={styles.datePicker}
-              />
-            </View>
-          </View>
-        )}
+        <RequesterSection
+          requester={
+            editingSlot
+              ? {
+                  name: editingSlot.personName,
+                  id: editingSlot.requestedBy?.id,
+                }
+              : undefined
+          }
+          surname={requesterSurname}
+          onSurnameChange={setRequesterSurname}
+          username={requesterStudentId}
+          onUsernameChange={setRequesterStudentId}
+          email={requesterEmail}
+          onEmailChange={setRequesterEmail}
+        />
 
         <Section style={styles.section}>
           <SectionHeader
@@ -449,77 +474,145 @@ export const NewFacilityBookingScreen = () => {
               onSelect={setEventTypeId}
               iconSize={28}
             />
-            <SelectMenuField
-              icon={faSeat}
-              title={t('bookingsScreen.specifySeats')}
-              value={seats}
-              options={seatOptions}
-              onSelect={setSeats}
-              iconSize={28}
-            />
-            <SwitchListItem
-              leadingItem={<Icon icon={faRotate} size={24} color={iconColor} />}
-              title={t('bookingsScreen.recurringEvent')}
-              titleStyle={styles.listTitle}
-              containerStyle={styles.listItem}
-              value={recurringEvent}
-              onChange={setRecurringEvent}
-            />
-            <SwitchListItem
-              leadingItem={<Icon icon={faEye} size={24} color={iconColor} />}
-              title={t('bookingsScreen.visibleToOthers')}
-              titleStyle={styles.listTitle}
-              containerStyle={styles.listItem}
-              value={visibleToOthers}
-              onChange={setVisibleToOthers}
-            />
+            {!isSeriesEdit && (
+              <SelectMenuField
+                icon={faSeat}
+                title={t('bookingsScreen.specifySeats')}
+                value={seats}
+                options={seatOptions}
+                onSelect={setSeats}
+                iconSize={28}
+                subtitle={t('bookingsScreen.availableSeatsOf', {
+                  selected: seats,
+                  total: availableSeats,
+                })}
+                trailingValue={seats}
+              />
+            )}
+            {[
+              <SwitchListItem
+                key="visibleToOthers"
+                leadingItem={<Icon icon={faEye} size={24} color={iconColor} />}
+                title={t('bookingsScreen.visibleToOthers')}
+                subtitle={t('bookingsScreen.visibleToOthersSubtitle')}
+                subtitleStyle={styles.listSubtitle}
+                titleStyle={styles.listTitle}
+                containerStyle={styles.listItem}
+                value={visibleToOthers}
+                onChange={setVisibleToOthers}
+              />,
+              ...(isEditing
+                ? []
+                : [
+                    <SwitchListItem
+                      key="recurringEvent"
+                      leadingItem={
+                        <Icon icon={faRotate} size={24} color={iconColor} />
+                      }
+                      title={t('bookingsScreen.recurringEvent')}
+                      titleStyle={styles.listTitle}
+                      containerStyle={styles.listItem}
+                      value={recurringEvent}
+                      onChange={value => {
+                        setRecurringEvent(value);
+                        if (!value) pickers.close();
+                      }}
+                    />,
+                  ]),
+            ]}
           </OverviewList>
         </Section>
 
-        <LimitedTextArea
-          label={t('other.description')}
-          value={description}
-          onChange={setDescription}
-          maxLength={DESCRIPTION_MAX_LENGTH}
-          placeholder={t('other.writeSomething')}
-        />
+        {!isEditing && recurringEvent && (
+          <>
+            <DateTimeFieldRow
+              fields={[
+                {
+                  icon: faCalendar,
+                  label: t('other.startDate'),
+                  value: formatShortDate(selectedDate),
+                  onPress: () => pickers.open('startDate', startDatePicker),
+                },
+                {
+                  icon: faCalendar,
+                  label: t('other.endDate'),
+                  value: formatShortDate(endDate),
+                  onPress: () => pickers.open('endDate', endDatePicker),
+                },
+              ]}
+            />
+
+            {pickers.active === 'startDate' && (
+              <InlineDateTimePicker {...startDatePicker} />
+            )}
+
+            {pickers.active === 'endDate' && (
+              <InlineDateTimePicker {...endDatePicker} />
+            )}
+
+            <RecurrenceDaysSelector
+              value={recurrenceDays}
+              onChange={setRecurrenceDays}
+            />
+          </>
+        )}
+
+        <View style={styles.noteSection}>
+          <LimitedTextArea
+            label={t('bookingsScreen.note')}
+            value={note}
+            onChange={setNote}
+            maxLength={NOTE_MAX_LENGTH}
+            placeholder={t('other.writeSomething')}
+            helperText={t('bookingsScreen.notePrivateHint')}
+          />
+        </View>
       </ScrollView>
 
-      <CtaButton
-        title={
-          isEditing
-            ? t('bookingsScreen.saveChanges')
-            : t('bookingsScreen.confirmBooking')
-        }
-        action={handleConfirmBooking}
-        disabled={isDescriptionEmpty}
-        absolute={false}
-        variant="filled"
-        style={[
-          styles.ctaButton,
-          isDescriptionEmpty && styles.ctaButtonDisabled,
-        ]}
-        containerStyle={styles.ctaContainer}
-        textStyle={{
-          ...styles.ctaButtonText,
-          ...(isDescriptionEmpty ? styles.ctaButtonTextDisabled : {}),
-        }}
-      />
+      <CtaFade height={ctaFooterHeight + spacing[24]} />
+
+      <View
+        onLayout={event => setCtaFooterHeight(event.nativeEvent.layout.height)}
+      >
+        {!isEditing && (
+          <InfoMessage
+            style={styles.infoMessage}
+            iconColor={colors.infoMessageText}
+          >
+            <Text style={styles.infoMessageText}>
+              {t('bookingsScreen.numberOfEvents')}{' '}
+              <Text style={styles.infoMessageValue}>{numberOfEvents}</Text>
+            </Text>
+          </InfoMessage>
+        )}
+
+        <CtaButton
+          title={
+            isEditing ? t('bookingsScreen.saveAndExit') : t('common.confirm')
+          }
+          icon={isEditing ? faCheck : undefined}
+          action={handleConfirmBooking}
+          disabled={isSubmitDisabled}
+          absolute={false}
+          containerStyle={{ paddingBottom: bottom + spacing[4] }}
+        />
+      </View>
     </View>
   );
 };
 
 const createStyles = ({
-  dark,
   colors,
-  palettes,
   fontFamilies,
   fontSizes,
   fontWeights,
-  shapes,
   spacing,
 }: Theme) =>
   StyleSheet.create({
+    closeButton: {
+      marginLeft: -spacing[2],
+      paddingVertical: spacing[1],
+    },
     screen: {
       flex: 1,
       backgroundColor: colors.background,
@@ -527,43 +620,32 @@ const createStyles = ({
     scroll: {
       flex: 1,
     },
-    scrollContent: {
-      paddingTop: spacing[3],
-      paddingBottom: spacing[6],
-      gap: spacing[3],
+    infoMessage: {
+      marginHorizontal: spacing[4],
+      marginTop: spacing[2],
+      marginBottom: spacing[2],
+      borderRadius: 12,
+      borderColor: colors.infoMessageBorder,
+      backgroundColor: colors.infoMessageBackground,
     },
-    closeButton: {
-      marginLeft: -spacing[2],
-      paddingVertical: spacing[1],
-    },
-    headerTitle: {
-      fontFamily: fontFamilies.heading,
-      fontSize: fontSizes.md,
-      fontStyle: 'normal',
-      fontWeight: fontWeights.semibold,
-      lineHeight: 22,
-      letterSpacing: 0,
-      textAlign: 'center',
-      color: colors.title,
-    },
-    datePicker: {
-      alignSelf: 'center',
-    },
-    timePickers: {
-      flexDirection: 'row',
-      gap: spacing[2],
-      paddingHorizontal: spacing[2],
-    },
-    timePickerColumn: {
-      flex: 1,
-      alignItems: 'center',
-    },
-    timePickerLabel: {
+    infoMessageText: {
       fontFamily: fontFamilies.body,
       fontSize: fontSizes.sm,
       fontWeight: fontWeights.medium,
-      color: colors.secondaryText,
-      marginBottom: spacing[1],
+      lineHeight: fontSizes.sm * 1.5,
+      color: colors.infoMessageText,
+    },
+    infoMessageValue: {
+      fontWeight: fontWeights.semibold,
+    },
+    noteSection: {
+      marginTop: spacing[4],
+    },
+    scrollContent: {
+      paddingTop: spacing[3],
+      // Extra room so the CTA fade doesn't cover the last field.
+      paddingBottom: spacing[6] + spacing[24],
+      gap: spacing[3],
     },
     section: {
       marginBottom: 0,
@@ -589,36 +671,11 @@ const createStyles = ({
       lineHeight: 20,
       color: colors.title,
     },
-    ctaContainer: {
-      paddingHorizontal: spacing[4],
-      paddingTop: spacing[2],
-      paddingBottom: spacing[12],
-    },
-    ctaButton: {
-      height: 45,
-      paddingVertical: spacing[3],
-      paddingHorizontal: 20,
-      justifyContent: 'center',
-      alignItems: 'center',
-      width: '100%',
-      borderRadius: shapes.lg,
-      backgroundColor: palettes.navy[500],
-      borderColor: palettes.navy[500],
-      elevation: 0,
-    },
-    ctaButtonDisabled: {
-      backgroundColor: dark ? palettes.gray[600] : palettes.gray[400],
-      borderColor: dark ? palettes.gray[600] : palettes.gray[400],
-    },
-    ctaButtonText: {
-      color: palettes.gray[50],
-      textAlign: 'center',
-      fontFamily: fontFamilies.heading,
-      fontSize: fontSizes.sm,
-      fontWeight: fontWeights.semibold,
-      lineHeight: 20,
-    },
-    ctaButtonTextDisabled: {
-      color: dark ? colors.title : palettes.gray[50],
+    listSubtitle: {
+      fontFamily: fontFamilies.body,
+      fontSize: fontSizes.xs,
+      fontWeight: fontWeights.normal,
+      lineHeight: 16,
+      color: colors.prose,
     },
   });

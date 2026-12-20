@@ -1,9 +1,13 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import {
+  Col,
+  Row,
   Text,
   TextField,
+  TextFieldProps,
   Theme,
   useStylesheet,
   useTheme,
@@ -17,6 +21,13 @@ interface Props {
   onChange: (text: string) => void;
   maxLength: number;
   placeholder: string;
+  /** Optional hint shown below the field, e.g. who can see the text. */
+  helperText?: string;
+  /** Multi-line input (default) or a single line, e.g. for name or email. */
+  multiline?: boolean;
+  keyboardType?: TextFieldProps['keyboardType'];
+  autoCapitalize?: TextFieldProps['autoCapitalize'];
+  autoComplete?: TextFieldProps['autoComplete'];
 }
 
 export const LimitedTextArea = ({
@@ -25,43 +36,55 @@ export const LimitedTextArea = ({
   onChange,
   maxLength,
   placeholder,
+  helperText,
+  multiline = true,
+  keyboardType,
+  autoCapitalize,
+  autoComplete,
 }: Props) => {
+  const { t } = useTranslation();
   const { dark, colors, palettes } = useTheme();
   const styles = useStylesheet(createStyles);
   const [isFocused, setIsFocused] = useState(false);
   const remainingChars = maxLength - value.length;
 
   return (
-    <View style={[styles.card, isFocused && styles.cardFocused]}>
-      <View style={styles.header}>
-        <Text style={[styles.label, !isFocused && styles.labelIdle]}>
-          {label}
-        </Text>
-        <Text
-          style={[
-            styles.counter,
-            isFocused ? styles.counterActive : styles.labelIdle,
-          ]}
-        >
-          {remainingChars}
-        </Text>
+    <Col gap={1} mh={4}>
+      <View style={[styles.card, isFocused && styles.cardFocused]}>
+        <Row justify="space-between" align="center">
+          <Text style={styles.label}>{label}</Text>
+          <Text
+            style={styles.counter}
+            accessibilityLabel={t('common.remaining', {
+              value: remainingChars,
+            })}
+          >
+            {remainingChars}
+          </Text>
+        </Row>
+        <TextField
+          label={placeholder}
+          value={value}
+          onChangeText={onChange}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
+          multiline={multiline}
+          numberOfLines={multiline ? 3 : 1}
+          keyboardType={keyboardType}
+          autoCapitalize={autoCapitalize}
+          autoComplete={autoComplete}
+          maxLength={maxLength}
+          accessibilityLabel={label}
+          style={styles.field}
+          inputStyle={styles.input}
+          placeholderTextColor={
+            dark ? colors.secondaryText : palettes.gray[400]
+          }
+          selectionColor={palettes.orange[500]}
+        />
       </View>
-      <TextField
-        label={placeholder}
-        value={value}
-        onChangeText={text => onChange(text.slice(0, maxLength))}
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
-        multiline
-        numberOfLines={3}
-        maxLength={maxLength}
-        accessibilityLabel={label}
-        style={styles.field}
-        inputStyle={styles.input}
-        placeholderTextColor={dark ? colors.secondaryText : palettes.gray[400]}
-        selectionColor={palettes.orange[500]}
-      />
-    </View>
+      {!!helperText && <Text style={styles.helperText}>{helperText}</Text>}
+    </Col>
   );
 };
 
@@ -76,23 +99,24 @@ const createStyles = ({
   spacing,
 }: Theme) =>
   StyleSheet.create({
+    helperText: {
+      paddingHorizontal: spacing[3],
+      fontFamily: fontFamilies.body,
+      fontSize: fontSizes.xs,
+      fontWeight: fontWeights.normal,
+      lineHeight: 16,
+      color: colors.prose,
+    },
     card: {
-      marginHorizontal: spacing[4],
       backgroundColor: dark ? colors.surfaceDark : colors.surface,
       borderRadius: shapes.lg,
       paddingHorizontal: spacing[3],
-      paddingTop: spacing[2],
-      paddingBottom: spacing[2],
+      paddingVertical: spacing[2],
       borderWidth: 1,
       borderColor: TRANSPARENT,
     },
     cardFocused: {
       borderColor: palettes.navy[300],
-    },
-    header: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
     },
     label: {
       fontFamily: fontFamilies.body,
@@ -101,16 +125,11 @@ const createStyles = ({
       lineHeight: 24,
       color: colors.heading,
     },
-    labelIdle: {
-      color: dark ? colors.secondaryText : palettes.gray[400],
-    },
     counter: {
       fontFamily: fontFamilies.body,
       fontSize: fontSizes.xs,
       fontWeight: fontWeights.medium,
       lineHeight: 16,
-    },
-    counterActive: {
       color: colors.heading,
     },
     field: {

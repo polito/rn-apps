@@ -186,26 +186,6 @@ interface User {
   publications: string[];
 }
 
-interface Booking {
-  id: number;
-  type: number;
-  title: string;
-  powerOutput?: boolean;
-  capacity?: number;
-  where?: string;
-  date: string;
-  time: string;
-  details: string;
-  status: string;
-  chairType?: string;
-  eventType?: string;
-  recurringEvent?: boolean;
-  visibleToOthers?: boolean;
-  ownerName?: string;
-  spaceId?: string;
-  eventId?: string;
-}
-
 interface TbsDoc {
   id: number;
   title: string;
@@ -230,14 +210,8 @@ interface CoursesContextType {
   setSelectedDoc: (doc: TbsDoc | null) => void;
   selectedStudent: Student | null;
   setSelectedStudent: (stu: Student | null) => void;
-  selectedBooking: Booking | null;
-  removeBooking: (id: number) => void;
-  setSelectedBooking: (booking: Booking | null) => void;
   tbsDocs: TbsDoc[];
   updateTbsDocStatus: (id: number, status: string) => void;
-  bookings: Booking[];
-  addBooking: (booking: Booking) => void;
-  updateBooking: (booking: Booking) => void;
   fakeCourses: Course[];
   addStudentsToCourse: (courseId: number, newStudents: Student[]) => void;
   managedCourses: Course[];
@@ -6354,128 +6328,12 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
     },
   ]);
 
-  const [bookings, setBookings] = useState<Booking[]>([
-    {
-      id: 1,
-      type: 2,
-      title: 'Booking #00001',
-      date: '13/08/2026',
-      time: '08:30 - 10:30',
-      details: 'Indoor Maps Coordination Meeting',
-      status: 'accettata',
-      capacity: 10,
-      eventType: 'Meeting',
-      recurringEvent: false,
-      visibleToOthers: true,
-      ownerName: 'Marco Rossi',
-    },
-    {
-      id: 12345,
-      type: 0,
-      title: 'Request #12345',
-      date: '12/03/2026',
-      time: '16:00 - 17:30',
-      details: 'AI seminar',
-      status: 'respinta',
-      capacity: 70,
-      chairType: 'Table box',
-      powerOutput: true,
-      where: 'Engineering',
-    },
-    {
-      id: 12344,
-      type: 0,
-      title: 'Request #12344',
-      date: '21/01/2026',
-      time: '16:00 - 17:30',
-      details: 'Exam preparation session',
-      status: 'accettata',
-      capacity: 50,
-      chairType: 'Table box',
-      powerOutput: true,
-      where: 'Engineering',
-    },
-    {
-      id: 12343,
-      type: 0,
-      title: 'Request #12343',
-      date: '01/12/2025',
-      time: '10:00 - 13:00',
-      details: 'Department meeting',
-      status: 'respinta',
-      capacity: 30,
-      chairType: 'Table box',
-      powerOutput: false,
-      where: 'Architecture',
-    },
-    {
-      id: 12342,
-      type: 0,
-      title: 'Request #12342',
-      date: '15/11/2025',
-      time: '09:00 - 11:00',
-      details: 'Guest lecture',
-      status: 'accettata',
-      capacity: 100,
-      chairType: 'Table box',
-      powerOutput: true,
-      where: 'Engineering',
-    },
-    {
-      id: 20001,
-      type: 1,
-      title: 'Event 1',
-      date: '12/03/2026',
-      time: '13:00 - 14:30',
-      details: '',
-      status: 'accettata',
-    },
-    {
-      id: 20002,
-      type: 1,
-      title: 'Event 2',
-      date: '21/01/2026',
-      time: '16:00 - 17:30',
-      details: '',
-      status: 'accettata',
-    },
-    {
-      id: 20003,
-      type: 1,
-      title: 'Event 3',
-      date: '01/12/2025',
-      time: '10:00 - 13:00',
-      details: '',
-      status: 'accettata',
-    },
-    {
-      id: 20004,
-      type: 1,
-      title: 'Event 4',
-      date: '20/10/2025',
-      time: '11:00-12:30',
-      details: '',
-      status: 'accettata',
-    },
-    {
-      id: 20005,
-      type: 1,
-      title: 'Event 5',
-      date: '05/10/2025',
-      time: '15:00-17:00',
-      details: '',
-      status: 'accettata',
-    },
-  ]);
-
   const [selectedIssue, setSelectedIssue] = useState<Issue | null>(null);
 
   const [selectedAgendaItem, setSelectedAgendaItem] =
     useState<AgendaItem | null>(null);
 
   const [selectedDoc, setSelectedDoc] = useState<TbsDoc | null>(null);
-
-  const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
 
   const [selectedProfile, setSelectedProfile] = useState<Profile | null>(null);
 
@@ -6671,24 +6529,6 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
 
   const addIssue = (newIssue: Issue) => {
     setIssues(prevIssues => [...prevIssues, newIssue]);
-  };
-
-  const removeBooking = (bookingId: number) => {
-    setBookings(prevBookings =>
-      prevBookings.filter(booking => booking.id !== bookingId),
-    );
-  };
-
-  const addBooking = (newBooking: Booking) => {
-    setBookings(prevBookings => [newBooking, ...prevBookings]);
-  };
-
-  const updateBooking = (updatedBooking: Booking) => {
-    setBookings(prevBookings =>
-      prevBookings.map(booking =>
-        booking.id === updatedBooking.id ? updatedBooking : booking,
-      ),
-    );
   };
 
   const addMaterialToCourse = (
@@ -7298,14 +7138,8 @@ export const CoursesProvider = ({ children }: CoursesProviderProps) => {
         selectedProfile,
         setSelectedProfile,
         toggleFavoriteProfile,
-        bookings,
-        addBooking,
-        updateBooking,
         updateTbsDocStatus,
         tbsDocs,
-        selectedBooking,
-        setSelectedBooking,
-        removeBooking,
         selectedDoc,
         setSelectedDoc,
         issues,

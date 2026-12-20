@@ -8,20 +8,26 @@ import {
   useWindowDimensions,
 } from 'react-native';
 
-import { Text, Theme, useStylesheet } from '@polito/lib/ui';
+import { faCalendar } from '@fortawesome/free-regular-svg-icons';
+import {
+  IconButton,
+  Text,
+  Theme,
+  useStylesheet,
+  useTheme,
+} from '@polito/lib/ui';
 
 import { DateTime } from 'luxon';
 
-export const DATE_SELECTOR_CHIP_SIZE = 48;
-export const DATE_SELECTOR_CHIP_GAP = 12;
-export const DATE_SELECTOR_HORIZONTAL_PADDING = 18;
-/** Selectable days: Mon–Sat (Sun closed). */
-export const DATE_SELECTOR_WEEKDAY_COUNT = 6;
+const DATE_SELECTOR_CHIP_SIZE = 48;
+/** Selectable days: Mon–Fri. The sixth slot of each week is the calendar button. */
+export const DATE_SELECTOR_WEEKDAY_COUNT = 5;
 
 interface Props {
   days: DateTime[];
   selectedDate: DateTime;
   onSelectDate: (date: DateTime) => void;
+  onOpenCalendar?: () => void;
 }
 
 const chunkWeeks = (days: DateTime[]) => {
@@ -33,8 +39,9 @@ const chunkWeeks = (days: DateTime[]) => {
 };
 
 export const DateSelector = forwardRef<ScrollView, Props>(
-  ({ days, selectedDate, onSelectDate }, ref) => {
-    const { i18n } = useTranslation();
+  ({ days, selectedDate, onSelectDate, onOpenCalendar }, ref) => {
+    const { t, i18n } = useTranslation();
+    const { dark, colors, palettes, fontSizes } = useTheme();
     const styles = useStylesheet(createStyles);
     const { width: windowWidth } = useWindowDimensions();
 
@@ -44,9 +51,8 @@ export const DateSelector = forwardRef<ScrollView, Props>(
       <ScrollView
         ref={ref}
         horizontal
-        pagingEnabled
+        scrollEnabled={false}
         showsHorizontalScrollIndicator={false}
-        decelerationRate="fast"
         style={styles.scroll}
       >
         {weeks.map(week => (
@@ -56,10 +62,14 @@ export const DateSelector = forwardRef<ScrollView, Props>(
           >
             {week.map(day => {
               const selected = day.hasSame(selectedDate, 'day');
+              const localizedDay = day.setLocale(i18n.language);
               return (
                 <Pressable
                   key={day.toISODate()}
                   accessibilityRole="button"
+                  accessibilityLabel={localizedDay.toLocaleString(
+                    DateTime.DATE_HUGE,
+                  )}
                   accessibilityState={{ selected }}
                   onPress={() => onSelectDate(day)}
                   style={[styles.chip, selected && styles.chipSelected]}
@@ -68,7 +78,7 @@ export const DateSelector = forwardRef<ScrollView, Props>(
                     style={[styles.weekday, selected && styles.weekdaySelected]}
                     numberOfLines={1}
                   >
-                    {day.setLocale(i18n.language).toFormat('EEE').toUpperCase()}
+                    {localizedDay.toFormat('EEE')}
                   </Text>
                   <Text
                     style={[styles.number, selected && styles.numberSelected]}
@@ -79,6 +89,18 @@ export const DateSelector = forwardRef<ScrollView, Props>(
                 </Pressable>
               );
             })}
+            {onOpenCalendar && (
+              <IconButton
+                accessibilityRole="button"
+                accessibilityLabel={t('other.selectDate')}
+                icon={faCalendar}
+                size={fontSizes['2xl']}
+                color={dark ? colors.title : palettes.gray[700]}
+                noPadding
+                onPress={onOpenCalendar}
+                style={styles.chip}
+              />
+            )}
           </View>
         ))}
       </ScrollView>
@@ -93,7 +115,10 @@ const createStyles = ({
   colors,
   palettes,
   fontFamilies,
+  fontSizes,
   fontWeights,
+  shapes,
+  spacing,
 }: Theme) =>
   StyleSheet.create({
     scroll: {
@@ -103,18 +128,19 @@ const createStyles = ({
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingVertical: 18,
-      paddingHorizontal: DATE_SELECTOR_HORIZONTAL_PADDING,
+      paddingTop: spacing[5],
+      paddingBottom: spacing[3],
+      paddingHorizontal: spacing[5],
     },
     chip: {
       width: DATE_SELECTOR_CHIP_SIZE,
       height: DATE_SELECTOR_CHIP_SIZE,
-      paddingVertical: 6,
-      paddingHorizontal: 8,
+      paddingVertical: spacing[1.5],
+      paddingHorizontal: spacing[2],
       flexDirection: 'column',
       justifyContent: 'center',
       alignItems: 'center',
-      borderRadius: 12,
+      borderRadius: shapes.lg,
       borderWidth: 1,
       borderColor: dark ? colors.divider : palettes.gray[200],
       backgroundColor: colors.surface,
@@ -125,23 +151,23 @@ const createStyles = ({
     },
     weekday: {
       fontFamily: fontFamilies.title,
-      fontSize: 10,
+      fontSize: fontSizes['2xs'],
       fontWeight: fontWeights.medium,
       lineHeight: 15,
       letterSpacing: -0.5,
       textAlign: 'center',
       textTransform: 'uppercase',
       color: colors.secondaryText,
-      marginTop: 2,
+      marginTop: spacing[0.5],
     },
     weekdaySelected: {
       fontFamily: fontFamilies.heading,
       fontWeight: fontWeights.semibold,
-      color: palettes.navy[500],
+      color: dark ? colors.title : palettes.navy[500],
     },
     number: {
       fontFamily: fontFamilies.title,
-      fontSize: 18,
+      fontSize: fontSizes.lg,
       fontWeight: fontWeights.medium,
       textAlign: 'center',
       color: colors.title,
@@ -149,6 +175,6 @@ const createStyles = ({
     numberSelected: {
       fontFamily: fontFamilies.heading,
       fontWeight: fontWeights.semibold,
-      color: palettes.navy[500],
+      color: dark ? colors.title : palettes.navy[500],
     },
   });
