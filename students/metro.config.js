@@ -16,6 +16,7 @@ const config = getSentryExpoConfig(__dirname);
 //config.resolver.unstable_conditionNames = ['react-native'];
 
 config.watchFolders = [
+  ...config.watchFolders,
   projectRoot,
   path.join(monorepoRoot, 'node_modules'), // to resolve hoisted dependencies of the monorepo
   path.join(monorepoRoot, 'lib'), // to include lib package,

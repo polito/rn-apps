@@ -18,6 +18,7 @@ export {
   getPersonKey,
   useGetPeople,
   useGetPerson,
+  useGetPersonPicture,
   useGetPersons,
 } from './queries/peopleHooks';
 export type {

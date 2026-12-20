@@ -45,6 +45,7 @@ export const objectPreferenceKeys = [
 export interface CoursePreferencesProps {
   color: string;
   icon?: string;
+  shortName?: string;
   isHidden: boolean;
   order?: number;
   isHiddenInAgenda: boolean;

@@ -53,6 +53,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
+env:
+  LANG: en_US.UTF-8
+  CI: 'true'
+
 jobs:
   configure:
     name: Configure
@@ -62,6 +66,8 @@ jobs:
       build_no: ${{ steps.configure.outputs.build_no }}
       push_to_testflight: ${{ steps.configure.outputs.push_to_testflight }}
       push_to_playstore: ${{ steps.configure.outputs.push_to_playstore }}
+      fastlane_lane: ${{ steps.configure.outputs.fastlane_lane }}
+      create_release: ${{ steps.configure.outputs.create_release }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -85,20 +91,23 @@ jobs:
         id: configure
         run: |
           VERSION=""
+
           if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            # On pull_request event, no need to publish
+            FASTLANE_LANE=build
             PUSH_TESTFLIGHT=false
             PUSH_PLAYSTORE=false
           elif [[ "${{ steps.tag_version.outputs.version }}" != "" ]]; then
             # On tag push (release), we're in production
             PUSH_TESTFLIGHT=true
             PUSH_PLAYSTORE="${{ vars.PLAYSTORE_RELEASE_TRACK }}"
+            FASTLANE_LANE=release
             VERSION="${{ steps.tag_version.outputs.version }}"
             BUILD_PIECE=90
           elif [[ "${{ github.event.inputs.version }}" != "" ]]; then
             # On repo manual dispatch
             PUSH_TESTFLIGHT="${{ github.event.inputs.push_to_testflight }}"
             PUSH_PLAYSTORE="${{ github.event.inputs.push_to_playstore }}"
+            FASTLANE_LANE=release
             if [[ "${{ github.event.inputs.version }}" == "LATEST" && "${{ steps.last_release.outputs.release }}" != "" ]]; then
               VERSION="${{ steps.last_release.outputs.release }}"
             else
@@ -109,14 +118,15 @@ jobs:
             # we're supposed to be on push on main (e.g. pr merge) here
             PUSH_TESTFLIGHT=true
             PUSH_PLAYSTORE=beta
+            FASTLANE_LANE=release
             VERSION="${{ steps.last_release.outputs.release }}"
-            BUILD_PIECE=$(git rev-list $VERSION.. --count)
+            BUILD_PIECE=$(git rev-list "$VERSION".. --count)
           else
             echo "UNHANDLED EVENT. CANNOT CONFIG SAFELY."
             exit 1
           fi
 
-          if  [[ "$BUILD_PIECE" != "" && ! "$BUILD_PIECE" =~ ^[0-9]{1,2}$ ]]; then
+          if [[ "$FASTLANE_LANE" == "release" && ! "$BUILD_PIECE" =~ ^[0-9]{1,2}$ ]]; then
             echo "INVALID BUILD PIECE FORMAT: $BUILD_PIECE"
             exit 1
           fi
@@ -127,7 +137,7 @@ jobs:
             MAJOR=${BASH_REMATCH[1]}
             MINOR=${BASH_REMATCH[2]}
             SUBV=${BASH_REMATCH[3]}
-            BUILD_NO=$(( MAJOR*1000000 + MINOR*10000 + SUBV*100 + BUILD_PIECE ))
+            BUILD_NO=$(( 10#$MAJOR*1000000 + 10#$MINOR*10000 + 10#$SUBV*100 + 10#$BUILD_PIECE ))
             echo "build_no=$BUILD_NO" >> $GITHUB_OUTPUT
             echo "version=$MAJOR.$MINOR.$SUBV" >> $GITHUB_OUTPUT
           elif [[ "$VERSION" != "" ]]; then
@@ -137,6 +147,9 @@ jobs:
 
           echo "push_to_playstore=$PUSH_PLAYSTORE" >> $GITHUB_OUTPUT
           echo "push_to_testflight=$PUSH_TESTFLIGHT" >> $GITHUB_OUTPUT
+          echo "fastlane_lane=$FASTLANE_LANE" >> "$GITHUB_OUTPUT"
+          echo "create_release=${{ (github.event_name == 'push' && github.ref_type == 'tag') || inputs.create_release == true }}" >> "$GITHUB_OUTPUT"
+
           echo "CONFIGURED:"
           cat $GITHUB_OUTPUT
 
@@ -160,12 +173,9 @@ jobs:
       run:
         working-directory: './tools'
     env:
-      LANG: en_US.UTF-8
-      CI: 'true'
       BUILD_NO: ${{ needs.configure.outputs.build_no }}
       APP_VERSION: ${{ needs.configure.outputs.version }}
       CCACHE_CONFIGPATH: '${{ github.workspace }}/node_modules/react-native/scripts/xcode/ccache.conf'
-      SENTRY_ALLOW_FAILURE: 'true'
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -179,8 +189,6 @@ jobs:
           haskell: true
           docker-images: true
           swap-storage: true
-      - name: Gradle Wrapper Validation
-        uses: gradle/actions/wrapper-validation@v6
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1
         with:
@@ -216,11 +224,14 @@ jobs:
           SENTRY_DOT_PROPERTIES: ${{ secrets.SENTRY_DOT_PROPERTIES }}
           MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
         run: |
-          echo "$SENTRY_DOT_PROPERTIES" | base64 -d > "$STUDENTS_PATH/android/sentry.properties"
+          if [[ -n "$SENTRY_DOT_PROPERTIES" ]]; then
+            echo "$SENTRY_DOT_PROPERTIES" | base64 -d > "$RUNNER_TEMP/sentry.properties"
+            echo "SENTRY_PROPERTIES_PATH=$RUNNER_TEMP/sentry.properties" >> "$GITHUB_ENV"
+          fi
           printf "%s\n" "$FASTLANE_ENV" > fastlane/.env
           echo "MAPBOX_TOKEN=$MAPBOX_TOKEN" >> "$STUDENTS_PATH/.env"
           echo "FL_GIT_SECRETS_REPO=$(grep -oP '^FL_GIT_SECRETS_URL=.*git@github\.com:\K[^"]+?(?=\.git)' fastlane/.env)" >> "$GITHUB_ENV"
-      - name: Fecth keystore
+      - name: Fetch keystore
         uses: actions/checkout@v7
         with:
           repository: '${{ env.FL_GIT_SECRETS_REPO }}'
@@ -229,31 +240,18 @@ jobs:
           sparse-checkout-cone-mode: false
           path: ${{ github.workspace }}/tools/fastlane/secrets
           persist-credentials: false
-      - name: Fastlane BUILD lane
-        if: needs.configure.outputs.push_to_playstore == 'false'
-        env:
-          SENTRY_DISABLE_AUTO_UPLOAD: 'true'
-          FL_STUDENTS_KEYSTORE_PW: ${{ secrets.STUDENTS_ANDROID_KEYSTORE_PW }}
-        run: bundle exec fastlane build app:students platform:android
-      - name: Fastlane RELEASE lane
-        id: fastlane_release_android
-        if: contains(fromJSON('["internal", "beta", "production"]'), needs.configure.outputs.push_to_playstore)
+      - name: Fastlane ${{ needs.configure.outputs.fastlane_lane }} lane
         env:
           FL_STUDENTS_KEYSTORE_PW: ${{ secrets.STUDENTS_ANDROID_KEYSTORE_PW }}
           STORE_TRACK: ${{ needs.configure.outputs.push_to_playstore }}
-        run: bundle exec fastlane release app:students platform:android
+        run: bundle exec fastlane ${{ needs.configure.outputs.fastlane_lane }} app:students platform:android
       - name: Fastlane APK lane
-        if: |
-          (github.event_name == 'push' && github.ref_type == 'tag') ||
-          github.event.inputs.create_release == 'true'
+        if: needs.configure.outputs.create_release == 'true'
         run: bundle exec fastlane apk app:students platform:android
         env:
           FL_STUDENTS_KEYSTORE_PW: ${{ secrets.STUDENTS_ANDROID_KEYSTORE_PW }}
-          SENTRY_DISABLE_AUTO_UPLOAD: 'true'
       - name: Upload Artifacts
-        if: |
-          (github.event_name == 'push' && github.ref_type == 'tag') ||
-          github.event.inputs.create_release == 'true'
+        if: needs.configure.outputs.create_release == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: android-release
@@ -267,15 +265,12 @@ jobs:
       run:
         working-directory: './tools'
     env:
-      LANG: en_US.UTF-8
-      CI: 'true'
       BUILD_NO: ${{ needs.configure.outputs.build_no }}
       APP_VERSION: ${{ needs.configure.outputs.version }}
       MATCH_PASSWORD: ${{ secrets.FASTLANE_MATCH_KEY }}
-      SUPPLY_GOOGLE_SERVICE_INFO_PLIST_PATH: '${{ github.workspace }}/students/ios/GoogleService-Info.plist'
+      SUPPLY_GOOGLE_SERVICE_INFO_PLIST_PATH: '${{ github.workspace }}/students/GoogleService-Info.plist'
       MATCH_GIT_PRIVATE_KEY: '${{ github.workspace }}/tools/github_access.pk'
       CCACHE_CONFIGPATH: '${{ github.workspace }}/node_modules/react-native/scripts/xcode/ccache.conf'
-      SENTRY_ALLOW_FAILURE: 'true'
     steps:
       - name: Select Xcode
         uses: maxim-lobanov/setup-xcode@v1
@@ -311,11 +306,6 @@ jobs:
         if: ${{ env.APP_VERSION != '' }}
         working-directory: students
         run: npm version "$APP_VERSION" --no-git-tag-version
-      - name: Cache pods
-        uses: actions/cache@v6
-        with:
-          path: students/ios/Pods
-          key: ${{ runner.os }}-students-pods-${{ hashFiles('students/ios/Podfile.lock') }}
       - name: Prepare fastlane
         env:
           STUDENTS_PATH: ${{ github.workspace }}/students
@@ -326,20 +316,21 @@ jobs:
           MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
         run: |
           echo "$MATCH_GIT_AUTH_PK" > "$MATCH_GIT_PRIVATE_KEY"
-          echo "$SUPPLY_GOOGLE_SERVICE_INFO_PLIST" | base64 -d > "$SUPPLY_GOOGLE_SERVICE_INFO_PLIST_PATH"
-          echo "$SENTRY_DOT_PROPERTIES" | base64 -d > "$STUDENTS_PATH/ios/sentry.properties"
+          if [[ -n "$SUPPLY_GOOGLE_SERVICE_INFO_PLIST" ]]; then
+            echo "$SUPPLY_GOOGLE_SERVICE_INFO_PLIST" | base64 -d > "$SUPPLY_GOOGLE_SERVICE_INFO_PLIST_PATH"
+            chmod 600 "$SUPPLY_GOOGLE_SERVICE_INFO_PLIST_PATH"
+          fi
+          if [[ -n "$SENTRY_DOT_PROPERTIES" ]]; then
+            echo "$SENTRY_DOT_PROPERTIES" | base64 -d > "$RUNNER_TEMP/sentry.properties"
+            echo "SENTRY_PROPERTIES_PATH=$RUNNER_TEMP/sentry.properties" >> "$GITHUB_ENV"
+          fi
           printf "%s\n" "$FASTLANE_ENV" > fastlane/.env
-          chmod 600 "$MATCH_GIT_PRIVATE_KEY" "$SUPPLY_GOOGLE_SERVICE_INFO_PLIST_PATH"
+          chmod 600 "$MATCH_GIT_PRIVATE_KEY"
           echo "MAPBOX_TOKEN=$MAPBOX_TOKEN" >> "$STUDENTS_PATH/.env"
-      - name: Fastlane BUILD lane
-        if: needs.configure.outputs.push_to_testflight == 'false'
+      - name: Fastlane ${{ needs.configure.outputs.fastlane_lane }} lane
         env:
-          SENTRY_DISABLE_AUTO_UPLOAD: 'true'
-        run: bundle exec fastlane build app:students platform:ios
-      - name: Fastlane RELEASE lane
-        id: fastlane_release_ios
-        if: needs.configure.outputs.push_to_testflight == 'true'
-        run: bundle exec fastlane release app:students platform:ios
+          PUSH_TESTFLIGHT: ${{ needs.configure.outputs.push_to_testflight }}
+        run: bundle exec fastlane ${{ needs.configure.outputs.fastlane_lane }} app:students platform:ios
 
   create-release:
     name: Create GitHub Release
@@ -347,11 +338,8 @@ jobs:
       contents: write
     if: |
       github.event.repository.full_name == github.repository &&
-      (
-        (github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'students/')) ||
-        github.event.inputs.create_release == 'true'
-      )
-    needs: [build-android, build-ios]
+      needs.configure.outputs.create_release == 'true'
+    needs: [configure, build-android, build-ios]
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -368,3 +356,5 @@ jobs:
           generateReleaseNotes: true
           skipIfReleaseExists: true
           artifacts: ./android-release/*.apk
+          tag: students/v${{ needs.configure.outputs.version }}
+          commit: ${{ github.sha }}
