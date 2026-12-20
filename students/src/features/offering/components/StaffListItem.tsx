@@ -2,9 +2,9 @@ import { useTranslation } from 'react-i18next';
 
 import { useGetPerson } from '@polito/lib/features/people';
 import { ListItem, PersonListItem } from '@polito/lib/ui';
-import { CourseAllOfStaff } from '@polito/student-api-client';
+import { OfferingCourseStaff } from '@polito/student-api-client';
 
-export const StaffListItem = ({ staff }: { staff: CourseAllOfStaff }) => {
+export const StaffListItem = ({ staff }: { staff: OfferingCourseStaff }) => {
   const { t } = useTranslation();
   const { data: person } = useGetPerson(staff.id);
 

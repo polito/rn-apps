@@ -311,12 +311,12 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
                   title={t('common.notice_plural')}
                   subtitle={t('coursePreferencesScreen.noticesSubtitle')}
                   disabled={!courseQuery.data}
-                  value={courseQuery.data?.notifications.notices}
+                  value={courseQuery.data?.notifications?.notices}
                   leadingItem={<Icon icon={faBell} size={fontSizes['2xl']} />}
                   onChange={() => {
                     updateCoursePreferences({
                       notifications: {
-                        notices: !courseQuery.data?.notifications.notices,
+                        notices: !courseQuery.data?.notifications?.notices,
                       },
                     });
                   }}
@@ -326,12 +326,12 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
                   title={t('common.file_plural')}
                   subtitle={t('coursePreferencesScreen.filesSubtitle')}
                   disabled={!courseQuery.data}
-                  value={courseQuery.data?.notifications.files}
+                  value={courseQuery.data?.notifications?.files}
                   leadingItem={<Icon icon={faFile} size={fontSizes['2xl']} />}
                   onChange={() => {
                     updateCoursePreferences({
                       notifications: {
-                        files: !courseQuery.data?.notifications.files,
+                        files: !courseQuery.data?.notifications?.files,
                       },
                     });
                   }}
@@ -341,14 +341,14 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
                   title={t('common.lecture_plural')}
                   subtitle={t('coursePreferencesScreen.lecturesSubtitle')}
                   disabled={!courseQuery.data}
-                  value={courseQuery.data?.notifications.lectures}
+                  value={courseQuery.data?.notifications?.lectures}
                   leadingItem={
                     <Icon icon={faVideoCamera} size={fontSizes['2xl']} />
                   }
                   onChange={() => {
                     updateCoursePreferences({
                       notifications: {
-                        lectures: !courseQuery.data?.notifications.lectures,
+                        lectures: !courseQuery.data?.notifications?.lectures,
                       },
                     });
                   }}

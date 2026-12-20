@@ -21,7 +21,7 @@ import {
   Text,
 } from '@polito/lib/ui';
 import { Theme, useStylesheet, useTheme } from '@polito/lib/ui';
-import { Person } from '@polito/student-api-client';
+import { CourseStaffRole, Person } from '@polito/student-api-client';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
 import { useCourses } from '../../core/contexts/CoursesContext';
@@ -98,7 +98,7 @@ const ApiCourseInfo = ({ courseId }: { courseId: number }) => {
                     <PersonListItem
                       person={person}
                       subtitle={t(
-                        member.role === 'Titolare'
+                        member.role === CourseStaffRole.Teacher
                           ? 'common.roleHolder'
                           : 'common.roleCollaborator',
                       )}
@@ -217,7 +217,6 @@ const FakeCourseInfo = () => {
                 firstName:
                   member.name.split(' ')[0] ?? member.name?.split(' ')[0] ?? '',
                 lastName: member.name?.split(' ').slice(1).join(' ') ?? '',
-                picture: '',
                 email: '',
                 role: member.role,
                 phoneNumbers: [],

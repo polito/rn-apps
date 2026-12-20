@@ -1,4 +1,4 @@
-import { ReactElement, useCallback } from 'react';
+import { ReactElement, useCallback, useState } from 'react';
 import {
   Image,
   StyleProp,
@@ -21,7 +21,7 @@ import { Icon } from '../../../ui/components/Icon';
 import { ListItem } from '../../../ui/components/ListItem';
 import { useStylesheet } from '../../../ui/hooks/useStylesheet';
 import { useTheme } from '../../../ui/hooks/useTheme';
-import { getPersonKey } from '../queries/peopleHooks';
+import { getPersonKey, useGetPersonPicture } from '../queries/peopleHooks';
 import { PeoplePreferences } from '../types';
 import { HighlightedText } from './HighlightedText';
 
@@ -44,6 +44,8 @@ export const PersonOverviewListItem = ({
   ...rest
 }: TouchableHighlightProps & Props) => {
   const { fontSizes, colors } = useTheme();
+  const { data: picture } = useGetPersonPicture(person.id);
+  const [pictureFailed, setPictureFailed] = useState(false);
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
   const styles = useStylesheet(createStyles);
   const { accessibilityListLabel } = useAccessibility();
@@ -81,8 +83,12 @@ export const PersonOverviewListItem = ({
     <ListItem
       onPress={navigateToPerson}
       leadingItem={
-        person?.picture ? (
-          <Image source={{ uri: person.picture }} style={styles.picture} />
+        picture && !pictureFailed ? (
+          <Image
+            source={{ uri: picture }}
+            style={styles.picture}
+            onError={() => setPictureFailed(true)}
+          />
         ) : (
           <Icon icon={faUser} size={fontSizes.xl} />
         )
