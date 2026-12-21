@@ -102,7 +102,20 @@ export const PlacesScreen = ({ navigation, route }: Props) => {
   } = useContext(PlacesContext);
   const searchPlaceToListItem = useSearchPlaceToListItem();
   const [search, setSearch] = useState('');
-  const [floorId, setFloorId] = useState<string>();
+  const [floorSelection, setFloorSelection] = useState<{
+    campusId: string;
+    floorId: string;
+  }>();
+  const floors = useMemo(
+    () => [...(campus?.floors ?? [])].sort((a, b) => a.level - b.level),
+    [campus?.floors],
+  );
+  const defaultFloorId =
+    floors.find(floor => floor.level >= 0)?.id ?? floors.at(-1)?.id;
+  const floorId =
+    floorSelection && floorSelection.campusId === campus?.id
+      ? floorSelection.floorId
+      : defaultFloorId;
   const [debouncedSearch, setDebouncedSearch] = useState(search);
   const bottomSheetPosition = useSharedValue(0);
   const [screenHeight, setScreenHeight] = useState(
@@ -156,12 +169,6 @@ export const PlacesScreen = ({ navigation, route }: Props) => {
 
   useEffect(() => {
     if (campus) {
-      if (!floorId && campus.floors?.length) {
-        setFloorId(
-          campus.floors.find(f => f.id === 'XPTE')?.id ??
-            campus.floors.find(f => f.level === 0)?.id,
-        );
-      }
       const { latitude, longitude, extent } = campus;
       requestAnimationFrame(() => {
         navigation.setOptions({
@@ -176,7 +183,7 @@ export const PlacesScreen = ({ navigation, route }: Props) => {
         });
       });
     }
-  }, [campus, navigation, floorId, mapInsetTop]);
+  }, [campus, navigation, mapInsetTop]);
 
   const displayFloorId = useMemo(() => {
     if (debouncedSearch) {
@@ -191,10 +198,10 @@ export const PlacesScreen = ({ navigation, route }: Props) => {
   }, [debouncedSearch, floorId, places]);
 
   useEffect(() => {
-    if (!isLoadingPlaces && mapFloorId !== floorId) {
+    if (!isLoadingPlaces && mapFloorId !== displayFloorId) {
       setMapFloorId(displayFloorId);
     }
-  }, [displayFloorId, floorId, isLoadingPlaces, mapFloorId, setMapFloorId]);
+  }, [displayFloorId, isLoadingPlaces, mapFloorId, setMapFloorId]);
   //const { selectedId, setSelectedId } = useContext(MapNavigatorContext);
   const mapContent = useCallback(
     () => (
@@ -280,11 +287,6 @@ export const PlacesScreen = ({ navigation, route }: Props) => {
   useEffect(() => {
     triggerSearch(search);
   }, [search, triggerSearch]);
-
-  useEffect(() => {
-    if (campus)
-      setFloorId(campus.floors[campus?.floors.findIndex(f => f.level >= 0)].id);
-  }, [campus]);
 
   useEffect(() => {
     const unsuscribe = navigation.addListener('focus', () => {
@@ -479,14 +481,15 @@ export const PlacesScreen = ({ navigation, route }: Props) => {
                 onPressAction={({
                   nativeEvent: { event: selectedFloorId },
                 }) => {
-                  setFloorId(selectedFloorId);
+                  setFloorSelection({
+                    campusId: campus.id,
+                    floorId: selectedFloorId,
+                  });
                 }}
-                actions={campus.floors
-                  .sort((a, b) => a.level - b.level)
-                  .map(f => ({
-                    id: f.id,
-                    title: f.name,
-                  }))}
+                actions={floors.map(f => ({
+                  id: f.id,
+                  title: f.name,
+                }))}
               >
                 {floorSelectorButton}
               </StatefulMenuView>

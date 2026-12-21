@@ -18,7 +18,7 @@ import { createHeaderCloseButton } from '../../../ui/components/HeaderCloseButto
 import { HeaderLogoNoProps } from '../../../ui/components/HeaderLogo';
 import { useTheme } from '../../../ui/hooks/useTheme';
 import { useTitlesStyles } from '../../../ui/hooks/useTitlesStyles';
-import { INTERIORS_MIN_ZOOM, MAX_ZOOM, RASTER_TILE_SIZE } from '../constants';
+import { MAX_ZOOM, RASTER_TILE_SIZE } from '../constants';
 import { PlacesContext } from '../contexts/PlacesContext';
 import { usePlaceCategoriesMap } from '../hooks/usePlaceCategoriesMap';
 import { BuildingScreen } from '../screens/BuildingScreen';
@@ -30,6 +30,7 @@ import { MapSelectionScreen } from '../screens/MapSelectionScreen';
 import { PlaceScreen } from '../screens/PlaceScreen';
 import { PlacesScreen } from '../screens/PlacesScreen';
 import { NavField, NavigationPlaceType } from '../types';
+import { IndoorMapLayer } from './IndoorMapLayer';
 import { createMapNavigator } from './MapNavigator';
 
 export type PlacesStackParamList = {
@@ -71,6 +72,16 @@ export type PlacesStackParamList = {
 
 const Map = createMapNavigator();
 
+const navigationImages = {
+  start_selection: require('../assets/start_selection.png'),
+  destination_selection: require('../assets/destination_selection.png'),
+  up: require('../assets/up.png'),
+  down: require('../assets/down.png'),
+  start: require('../assets/start.png'),
+  destination: require('../assets/destination.png'),
+  private_access: require('../assets/private.png'),
+};
+
 const MapDefaultContent = () => {
   const theme = useTheme();
   const colorScheme = useMemo(() => (theme.dark ? 'dark' : 'light'), [theme]);
@@ -97,7 +108,7 @@ const MapDefaultContent = () => {
       <UserLocation />
 
       {/* Marker images */}
-      <Images images={images} />
+      <Images images={{ ...images, ...navigationImages }} />
 
       {/* Outdoor map */}
       <RasterSource
@@ -116,23 +127,7 @@ const MapDefaultContent = () => {
         />
       </RasterSource>
 
-      {/* Indoor map */}
-      <RasterSource
-        key={`indoorSource:${colorScheme}:${floorId}`}
-        id="indoorSource"
-        tileUrlTemplates={[
-          `https://app.didattica.polito.it/tiles/int-${colorScheme}-${floorId?.toLowerCase()}/{z}/{x}/{y}.png`,
-        ]}
-        tileSize={RASTER_TILE_SIZE}
-        minZoomLevel={INTERIORS_MIN_ZOOM}
-        maxZoomLevel={MAX_ZOOM}
-      >
-        <RasterLayer
-          id="indoor"
-          aboveLayerID="outdoor"
-          style={{ rasterOpacity: 1 }}
-        />
-      </RasterSource>
+      <IndoorMapLayer floorId={floorId} />
     </>
   );
 };
@@ -160,21 +155,6 @@ export const PlacesNavigator = ({
   const [navSelectorRoom, setNavSelectorRoom] = useState<NavField | null>(null);
   const [avoidStairs, setAvoidStairs] = useState<boolean>(false);
 
-  const checkAndSetFloorId = (id?: string) => {
-    if (id) {
-      setFloorId(id);
-    }
-  };
-
-  const handleSelectSegment = (index: number, floor: string) => {
-    if (selectedSegmentId === index) {
-      setSelectedSegmentId(index);
-    } else {
-      setSelectedSegmentId(index);
-      checkAndSetFloorId(floor);
-    }
-  };
-
   const handleSelectedPlace = (place: PlaceOverview | null) => {
     if (place) {
       setSelectedPlace(place);
@@ -193,12 +173,11 @@ export const PlacesNavigator = ({
     <PlacesContext.Provider
       value={{
         floorId,
-        setFloorId: checkAndSetFloorId,
+        setFloorId,
         selectedSegmentId,
         setSelectedSegmentId,
         selectionMode,
         setSelectionMode,
-        handleSelectSegment,
         selectedPlace,
         setSelectedPlace: handleSelectedPlace,
         navSelectorRoom,

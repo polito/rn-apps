@@ -39,7 +39,11 @@ import { PlacesStackParamList } from '../components/PlacesNavigator';
 import { PreViewPathLayer } from '../components/PreViewPathLayer';
 import { PlacesContext } from '../contexts/PlacesContext';
 import { useGetCurrentCampus } from '../hooks/useGetCurrentCampus';
-import { useNavigationPlaces, useSearchPlaces } from '../hooks/useSearchPlaces';
+import {
+  isNavigationPOI,
+  useNavigationPlaces,
+  useSearchPlaces,
+} from '../hooks/useSearchPlaces';
 import { useGetPath, useGetPlaces } from '../queries/placesHooks';
 import { NavField } from '../types';
 
@@ -205,12 +209,7 @@ export const IndicationsScreen = ({ navigation, route }: Props) => {
     return list
       .map(fr => {
         const place = sitePlaces?.find(p => p.id === fr.id) as PlaceOverview;
-        if (
-          !place ||
-          place.category.name === 'Scale' ||
-          place.category.name === 'Ascensori'
-        )
-          return null;
+        if (!place || !isNavigationPOI(place)) return null;
 
         if (debouncedSearch && debouncedSearch.length > 0) {
           if (place.room) {
@@ -379,7 +378,7 @@ export const IndicationsScreen = ({ navigation, route }: Props) => {
               destRoom?.placeId &&
               pathFeat?.features.length
             ) {
-              setSelectedSegmentId(0);
+              setSelectedSegmentId(pathFeat.features[0].properties.segmentId);
               navigation.navigate('Itinerary', {
                 pathFeat: pathFeat,
                 startRoom: startRoom.placeId,

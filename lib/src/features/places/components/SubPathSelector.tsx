@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react';
+import { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, View } from 'react-native';
 
@@ -14,28 +14,32 @@ import { useStylesheet } from '@polito/lib/ui';
 import { NavigationResponseFeature } from '@polito/places-api-client';
 
 import { PlacesContext } from '../contexts/PlacesContext';
-import { useGetSite } from '../queries/placesHooks';
+import { useGetCurrentCampus } from '../hooks/useGetCurrentCampus';
 
 type Props = {
-  lineId?: number;
   pathFeatureCollection: NavigationResponseFeature[];
 };
 
-export const SubPathSelector = (props: Props) => {
+export const SubPathSelector = ({ pathFeatureCollection }: Props) => {
   const styles = useStylesheet(createStyles);
-
-  const { handleSelectSegment } = useContext(PlacesContext);
-  const numSegments = props.pathFeatureCollection
-    ? props.pathFeatureCollection.length - 1
-    : 0;
-
-  const floorMapNames = useGetSite('TO_CENCIT')?.floors;
-
-  const [currentSegmentIndex, setCurrentSegmentIndex] = useState<number>(
-    props.lineId || 0,
-  );
+  const { selectedSegmentId, setSelectedSegmentId } = useContext(PlacesContext);
+  const campusFloors = useGetCurrentCampus()?.floors;
   const { colors, palettes, spacing, dark } = useTheme();
   const { t } = useTranslation();
+  const selectedIndex = pathFeatureCollection.findIndex(
+    feature => feature.properties.segmentId === selectedSegmentId,
+  );
+  if (selectedIndex === -1) return null;
+
+  const previous = pathFeatureCollection[selectedIndex - 1]?.properties;
+  const current = pathFeatureCollection[selectedIndex].properties;
+  const next = pathFeatureCollection[selectedIndex + 1]?.properties;
+  const currentFloorName =
+    campusFloors?.find(floor => floor.id === current.fn_fl_id)?.name ??
+    current.fn_fl_id;
+  const nextFloorName =
+    campusFloors?.find(floor => floor.id === next?.fn_fl_id)?.name ??
+    next?.fn_fl_id;
 
   return (
     <>
@@ -51,15 +55,8 @@ export const SubPathSelector = (props: Props) => {
           icon={faChevronLeft}
           size={spacing[6]}
           style={[styles.icon, { backgroundColor: colors.background }]}
-          disabled={currentSegmentIndex === 0}
-          onPress={() => {
-            setCurrentSegmentIndex(prev => prev - 1);
-            handleSelectSegment?.(
-              currentSegmentIndex - 1,
-              props.pathFeatureCollection[currentSegmentIndex - 1].properties
-                .fn_fl_id || '',
-            );
-          }}
+          disabled={!previous}
+          onPress={() => setSelectedSegmentId(previous?.segmentId)}
         />
         <View style={styles.container}>
           <Text
@@ -70,17 +67,9 @@ export const SubPathSelector = (props: Props) => {
             numberOfLines={2}
             ellipsizeMode="tail"
           >
-            {
-              floorMapNames?.find(
-                floor =>
-                  floor.id ===
-                  props.pathFeatureCollection[currentSegmentIndex].properties
-                    .fn_fl_id,
-              )?.name
-            }
+            {currentFloorName}
           </Text>
-          {props.pathFeatureCollection[currentSegmentIndex].properties
-            .isPrivate && (
+          {current.isPrivate && (
             <Text
               style={[
                 styles.privateIndicator,
@@ -100,29 +89,19 @@ export const SubPathSelector = (props: Props) => {
             numberOfLines={2}
             ellipsizeMode="tail"
           >
-            {currentSegmentIndex < numSegments
-              ? t('itineraryScreen.continueTo') +
-                `${floorMapNames?.find(floor => floor.id === props.pathFeatureCollection[currentSegmentIndex + 1].properties.fn_fl_id)?.name}`
+            {next
+              ? nextFloorName && t('itineraryScreen.continueTo') + nextFloorName
               : t('itineraryScreen.continuteToDestination')}
-            {currentSegmentIndex < numSegments &&
-              props.pathFeatureCollection[currentSegmentIndex + 1].properties
-                .isPrivate &&
-              ` ${t('itineraryScreen.toPrivate')}`}
+            {next?.isPrivate &&
+              (nextFloorName ? ' ' : '') + t('itineraryScreen.toPrivate')}
           </Text>
         </View>
         <IconButton
           icon={faChevronRight}
           size={spacing[6]}
           style={[styles.icon, { backgroundColor: colors.background }]}
-          disabled={currentSegmentIndex === numSegments}
-          onPress={() => {
-            setCurrentSegmentIndex(prev => prev + 1);
-            handleSelectSegment?.(
-              currentSegmentIndex + 1,
-              props.pathFeatureCollection[currentSegmentIndex + 1].properties
-                .fn_fl_id || '',
-            );
-          }}
+          disabled={!next}
+          onPress={() => setSelectedSegmentId(next?.segmentId)}
         />
       </View>
     </>

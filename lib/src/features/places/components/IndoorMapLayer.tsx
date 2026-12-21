@@ -1,9 +1,7 @@
-import { useMemo } from 'react';
-
-import { RasterLayer, RasterSource } from '@rnmapbox/maps';
+import { BackgroundLayer, RasterLayer, RasterSource } from '@rnmapbox/maps';
 
 import { useTheme } from '../../../ui/hooks/useTheme';
-import { INTERIORS_MIN_ZOOM, MAX_ZOOM } from '../constants';
+import { INTERIORS_MIN_ZOOM, MAX_ZOOM, RASTER_TILE_SIZE } from '../constants';
 
 export interface IndoorMapLayerProps {
   floorId?: string;
@@ -11,30 +9,35 @@ export interface IndoorMapLayerProps {
 
 export const IndoorMapLayer = ({ floorId }: IndoorMapLayerProps) => {
   const { dark } = useTheme();
-  const colorScheme = useMemo(() => (dark ? 'dark' : 'light'), [dark]);
-  const _floorId = floorId?.toLowerCase();
+
+  const colorScheme = dark ? 'dark' : 'light';
+  const tileFloorId = floorId?.toLowerCase();
 
   return (
     <>
-      <RasterLayer
-        key={`indoor:${colorScheme}:${_floorId}`}
-        style={{ rasterOpacity: 1 }}
+      {/* Map overlays use this layer for ordering, including when no floor is selected. */}
+      <BackgroundLayer
         id="indoor"
-        sourceID="indoorSource"
         aboveLayerID="outdoor"
+        style={{ backgroundOpacity: 0 }}
       />
-      {_floorId && (
+      {tileFloorId && (
         <RasterSource
-          key={`indoorSource:${colorScheme}:${_floorId}`}
+          key={`indoorSource:${colorScheme}:${tileFloorId}`}
           id="indoorSource"
           tileUrlTemplates={[
-            `https://app.didattica.polito.it/tiles/int-${colorScheme}-${_floorId}/{z}/{x}/{y}.png`,
+            `https://app.didattica.polito.it/tiles/int-${colorScheme}-${tileFloorId}/{z}/{x}/{y}.png`,
           ]}
-          tileSize={256}
+          tileSize={RASTER_TILE_SIZE}
           maxZoomLevel={MAX_ZOOM}
           minZoomLevel={INTERIORS_MIN_ZOOM}
-          existing={false}
-        />
+        >
+          <RasterLayer
+            id="indoorTiles"
+            belowLayerID="indoor"
+            style={{ rasterOpacity: 1 }}
+          />
+        </RasterSource>
       )}
     </>
   );

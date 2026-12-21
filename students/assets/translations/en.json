@@ -893,7 +893,7 @@
     "avoidStairs": "Avoid stairs",
     "computePath": "Compute path",
     "showIndications": "Start itinerary",
-    "pathNotFound": "No drivable path available.",
+    "pathNotFound": "No path has been found.",
     "stepsInfo": "The route includes steps",
     "privateInfo": "The route includes private areas"
   },

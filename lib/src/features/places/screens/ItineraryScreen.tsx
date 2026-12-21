@@ -58,58 +58,26 @@ export const ItineraryScreen = ({ navigation, route }: Props) => {
   const { t } = useTranslation();
   const campus = useGetCurrentCampus();
   const { cameraRef } = useContext(MapNavigatorContext);
-  // const searchPlaceToListItem = useSearchPlaceToListItem();
-  const {
-    floorId: floorId,
-    setFloorId: setFloorId,
-    selectedSegmentId,
-    setSelectionMode,
-  } = useContext(PlacesContext);
+  const { floorId, setFloorId, selectedSegmentId, setSelectionMode } =
+    useContext(PlacesContext);
   const bottomSheetPosition = useSharedValue(0);
   const [screenHeight, setScreenHeight] = useState(windowHeight);
 
   const insets = useSafeAreaInsets();
 
-  const initialBbox = useMemo<BBox | null>(() => {
-    if (selectedSegmentId !== 0 || !pathFeat?.features?.length) {
-      return null;
-    }
-
-    const allCoordinates = pathFeat.features[0].geometry.coordinates.flatMap(
-      (coord: any) => coord,
-    );
-
-    //setFloorId(pathFeat?.features[0].properties?.fn_fl_id);
-
-    if (!allCoordinates?.length) {
-      return null;
-    }
-
-    return bbox({
-      type: 'FeatureCollection',
-      features: [
-        {
-          type: 'Feature',
-          geometry: {
-            type: 'LineString',
-            coordinates: allCoordinates,
-          },
-          properties: {},
-        },
-      ],
-    }) as BBox;
-  }, [selectedSegmentId, pathFeat /*setFloorId*/]);
+  const selectedSegment = pathFeat.features.find(
+    feature => feature.properties.segmentId === selectedSegmentId,
+  );
+  const segmentFloorId = selectedSegment?.properties.fn_fl_id;
+  const chosenBbox = useMemo<BBox | null>(() => {
+    if (selectedSegment) return bbox(selectedSegment);
+    if (!pathFeat.features.length) return null;
+    return bbox({ type: 'FeatureCollection', features: pathFeat.features });
+  }, [pathFeat.features, selectedSegment]);
 
   useEffect(() => {
-    // Only update if the conditions are met to avoid infinite loops
-    if (
-      selectedSegmentId === 0 &&
-      pathFeat?.features?.[0]?.properties?.fn_fl_id
-    )
-      setFloorId(pathFeat.features[0].properties.fn_fl_id);
-  }, [selectedSegmentId, pathFeat, setFloorId]);
-
-  const [chosenBbox, setChosenBbox] = useState<BBox | null>(initialBbox);
+    setFloorId(segmentFloorId || undefined);
+  }, [segmentFloorId, setFloorId]);
 
   const headerRight = useCallback(
     () => (
@@ -174,18 +142,11 @@ export const ItineraryScreen = ({ navigation, route }: Props) => {
   const renderMapContent = useCallback(
     () => (
       <>
-        <PathLayer
-          handleSegmentChange={setChosenBbox}
-          pathFeatureCollection={pathFeat.features}
-        />
-        <MarkersLayer
-          places={places}
-          //selectedId={selectedId}
-          //setSelectedId={setSelectedId}
-        />
+        <PathLayer pathFeatureCollection={pathFeat.features} />
+        <MarkersLayer places={places} />
       </>
     ),
-    [places, /*selectedId, setSelectedId,*/ pathFeat],
+    [places, pathFeat.features],
   );
 
   useLayoutEffect(() => {
@@ -287,10 +248,7 @@ export const ItineraryScreen = ({ navigation, route }: Props) => {
           </TranslucentCard>
         </Col>
         {pathFeat && pathFeat.features.length > 0 && (
-          <SubPathSelector
-            lineId={0}
-            pathFeatureCollection={pathFeat.features}
-          />
+          <SubPathSelector pathFeatureCollection={pathFeat.features} />
         )}
       </Animated.View>
     </SafeAreaView>

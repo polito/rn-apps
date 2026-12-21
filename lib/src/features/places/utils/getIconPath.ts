@@ -2,15 +2,15 @@ import { Floor, NavigationResponseFeature } from '@polito/places-api-client';
 
 export const getIcon = (
   index: number,
-  floorMapNames: Floor[],
+  floors: Floor[] | undefined,
   pathFeatureCollection: NavigationResponseFeature[],
 ) => {
   if (index >= pathFeatureCollection.length - 1) return 'destination';
 
-  const currentFloor = floorMapNames?.find(
+  const currentFloor = floors?.find(
     floor => floor.id === pathFeatureCollection[index].properties.fn_fl_id,
   );
-  const nextFloor = floorMapNames?.find(
+  const nextFloor = floors?.find(
     floor => floor.id === pathFeatureCollection[index + 1].properties.fn_fl_id,
   );
 
@@ -22,5 +22,5 @@ export const getIcon = (
         : 'up';
   }
 
-  return 'unknown';
+  return 'start';
 };

@@ -14,8 +14,6 @@ interface PlacesContextValue {
   selectionMode?: boolean;
   setSelectionMode: (mode: boolean) => void;
 
-  handleSelectSegment: (label: number, floor: string) => void;
-
   selectedPlace: PlaceOverview | null;
   setSelectedPlace: (place: PlaceOverview | null) => void;
 

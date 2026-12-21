@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { PlaceCategory, PlaceOverview } from '@polito/places-api-client';
 import { useNavigation } from '@react-navigation/native';
-import { Images, ShapeSource, SymbolLayer } from '@rnmapbox/maps';
+import { ShapeSource, SymbolLayer } from '@rnmapbox/maps';
 
 import { capitalize } from 'lodash';
 
@@ -15,14 +15,6 @@ import { DEFAULT_CATEGORY_MARKER } from '../constants';
 import { PlacesContext } from '../contexts/PlacesContext';
 import { usePlaceCategoriesMap } from '../hooks/usePlaceCategoriesMap';
 import { NavField, SearchPlace, isPlace } from '../types';
-
-const start_selection = require('assets/icons/start_selection.png');
-const destination_selection = require('assets/icons/destination_selection.png');
-const up = require('assets/icons/up.png');
-const down = require('assets/icons/down.png');
-const start = require('assets/icons/start.png');
-const destination = require('assets/icons/destination.png');
-const private_access = require('assets/icons/private.png');
 
 interface MarkersLayerProps {
   selectedPoiId?: string;
@@ -273,17 +265,6 @@ export const MarkersLayer = ({
         }
       }}
     >
-      <Images
-        images={{
-          start_selection,
-          destination_selection,
-          up,
-          down,
-          start,
-          destination,
-          private_access,
-        }}
-      />
       <SymbolLayer
         id={`markers-${selectedId}`}
         key={`markers-${selectedId}`}

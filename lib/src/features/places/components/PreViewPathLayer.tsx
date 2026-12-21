@@ -1,24 +1,15 @@
 import React, { useLayoutEffect } from 'react';
-import { Platform } from 'react-native';
 import { SharedValue } from 'react-native-reanimated';
 
 import { courseColors } from '@polito/lib/features/courses';
 import { NavigationResponse } from '@polito/places-api-client';
-import { Images, LineLayer, ShapeSource, SymbolLayer } from '@rnmapbox/maps';
+import { LineLayer, ShapeSource, SymbolLayer } from '@rnmapbox/maps';
 
-import { useGetSite } from '../queries/placesHooks';
+import { useGetCurrentCampus } from '../hooks/useGetCurrentCampus';
 import { getCoordinatesBounds } from '../utils/getCoordinatesBounds';
 import { getIcon } from '../utils/getIconPath';
 import { MapNavigationProp } from './MapNavigator';
 import { PlacesStackParamList } from './PlacesNavigator';
-
-const start_selection = require('assets/icons/start_selection.png');
-const destination_selection = require('assets/icons/destination_selection.png');
-const up = require('assets/icons/up.png');
-const down = require('assets/icons/down.png');
-const start = require('assets/icons/start.png');
-const destination = require('assets/icons/destination.png');
-const private_access = require('assets/icons/private.png');
 
 type Props = {
   pathFeat: NavigationResponse;
@@ -59,25 +50,11 @@ export const PreViewPathLayer = ({
     });
   }, [pathFeat, navigation, bottomSheetHeight]);
 
-  const floorMapNames = useGetSite('TO_CENCIT')?.floors;
+  const campusFloors = useGetCurrentCampus()?.floors;
 
   return (
     <>
-      {Platform.OS === 'android' && (
-        <Images
-          images={{
-            start_selection,
-            destination_selection,
-            start,
-            destination,
-            up,
-            down,
-            private_access,
-          }}
-        />
-      )}
-
-      {pathFeat.features.map(feature => {
+      {pathFeat.features.map((feature, index) => {
         const {
           startPoint: { coordinates: startP },
           endPoint: { coordinates: endP },
@@ -119,7 +96,7 @@ export const PreViewPathLayer = ({
                 style={{
                   ...styles.startIcon,
                   iconImage:
-                    segmentId === 0
+                    index === 0
                       ? 'start_selection'
                       : !privateSegment
                         ? 'start'
@@ -146,14 +123,10 @@ export const PreViewPathLayer = ({
                 style={{
                   ...styles.icon,
                   iconImage:
-                    segmentId === pathFeat.features.length - 1
+                    index === pathFeat.features.length - 1
                       ? 'destination_selection'
                       : !privateSegment
-                        ? getIcon(
-                            segmentId || 0,
-                            floorMapNames || [],
-                            pathFeat.features,
-                          )
+                        ? getIcon(index, campusFloors, pathFeat.features)
                         : 'start',
                 }}
               />

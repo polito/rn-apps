@@ -45,6 +45,9 @@ export const useSearchPlaces = ({
 
 const excludedNavigationPOICategories = ['SCALA', 'ASCEN'];
 
+export const isNavigationPOI = ({ category }: SearchPlace) =>
+  !excludedNavigationPOICategories.includes(category?.id);
+
 interface UseNavigationPlacesOptions {
   search?: string;
   siteId?: string;
@@ -67,9 +70,7 @@ export const useNavigationPlaces = ({
   });
 
   const filteredPlaces = useMemo(() => {
-    let filtered = places.filter(
-      p => !excludedNavigationPOICategories.includes(p.category?.id),
-    );
+    let filtered = places.filter(isNavigationPOI);
     if (startRoom && destRoom) {
       filtered = filtered.filter(p => p.id !== startRoom && p.id !== destRoom);
     }
