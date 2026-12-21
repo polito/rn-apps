@@ -6,11 +6,10 @@ import {
   View,
 } from 'react-native';
 
-import { PillButton } from '@polito/lib/ui';
-
 import color from 'color';
 
 import { useTheme } from '../hooks/useTheme';
+import { PillButton } from './PillButton';
 import { Text } from './Text';
 import { UnreadBadge } from './UnreadBadge';
 

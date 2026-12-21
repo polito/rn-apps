@@ -1,8 +1,9 @@
 import { useCallback } from 'react';
 import { Platform } from 'react-native';
 
-import { tabBarStyle } from '@polito/lib/ui';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
+
+import { tabBarStyle } from '../utils/tab-bar';
 
 export const useHideTabs = (
   onFocusIn?: () => void,

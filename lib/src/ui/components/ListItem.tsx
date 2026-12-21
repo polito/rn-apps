@@ -11,13 +11,13 @@ import {
 } from 'react-native';
 
 import { To, resolveLinkTo } from '@polito/lib/core';
-import { GlobalStyles } from '@polito/lib/ui';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { usePreferencesContext } from '../../core/contexts/PreferencesContext';
 import { useStylesheet } from '../hooks/useStylesheet';
 import { useTheme } from '../hooks/useTheme';
+import { GlobalStyles } from '../styles/GlobalStyles';
 import { Theme } from '../types/Theme';
 import { Col } from './Col';
 import { DisclosureIndicator } from './DisclosureIndicator';
