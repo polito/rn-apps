@@ -3,10 +3,7 @@ import { Platform } from 'react-native';
 import { SharedValue } from 'react-native-reanimated';
 
 import { courseColors } from '@polito/lib/features/courses';
-import {
-  NavigationResponse,
-  NavigationResponseFeature,
-} from '@polito/student-api-client';
+import { NavigationResponse } from '@polito/places-api-client';
 import { Images, LineLayer, ShapeSource, SymbolLayer } from '@rnmapbox/maps';
 
 import { useGetSite } from '../queries/placesHooks';
@@ -38,8 +35,7 @@ export const PreViewPathLayer = ({
     if (!pathFeat?.features?.length) return;
 
     const coordinates = pathFeat.features.flatMap(
-      (feat: NavigationResponseFeature) =>
-        feat.features.geometry.coordinates as [number, number][],
+      feat => feat.geometry.coordinates as [number, number][],
     );
 
     if (!coordinates.length) return;
@@ -81,16 +77,17 @@ export const PreViewPathLayer = ({
         />
       )}
 
-      {pathFeat.features.map(
-        ({
-          features,
+      {pathFeat.features.map(feature => {
+        const {
           startPoint: { coordinates: startP },
           endPoint: { coordinates: endP },
           segmentId,
           isPrivate: privateSegment,
-        }: NavigationResponseFeature) => (
+        } = feature.properties;
+
+        return (
           <React.Fragment key={`path-fragment-${segmentId}`}>
-            <ShapeSource id={`line-source-${segmentId}`} shape={features}>
+            <ShapeSource id={`line-source-${segmentId}`} shape={feature}>
               <LineLayer
                 id={`line-layer-${segmentId}`}
                 style={{
@@ -162,8 +159,8 @@ export const PreViewPathLayer = ({
               />
             </ShapeSource>
           </React.Fragment>
-        ),
-      )}
+        );
+      })}
     </>
   );
 };

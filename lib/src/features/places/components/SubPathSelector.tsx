@@ -11,7 +11,7 @@ import { Text } from '@polito/lib/ui';
 import { useTheme } from '@polito/lib/ui';
 import { TranslucentView } from '@polito/lib/ui';
 import { useStylesheet } from '@polito/lib/ui';
-import { NavigationResponseFeature } from '@polito/student-api-client';
+import { NavigationResponseFeature } from '@polito/places-api-client';
 
 import { PlacesContext } from '../contexts/PlacesContext';
 import { useGetSite } from '../queries/placesHooks';
@@ -56,8 +56,8 @@ export const SubPathSelector = (props: Props) => {
             setCurrentSegmentIndex(prev => prev - 1);
             handleSelectSegment?.(
               currentSegmentIndex - 1,
-              props.pathFeatureCollection[currentSegmentIndex - 1].features
-                .properties.fn_fl_id || '',
+              props.pathFeatureCollection[currentSegmentIndex - 1].properties
+                .fn_fl_id || '',
             );
           }}
         />
@@ -74,12 +74,13 @@ export const SubPathSelector = (props: Props) => {
               floorMapNames?.find(
                 floor =>
                   floor.id ===
-                  props.pathFeatureCollection[currentSegmentIndex].features
-                    .properties.fn_fl_id,
+                  props.pathFeatureCollection[currentSegmentIndex].properties
+                    .fn_fl_id,
               )?.name
             }
           </Text>
-          {props.pathFeatureCollection[currentSegmentIndex].isPrivate && (
+          {props.pathFeatureCollection[currentSegmentIndex].properties
+            .isPrivate && (
             <Text
               style={[
                 styles.privateIndicator,
@@ -101,10 +102,11 @@ export const SubPathSelector = (props: Props) => {
           >
             {currentSegmentIndex < numSegments
               ? t('itineraryScreen.continueTo') +
-                `${floorMapNames?.find(floor => floor.id === props.pathFeatureCollection[currentSegmentIndex + 1].features.properties.fn_fl_id)?.name}`
+                `${floorMapNames?.find(floor => floor.id === props.pathFeatureCollection[currentSegmentIndex + 1].properties.fn_fl_id)?.name}`
               : t('itineraryScreen.continuteToDestination')}
             {currentSegmentIndex < numSegments &&
-              props.pathFeatureCollection[currentSegmentIndex + 1].isPrivate &&
+              props.pathFeatureCollection[currentSegmentIndex + 1].properties
+                .isPrivate &&
               ` ${t('itineraryScreen.toPrivate')}`}
           </Text>
         </View>
@@ -117,8 +119,8 @@ export const SubPathSelector = (props: Props) => {
             setCurrentSegmentIndex(prev => prev + 1);
             handleSelectSegment?.(
               currentSegmentIndex + 1,
-              props.pathFeatureCollection[currentSegmentIndex + 1].features
-                .properties.fn_fl_id || '',
+              props.pathFeatureCollection[currentSegmentIndex + 1].properties
+                .fn_fl_id || '',
             );
           }}
         />

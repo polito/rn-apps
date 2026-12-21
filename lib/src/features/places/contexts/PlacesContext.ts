@@ -1,6 +1,6 @@
 import { createContext } from 'react';
 
-import { PlaceOverview } from '@polito/student-api-client';
+import { PlaceOverview } from '@polito/places-api-client';
 
 import { NavField } from '../types';
 

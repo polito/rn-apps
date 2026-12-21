@@ -3,7 +3,10 @@ import {
   Configuration as AuthConfiguration,
   DefaultConfig as AuthDefaultConfig,
 } from '@polito/auth-api-client';
-import { PlacesApiConfig } from '@polito/lib/features/places';
+import {
+  PlacesApiConfig,
+  PlacesApiConfiguration,
+} from '@polito/lib/features/places';
 import {
   BASE_PATH,
   Configuration,
@@ -45,5 +48,5 @@ export const updateGlobalApiConfiguration = ({
 
   AuthDefaultConfig.config = new AuthConfiguration(configurationParameters);
   DefaultConfig.config = new Configuration(configurationParameters);
-  PlacesApiConfig.config = new Configuration(configurationParameters);
+  PlacesApiConfig.config = new PlacesApiConfiguration(configurationParameters);
 };

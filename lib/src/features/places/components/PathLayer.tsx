@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useState } from 'react';
 
 import { lightTheme } from '@polito/lib/ui';
-import { NavigationResponseFeature } from '@polito/student-api-client';
+import { NavigationResponseFeature } from '@polito/places-api-client';
 import { LineLayer, ShapeSource, SymbolLayer } from '@rnmapbox/maps';
 import bbox from '@turf/bbox';
 
@@ -35,8 +35,8 @@ export const PathLayer = ({
               type: 'LineString',
               coordinates:
                 pathFeatureCollection.find(
-                  p => p.segmentId === selectedSegmentId,
-                )?.features.geometry.coordinates || [],
+                  feature => feature.properties.segmentId === selectedSegmentId,
+                )?.geometry.coordinates || [],
             },
             properties: {},
           },
@@ -58,16 +58,17 @@ export const PathLayer = ({
 
   return pathFeatureCollection?.length > 0 ? (
     <React.Fragment>
-      {pathFeatureCollection.map(
-        ({
-          features,
+      {pathFeatureCollection.map(feature => {
+        const {
           startPoint: { coordinates: startP },
           endPoint: { coordinates: endP },
           segmentId,
           isPrivate: privateSegment,
-        }: NavigationResponseFeature) => (
+        } = feature.properties;
+
+        return (
           <React.Fragment key={`path-fragment-${segmentId}`}>
-            <ShapeSource id={`line-source-${segmentId}`} shape={features}>
+            <ShapeSource id={`line-source-${segmentId}`} shape={feature}>
               <LineLayer
                 id={`line-layer-${segmentId}`}
                 style={{
@@ -145,8 +146,8 @@ export const PathLayer = ({
               </>
             )}
           </React.Fragment>
-        ),
-      )}
+        );
+      })}
     </React.Fragment>
   ) : null;
 };

@@ -1,4 +1,4 @@
-import { Floor, NavigationResponseFeature } from '@polito/student-api-client';
+import { Floor, NavigationResponseFeature } from '@polito/places-api-client';
 
 export const getIcon = (
   index: number,
@@ -8,19 +8,16 @@ export const getIcon = (
   if (index >= pathFeatureCollection.length - 1) return 'destination';
 
   const currentFloor = floorMapNames?.find(
-    floor =>
-      floor.id === pathFeatureCollection[index].features.properties.fn_fl_id,
+    floor => floor.id === pathFeatureCollection[index].properties.fn_fl_id,
   );
   const nextFloor = floorMapNames?.find(
-    floor =>
-      floor.id ===
-      pathFeatureCollection[index + 1].features.properties.fn_fl_id,
+    floor => floor.id === pathFeatureCollection[index + 1].properties.fn_fl_id,
   );
 
   if (currentFloor && nextFloor) {
     return currentFloor.level > nextFloor.level
       ? 'down'
-      : pathFeatureCollection[index + 1].isPrivate
+      : pathFeatureCollection[index + 1].properties.isPrivate
         ? 'private_access'
         : 'up';
   }

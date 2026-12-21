@@ -22,7 +22,7 @@ import { Icon } from '@polito/lib/ui';
 import { useStylesheet } from '@polito/lib/ui';
 import { useTheme } from '@polito/lib/ui';
 import { Theme } from '@polito/lib/ui';
-import { PlaceOverview } from '@polito/student-api-client';
+import { PlaceOverview } from '@polito/places-api-client';
 
 import { Checkbox } from '../../../../../students/src/core/components/Checkbox';
 import { PlacesContext } from '../contexts/PlacesContext';

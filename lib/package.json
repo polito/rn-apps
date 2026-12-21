@@ -64,8 +64,8 @@
   },
   "dependencies": {
     "@noble/curves": "^2.0.1",
-    "@polito/api-client": "^2.2.6",
     "@polito/auth-api-client": "0.0.1-ALPHA.1",
+    "@polito/places-api-client": "0.0.1-ALPHA.7",
     "@polito/student-api-client": "^2.3.10",
     "@tanstack/query-persist-client-core": "^5.91.5",
     "asn1js": "^3.0.6",

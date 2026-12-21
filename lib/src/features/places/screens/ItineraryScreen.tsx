@@ -75,12 +75,11 @@ export const ItineraryScreen = ({ navigation, route }: Props) => {
       return null;
     }
 
-    const allCoordinates =
-      pathFeat.features[0].features.geometry.coordinates.flatMap(
-        (coord: any) => coord,
-      );
+    const allCoordinates = pathFeat.features[0].geometry.coordinates.flatMap(
+      (coord: any) => coord,
+    );
 
-    //setFloorId(pathFeat?.features[0].features.properties?.fn_fl_id);
+    //setFloorId(pathFeat?.features[0].properties?.fn_fl_id);
 
     if (!allCoordinates?.length) {
       return null;
@@ -105,9 +104,9 @@ export const ItineraryScreen = ({ navigation, route }: Props) => {
     // Only update if the conditions are met to avoid infinite loops
     if (
       selectedSegmentId === 0 &&
-      pathFeat?.features?.[0]?.features?.properties?.fn_fl_id
+      pathFeat?.features?.[0]?.properties?.fn_fl_id
     )
-      setFloorId(pathFeat.features[0].features.properties.fn_fl_id);
+      setFloorId(pathFeat.features[0].properties.fn_fl_id);
   }, [selectedSegmentId, pathFeat, setFloorId]);
 
   const [chosenBbox, setChosenBbox] = useState<BBox | null>(initialBbox);

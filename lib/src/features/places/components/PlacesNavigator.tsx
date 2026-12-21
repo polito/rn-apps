@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ImageURISource, Platform, StyleSheet, View } from 'react-native';
 import { PERMISSIONS, request } from 'react-native-permissions';
 
-import { NavigationResponse, PlaceOverview } from '@polito/student-api-client';
+import { NavigationResponse, PlaceOverview } from '@polito/places-api-client';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
   Images,

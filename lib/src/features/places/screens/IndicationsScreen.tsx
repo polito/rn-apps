@@ -26,7 +26,7 @@ import { ListItem } from '@polito/lib/ui';
 import { useTheme } from '@polito/lib/ui';
 import { GlobalStyles } from '@polito/lib/ui';
 import { BottomSheet as BottomSheetUI } from '@polito/lib/ui';
-import { PlaceOverview } from '@polito/student-api-client';
+import { PlaceOverview } from '@polito/places-api-client';
 
 import { debounce } from 'lodash';
 
@@ -165,7 +165,9 @@ export const IndicationsScreen = ({ navigation, route }: Props) => {
   useEffect(() => {
     if (pathFeat && pathFeat.features.length > 0) {
       setFeedbackVisible(false); //closes automatically the feedback if it's still visible
-      setPrivatePaths(pathFeat.features.some((f: any) => f.isPrivate));
+      setPrivatePaths(
+        pathFeat.features.some(feature => feature.properties.isPrivate),
+      );
     }
   }, [pathFeat]);
 
