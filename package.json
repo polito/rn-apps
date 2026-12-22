@@ -29,6 +29,7 @@
     "faculty:android": "npm --workspace=faculty run android",
     "base:ios": "npm --workspace=base run ios",
     "base:android": "npm --workspace=base run android",
+    "base:prebuild": "npm --workspace=base run prebuild --",
     "add": "node ./tools/scripts/installDeps.js",
     "remove": "node ./tools/scripts/manageDeps.js",
     "update": "node ./tools/scripts/manageDeps.js",

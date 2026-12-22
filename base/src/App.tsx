@@ -5,9 +5,10 @@
  * @format
  */
 import React, { useEffect } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useSplashContext } from '@polito/lib/core';
-import { SplashProvider } from '@polito/lib/ui';
+import { FeedbackProvider, SplashProvider } from '@polito/lib/ui';
 import { NewAppScreen as RawNewAppScreen } from '@react-native/new-app-screen';
 
 const NewAppScreen = RawNewAppScreen as unknown as React.FC;
@@ -22,12 +23,17 @@ function AppContent(): React.JSX.Element {
   return <NewAppScreen />;
 }
 
-function App(): React.JSX.Element {
+const App = () => {
   return (
-    <SplashProvider>
-      <AppContent />
-    </SplashProvider>
+    <SafeAreaProvider>
+      <SplashProvider>
+        {/* Provide the app-specific preference key lists and types */}
+        <FeedbackProvider>
+          <AppContent />
+        </FeedbackProvider>
+      </SplashProvider>
+    </SafeAreaProvider>
   );
-}
+};
 
 export default App;

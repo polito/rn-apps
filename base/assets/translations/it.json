@@ -1,0 +1,1221 @@
+{
+  "accessibilitySettingsScreen": {
+    "customFontAction": "Seleziona un font",
+    "customFontDefault": "No custom font",
+    "customFontPlacement": "Usalo per",
+    "customFontSectionTitle": "Spaziature testi lunghi",
+    "customThemeSectionTitle": "Tema accessibile",
+    "customFontSizeTitle": "Grandezza font",
+    "customFontTitle": "Font personalizzato",
+    "exampleText": "Testo di esempio",
+    "fontSettingsTitle": "Testo",
+    "greyscaleTitle": "Scala di grigi",
+    "highContrastTitle": "Alto contrasto",
+    "lineHeightTitle": "Interlinea",
+    "lineHeightSubtitle": "Aumenta lo spazio verticale tra le righe",
+    "paragraphSpacingTitle": "Paragrafi",
+    "paragraphSpacingSubtitle": "Aggiunge spazio extra tra un paragrafo e l’altro",
+    "wordSpacingTitle": "Parole",
+    "wordSpacingSubtitle": "Amplia la distanza tra le parole"
+  },
+  "agendaScreen": {
+    "backToToday": "Torna a oggi",
+    "dailyLayout": "Layout giornaliero",
+    "emptyDay": "Non hai impegni oggi",
+    "emptyWeek": "Non hai impegni questa settimana",
+    "refresh": "Aggiorna",
+    "room": "Aula {{roomName}}",
+    "rooms": "Aule {{roomNames}}",
+    "selectDate": "Seleziona data",
+    "title": "Agenda",
+    "weeklyLayout": "Layout settimanale",
+    "hideEvent": "Preferenze agenda",
+    "noHiddenEvents": "Non ci sono eventi nascosti"
+  },
+  "agendaDialog": {
+    "hideEventTitle": "Nascondi evento",
+    "hideEventMessage": "Scegli come nascondere questo evento dall'agenda",
+    "hideThisEvent": "Nascondi solo questo",
+    "hideThisAndFutureEvents": "Nascondi questo e futuri"
+  },
+  "AgendaPreferences": {
+    "hideInAgenda": "Nascondi in agenda",
+    "hideEvent": "Nascondi evento",
+    "showInAgenda": "Mostra in agenda"
+  },
+  "bookingScreen": {
+    "barCodeTitle": "Barcode",
+    "bookingStatus": {
+      "available": "Prenotabile",
+      "booked": "Prenotato",
+      "concluded": "Concluso",
+      "full": "Non prenotabile",
+      "notAvailable": "Non ancora prenotabile"
+    },
+    "cancelBooking": "Annulla prenotazione",
+    "cancelBookingText": "Sei sicuro di voler annullare la prenotazione?",
+    "cancelFeedback": "Prenotazione annullata",
+    "checkIn": "Check-in",
+    "checkInFeedback": "Check in eseguito!",
+    "checkLocationErrorFeedback": "Sei troppo distante per effettuare il check-in della prenotazione",
+    "locationType": {
+      "place": "Luogo",
+      "virtualPlace": "Link sportello virtuale"
+    },
+    "nextWeek": "Prossima settimana",
+    "previousWeek": "Settimana precedente"
+  },
+  "bookingSeatScreen": {
+    "confirm": "Conferma prenotazione",
+    "confirmSuccess": "Prenotazione confermata",
+    "deadlineExpired": "Siamo spiacenti,\nè scaduto il termine ultimo per potersi prenotare a questo turno",
+    "noSeatSelected": "Nessuna",
+    "noSeatsAvailable": "Siamo spiacenti,\nnon ci sono posti disponibili",
+    "seatStatus": {
+      "unavailable": "Non prenotabile",
+      "available": "Disponibile",
+      "booked": "Prenotato",
+      "notAvailable": "Non prenotabile"
+    },
+    "slotBookableFrom": "Questo slot sarà prenotabile a partire dal ",
+    "title": "Scegli il posto",
+    "zoomInToEnableSeatSelection": "Zoom in per abilitare la selezione del posto"
+  },
+  "bookingsScreen": {
+    "emptyState": "Non hai prenotazioni attive",
+    "emptyWeek": "Non hai eventi disponibili in questa settimana",
+    "newBooking": "Nuova prenotazione",
+    "sectionTitle": "Attive",
+    "title": "Prenotazioni"
+  },
+  "colors": {
+    "amber": "Ambra",
+    "blue": "Blu",
+    "cyan": "Ciano",
+    "darkBlue": "Blu scuro",
+    "darkOrange": "Arancione scuro",
+    "emerald": "Smeraldo",
+    "fuchsia": "Fucsia",
+    "green": "Verde",
+    "indigo": "Indigo",
+    "lightBlue": "Blu chiaro",
+    "lime": "Lime",
+    "orange": "Arancione",
+    "pink": "Rosa",
+    "purple": "Viola",
+    "red": "Rosso",
+    "rose": "Rosa",
+    "teal": "Turchese",
+    "violet": "Lilla",
+    "yellow": "Giallo"
+  },
+  "common": {
+    "accessibility": "Accessibilità",
+    "active": "Attivo",
+    "disabledPreviousValue": "Disattivato perche non sono stati inseriti i precedenti valori",
+    "actionPotentiallyNotUndoable": "Questa azione potrebbe non essere annullabile",
+    "activeStatus": {
+      "false": "Non attiva",
+      "true": "Attiva"
+    },
+    "agenda": "Agenda",
+    "agent": "Operatore",
+    "all": "Tutti",
+    "appFeedback": "Segnalazioni App",
+    "areYouSure?": "Sei sicuro?",
+    "areYouSureColorAccessibility": "Sei sicuro? Il colore seelzionato non è stato testato per accessibilità.",
+    "back": "Indietro",
+    "booking": "Prenotazione",
+    "booking_plural": "Prenotazioni",
+    "building": "Edificio",
+    "cache": "Cache",
+    "cacheMiss": "Torna online per visualizzare",
+    "camera": "Fotocamera",
+    "campus": "Sede",
+    "cancel": "Annulla",
+    "capacity": "Capacità",
+    "career": "Carriera",
+    "cfu": "CFU",
+    "classroomsNotSpecified": "Luogo non specificato",
+    "cleanCourseFiles": "Rimuovi file dei corsi",
+    "close": "Chiudi",
+    "color": "Colore",
+    "comingSoon": "Coming soon",
+    "confirm": "Conferma",
+    "contact": "Contatto",
+    "correct": "Correggi",
+    "course": "Corso",
+    "course_plural": "Corsi",
+    "createdAt": "Creato il",
+    "credits": "Crediti",
+    "creditsWithUnit": "{{credits}} CFU",
+    "creditsWithoutUnit": "{{credits}}",
+    "customColorWarning": "Colori a scelta",
+    "customColor": "Selettore di colori",
+    "customColorSubtitle": "Seleziona un colore personalizzato",
+    "dateAndHours": "Data e ora",
+    "dateToBeDefined": "Data da definire",
+    "dateToBeDefinedShort": "Da definire",
+    "day": "Giorno",
+    "deadline": "Segreteria",
+    "deadline_plural": "Segreteria",
+    "delete": "Elimina",
+    "department": "Dipartimento",
+    "desk": "Cattedra",
+    "done": "Fatto",
+    "cancelSelection": "Annulla selezione",
+    "gotIt": "Ho capito",
+    "selectAll": "Seleziona tutto",
+    "deselectAll": "Deseleziona tutto",
+    "selectDirectories": "Seleziona directory",
+    "hideFolders": "Visualizza per file",
+    "showFolders": "Visualizza per cartelle",
+    "selectEverything": "Seleziona tutto",
+    "doubleClickToSeeLinks": "Premi due volte per vedere i link",
+    "doubleTapToActive": "Doppio tocco per attivare",
+    "doubleTapToDeactivate": "Doppio tocco per disattivare",
+    "download": "Scarica",
+    "downloadError": "Qualcosa è andato storto con durante il download",
+    "downloadInProgress": "Download in corso",
+    "downloadInProgressCount": "Download in corso {{current}}/{{total}}",
+    "downloadLargeFilesPleaseWait": "Alcuni file sono molto grandi, attendere.",
+    "downloadProgress": "Scaricando {{current}} di {{total}}",
+    "downloadCompleted": "Tutti i file scaricati con successo",
+    "downloadCompletedShort": "Download completato",
+    "removeInProgress": "Rimozione file in corso",
+    "removeCompletedShort": "File rimossi",
+    "downloadCompletedWithErrors": "{{successCount}} file scaricati, {{errorCount}} falliti",
+    "downloadStatus": {
+      "false": "Non scaricati",
+      "true": "Scaricato"
+    },
+    "duration": "Durata",
+    "earnedCredits": "Crediti acquisiti",
+    "ects": "CFU",
+    "elementCount": "Elemento {{count}} di {{total}}",
+    "email": "Email",
+    "en": "Inglese",
+    "enroll": {
+      "device": "ID Dispositivo",
+      "serial": "Seriale"
+    },
+    "enabled": "Abilitato",
+    "enableLocationPermissionFeedback": "Abilita il servizio di geolocalizzazione",
+    "enableLocationServiceFeedback": "Attiva la geolocalizzazione per completare l'operazione",
+    "endRefresh": "Caricamento terminato",
+    "error": "Errore",
+    "event": "Evento",
+    "event_plural": "Eventi",
+    "exam": "Esame",
+    "examCall": "Appello",
+    "examCall_plural": "Appelli",
+    "examStatus": {
+      "available": "Disponibile",
+      "booked": "Prenotato",
+      "requestAccepted": "Prenotato",
+      "requestRejected": "Richiesta rifiutata",
+      "requestable": "Prenotabile",
+      "requested": "Richiesto",
+      "unavailable": "Non prenotabile"
+    },
+    "externalLink": "Link esterno. Premendo il link verrai reindirizzato su un browser esterno",
+    "facilities": "Dotazioni",
+    "faculty": "Collegio",
+    "file": "File",
+    "file_plural": "File",
+    "floor": "Piano",
+    "follow": "Segui",
+    "free": "Libera",
+    "goToGithub": "Scarica da Github",
+    "goToStore": "Accedi allo store",
+    "grade": "Voto",
+    "hiddenEvents": "Eventi nascosti",
+    "hide": "Nascondi",
+    "hiddenEvent": "Nascondi evento",
+    "hideInAgenda": "Nascondi in agenda",
+    "hour": "Orario",
+    "hours": "Ore",
+    "icon": "Icona",
+    "image": "Immagine",
+    "inYourAgenda": "nella tua agenda",
+    "it": "Italiano",
+    "language": "Lingua",
+    "lecture": "Lezione",
+    "lecture_plural": "Lezioni",
+    "legend": "Legenda",
+    "less": "Meno",
+    "loading": "Caricamento",
+    "location": "Sede",
+    "logout": "Logout",
+    "mightTakeAWhile": "Potrebbe volerci un momento",
+    "module": "Modulo",
+    "minutes": "Minuti",
+    "more": "Più",
+    "navigate": "Naviga",
+    "newest": "Data più recente",
+    "newItems": "Nuovo elemento",
+    "newItems_plural": "Nuovi elementi",
+    "newVersionTitle": "Nuova versione disponibile!",
+    "newVersionBody": "È disponibile una nuova versione di PoliTO Students ({{newVersion}}).\n\nAggiornala per avere a disposizione tutte le nuove funzionalità e non incorrere in malfunzionamenti.",
+    "next": "Avanti",
+    "noInternet": "Sei offline, alcune funzionalità potrebbero non essere disponibili",
+    "noValue": "Nessun valore",
+    "notFound": "Luogo inesistente",
+    "notes": "Note",
+    "notice": "Avviso",
+    "notice_plural": "Avvisi",
+    "notifications": "Notifiche",
+    "now": "Adesso",
+    "objectives": "Obiettivi formativi",
+    "of": "Su",
+    "ok": "Ok",
+    "oldest": "Meno recente",
+    "yes": "Sì",
+    "no": "No",
+    "or": "oppure",
+    "open": "Apri",
+    "openSettings": "Apri impostazioni",
+    "openSource": "Open Source",
+    "openSourceAccessibilityLabel": "Open Source, Tocca per andare al repository GitHub della App",
+    "openedStatus": {
+      "false": "Chiuso",
+      "true": "Aperto"
+    },
+    "openedStatusAction": {
+      "false": "Doppio click per aprire",
+      "true": "Doppio click per chiudere"
+    },
+    "options": "Opzioni",
+    "orderByNameAZ": "Nome A-Z",
+    "orderByNameZA": "Nome Z-A",
+    "other": "Altro",
+    "pause": "Pausa",
+    "period": "Semestre",
+    "phone": "Telefono",
+    "phoneContacts": "Contatto telefonico",
+    "play": "Riproduci",
+    "preferences": "Preferenze",
+    "preferencesAgenda": "Preferenze agenda",
+    "profilePic": "Immagine di profilo",
+    "recentlyViewed": "Visto di recente",
+    "refresh": "Aggiorna",
+    "remaining": "{{value}} rimanenti",
+    "remove": "Rimuovi",
+    "removeAll": "Rimuovi tutti",
+    "removeAllDownloaded": "Rimuovi tutti i file scaricati",
+    "downloadAttachment": "Scarica allegato",
+    "removeAttachment": "Rimuovi allegato",
+    "reset": "Reimposta",
+    "restore": "Ripristina",
+    "roleCollaborator": "Collaboratore",
+    "roleHolder": "Titolare",
+    "search": "Cerca",
+    "seat": "Postazione",
+    "select": "Seleziona",
+    "selectAnOption": "Seleziona una delle opzioni",
+    "selectColor": "Seleziona il colore",
+    "series": "Serie",
+    "services": "Servizi",
+    "show": "Mostra",
+    "shortUsername": "Matr.",
+    "somethingWentWrong": "Qualcosa è andato storto, riprova più tardi",
+    "startRefresh": "Caricamento in corso",
+    "status": "Stato",
+    "stop": "Stop",
+    "stopFollowing": "Non seguire",
+    "structure": "Struttura",
+    "switchCareerLabel": "Premi per effettuare un cambio matricola",
+    "teacher": "Docente",
+    "theme": "Tema",
+    "ticket_plural": "Ticket",
+    "time": "ora",
+    "timeToBeDefined": "Orario da definire",
+    "today": "Oggi",
+    "tomorrow": "Domani",
+    "transcript": "Libretto",
+    "unnamedFile": "File senza nome",
+    "untitled": "Senza titolo",
+    "dateAtTime": "{{date}} alle {{time}}",
+    "updatedAt": "Aggiornato il",
+    "upload": "Carica",
+    "username": "Matricola",
+    "videoLecture": "Video lezione",
+    "videoLecture_plural": "Video lezioni",
+    "virtualClassroom": "Virtual classroom",
+    "virtualClassroom_plural": "Virtual classroom",
+    "visualization": "Visualizzazione",
+    "warning": "Attenzione",
+    "withdraw": "Ritira",
+    "year": "anno",
+    "yesterday": "Ieri",
+    "fromTime": "dalle",
+    "toTime": "alle",
+    "document": "Allegato",
+    "sizeExc": "File di dimensioni eccessive, massimo 32 MB"
+  },
+  "contactsScreen": {
+    "cancelRecentSearch": "Rimuovi",
+    "cancelRecentSearchText": "Rimuovi ricerca recente",
+    "clearSearch": "Cancella ricerca",
+    "clearSearches": "Cancella ricerche",
+    "emptyState": "Nessun contatto trovato",
+    "recentSearch": "Ricerca recente",
+    "recentSearches": "Ricerche recenti",
+    "search": "Cerca contatti",
+    "usefulContacts": "Contatti utili",
+    "preferredContacts": "Contatti preferiti",
+    "addPreferred": "Aggiungi ai preferiti",
+    "removePreferred": "Rimuovi dai preferiti",
+    "title": "Contatti"
+  },
+  "courseAssignmentPdfCreationScreen": {
+    "ctaAddPage": "Aggiungi",
+    "ctaConfirm": "Crea PDF",
+    "ctaDeletePage": "Elimina",
+    "failureFeedback": "Creazione PDF fallita: {{reason}}",
+    "title": "Crea PDF"
+  },
+  "courseAssignmentUploadConfirmationScreen": {
+    "ctaUpload": "Invia",
+    "descriptionLabel": "Descrizione elaborato",
+    "emptyDescriptionError": "Inserisci una descrizione",
+    "previewSectionTitle": "Anteprima del file",
+    "successFeedback": "Elaborato caricato correttamente",
+    "title": "Anteprima elaborato"
+  },
+  "courseAssignmentUploadScreen": {
+    "backTitle": "Scegli file",
+    "ctaCreatePDF": "Scansiona un documento",
+    "ctaCreatePDFSubtitle": "Crea un file pdf",
+    "ctaUploadFile": "Carica un file",
+    "ctaUploadFileSubtitle": "Sul tuo dispositivo o dal cloud",
+    "title": "Carica elaborato"
+  },
+  "courseAssignmentsTab": {
+    "emptyState": "Non ci sono elaborati",
+    "title": "Elaborati"
+  },
+  "courseColorPickerScreen": {
+    "accessibleColor": "Colori accessibili",
+    "areYouSureMessage": "Il colore scelto dal selettore non fa parte della palette testata e potrebbe non garantire un contrasto ideale.",
+    "areYouSureTitle": "Vuoi procedere?",
+    "customColorTitle": "Colori a scelta",
+    "dontShowAgain": "Non mostrare più",
+    "title": "Seleziona un colore"
+  },
+  "courseDirectoryListItem": {
+    "subtitle": "{{count}} file",
+    "subtitle_plural": "{{count}} file",
+    "fileCount": "{{count}} file",
+    "fileCount_plural": "{{count}} file",
+    "folderCount": "{{count}} cartella",
+    "folderCount_plural": "{{count}} cartelle",
+    "empty": "Vuota",
+    "unavailableDuringDownload": "cartella non accessibile durante il download"
+  },
+  "courseDirectoryScreen": {
+    "selectFiles": "Seleziona file",
+    "clearSearch": "Cancella ricerca",
+    "emptyRootFolder": "Non ci sono file",
+    "emptyFolder": "La cartella è vuota",
+    "noResult": "Nessun risultato trovato",
+    "navigateRecentFiles": "Sfoglia file recenti",
+    "search": "Cerca",
+    "downloadSelected": "Scarica file selezionati",
+    "stopDownload": "Ferma download"
+  },
+  "courseFileListItem": {
+    "openFileError": "Impossibile aprire il file.",
+    "reDownloadFile": "Ri-scarica file",
+    "fileSavedPrefix": "File salvato in"
+  },
+  "courseFilesTab": {
+    "browseFiles": "Esplora file",
+    "empty": "Non ci sono file",
+    "navigateFolders": "Sfoglia le cartelle",
+    "recentSectionTitle": "File recenti",
+    "removeFilesTitle": "Rimuovi file",
+    "removeFileConfirmation": "Il file verrà rimosso localmente dal tuo dispositivo. Vuoi continuare?",
+    "removeFilesConfirmation": "I {{count}} file verranno rimossi localmente dal tuo dispositivo. Vuoi continuare?",
+    "title": "Materiale",
+    "updateDownloadedTitle": "Aggiorna file scaricati",
+    "updateDownloadedMessage": "{{count}} file selezionati sono già scaricati. Vuoi aggiornarli?",
+    "updateDownloadedInfoTitle": "Download",
+    "updateDownloadedInfoMessage": "1 file già scaricato verrà aggiornato e 1 nuovo file verrà scaricato.",
+    "updateDownloadedInfoMessageOnlyUpdate": "1 file già scaricato verrà aggiornato.",
+    "updateDownloadedInfoMessageOnlyUpdates": "{{downloadedCount}} file già scaricati verranno aggiornati.",
+    "updateDownloadedInfoMessageOneUpdate": "1 file già scaricato verrà aggiornato e {{newCount}} nuovi file verranno scaricati.",
+    "updateDownloadedInfoMessageOneDownload": "{{downloadedCount}} file già scaricati verranno aggiornati e 1 nuovo file verrà scaricato.",
+    "updateDownloadedInfoMessages": "{{downloadedCount}} file già scaricati verranno aggiornati e {{newCount}} nuovi file verranno scaricati.",
+    "downloadOnlyNew": "Solo nuovi",
+    "downloadAll": "Scarica tutti"
+  },
+  "courseGuideScreen": {
+    "title": "Guida del corso"
+  },
+  "courseStatisticsScreen": {
+    "title": "Statistiche",
+    "subtitle": "Accedi alle statistiche d'esame",
+    "noData": "Dati non disponibili",
+    "period": "Periodo",
+    "teacher": "Docente",
+    "enrolledExamTitle": "Superamento esame",
+    "enrolledExamInfo": "Informazioni superamento esame",
+    "enrolledExamDetailTitle": "Dettaglio superamento esame",
+    "enrolledExamDetailInfo": "Informazioni dettaglio superamento esame",
+    "examGradeDetailTitle": "Dettaglio voti",
+    "examGradeDetailInfo": "Informazioni dettaglio voti",
+    "enrolledExamBottomSheet": {
+      "title": "Superamento esame",
+      "content": "Statistica riguardante il numero di superi totali all’esame con due tipi di visualizzazione:",
+      "item1": {
+        "title": "Singola",
+        "content": "statistica del singolo anno selezionato."
+      },
+      "item2": {
+        "title": "Comparativa",
+        "content": "comparazione tra l’anno selezionato e i due anni precedenti."
+      }
+    },
+    "enrolledExamDetailBottomSheet": {
+      "title": "Dettaglio superamento esame",
+      "content": "Statistica riguardante il numero di superi all’esame suddiviso in tre sotto gruppi:",
+      "item1": {
+        "title": "iscritti al 1° anno",
+        "content": " studenti che si sono iscritti all’esame durante il primo anno di frequenza."
+      },
+      "item2": {
+        "title": "iscritti dal 2° anno in poi",
+        "content": " studenti che si sono iscritti all’esame durante il secondo anno di frequenza o i successivi."
+      }
+    },
+    "gradesDetailBottomSheet": {
+      "title": "Dettaglio voti",
+      "content": "Statistica riguardante il dettaglio delle valutazioni d’esame suddiviso in tre sotto gruppi:",
+      "item1": {
+        "title": "iscritti al 1° anno",
+        "content": " studenti che si sono iscritti all’esame durante il primo anno di frequenza."
+      },
+      "item2": {
+        "title": "iscritti al 2° anno in poi",
+        "content": " studenti che si sono iscritti all’esame durante il secondo anno di frequenza in poi."
+      },
+      "item3": {
+        "title": "iscritti dal 3° anno in poi",
+        "content": " studenti che si sono iscritti all’esame dal terzo anno di frequenza in poi."
+      }
+    },
+    "gradesDetailLegend": {
+      "averageGrade": "Votazione media",
+      "firstYear": "Iscritti al 1° anno",
+      "otherYears": "Iscritti dal 2° anno in poi"
+    },
+    "enrolledExamChartLabel": {
+      "firstYear": "1° anno",
+      "otherYears": "2° anno in poi"
+    },
+    "enrolledExamChartLegend": {
+      "passed": "Esame superato",
+      "failed": "Esame non superato"
+    },
+    "enrolledExamVisualization": {
+      "title": "Visualizzazione",
+      "single": "Singola",
+      "compare": "Comparativa",
+      "error": "Visualizzazione comparativa non disponibile per mancanza di dati nei periodi precedenti"
+    }
+  },
+  "courseHideEventScreen": {
+    "button": "Mostra in agenda",
+    "selectItems": "Seleziona tutti"
+  },
+  "courseIconPickerScreen": {
+    "title": "Seleziona un'icona"
+  },
+  "courseInfoTab": {
+    "agendaSectionEmptyState": "Non ci sono eventi relativi a questo corso",
+    "agendaSectionTitle": "nell'agenda",
+    "creditsLabel": "Crediti",
+    "linkDefaultTitle": "Collegamento a",
+    "linksSectionEmptyState": "Non ci sono link relativi al corso",
+    "linksSectionTitle": "Link utili",
+    "moreSectionTitle": "Altro",
+    "staffSectionTitle": "Docenti",
+    "teacherLabel": "Docente",
+    "title": "Info",
+    "yearLabel": "Anno",
+    "nextLectureLabel": "Corso nell'agenda",
+    "nextLectureEmptyState": "Nessun corso trovato nell'agenda"
+  },
+  "courseLecturesTab": {
+    "emptyState": "Non ci sono lezioni",
+    "title": "Lezioni",
+    "virtualClassroomsSectionTitle": "Virtual classrooms"
+  },
+  "courseListItem": {
+    "extra": "Extra carico",
+    "overbooking": "Overbooking"
+  },
+  "courseNoAssignmentScreen": {
+    "message": "Per l’a.a. {{year}}, avvisi, materiali e calendario delle lezioni non sono al momento disponibili per questa attività/insegnamento. Potrebbero essere resi disponibili successivamente, se previsti.",
+    "imessage": "Per l’a.a. {{year}}, l’organizzazione di questo insegnamento non è ancora stata completata. Avvisi, materiali e calendario delle lezioni non sono pertanto ancora disponibili.",
+    "messagePreviousEditions": "Puoi selezionare un'edizione passata per accedere ai contenuti già pubblicati.",
+    "previousEditions": "Edizioni passate",
+    "previousEditionsSubtitle": "Accedi ai contenuti precedenti",
+    "title": "Dettagli non disponibili",
+    "ititle": "Dettagli non ancora disponibili"
+  },
+  "courseNoticesTab": {
+    "emptyState": "Non ci sono avvisi",
+    "title": "Avvisi"
+  },
+  "coursePreferencesScreen": {
+    "cleanCacheConfirmMessage": "Dovrai nuovamente scaricare i file per poterli visualizzare",
+    "cleanCacheFeedback": "I file sono stati rimossi correttamente",
+    "cleanCourseFiles": "Rimuovi file del corso",
+    "cleanCourseFilesSubtitle": "Libera circa {{size}} di memoria",
+    "colorSubtitle": "Seleziona un colore per il corso",
+    "iconSubtitle": "Seleziona un'icona per il corso",
+    "filesSubtitle": "Nuovi materiali disponibili",
+    "hideInExtracts": "Nascondi negli estratti",
+    "lecturesSubtitle": "Nuove lezioni disponibili",
+    "noticesSubtitle": "Avvisi mandati dai professori",
+    "showInExtracts": "Mostra negli estratti",
+    "showInExtractsSubtitle": "In home screen e agenda"
+  },
+  "courseScreen": {
+    "fileDownloadFailed": "C'è stato un errore durante il download del file. Riprova più tardi.",
+    "fileIntegrityCheckFailed": "Controllo integrità file fallito. Il file scaricato potrebbe essere corrotto.",
+    "fileNotFound": "Il file non è stato trovato sul dispositivo. Prova a riscaricarlo."
+  },
+  "courseVirtualClassroomScreen": {
+    "liveCta": "Collegati alla diretta",
+    "title": "Virtual classroom"
+  },
+  "coursesScreen": {
+    "emptyState": "Non ci sono corsi",
+    "otherCoursesSectionTitle": "Altri corsi",
+    "title": "Corsi",
+    "total": "Sono presenti {{total}} corsi"
+  },
+  "cpdSurveysScreen": {
+    "emptyState": "Non ci sono questionari",
+    "total": "Sono presenti {{ total }} questionari"
+  },
+  "createTicketScreen": {
+    "duplicateMessage": "Hai già creato un ticket simile.",
+    "duplicateTitle": "Ticket già esistente",
+    "addFile": "Aggiungi file",
+    "insert": "Inserimento ticket",
+    "messageLabel": "Descrivi il tuo problema e, se vuoi, allega un file",
+    "sendTicket": "Invia ticket",
+    "subject": "Oggetto",
+    "subjectLabel": "Inserisci l'oggetto del ticket",
+    "subtitle": "Inserisci la tua richiesta",
+    "subtopicDescription": "Seleziona il sottoargomento",
+    "subtopicDropdownLabel": "Sottoargomento",
+    "subtopicDropdownLabelAccessibility": "Sottoargomento, apri e scegli tra le opzioni",
+    "topicDropdownLabelAccessibility": "Argomento, apri e scegli tra le opzioni",
+    "subtopicDropdownPlaceholder": "Seleziona il sottoargomento",
+    "title": "Nuovo ticket",
+    "topicDescription": "Seleziona l'argomento",
+    "topicDropdownLabel": "Argomento",
+    "topicDropdownPlaceholder": "Seleziona l'argomento"
+  },
+  "degreeCourseScreen": {
+    "classroomExercise": "Esercitazioni in aula",
+    "examMode": "Modalità di esame",
+    "hours": "{{hours}} Ore",
+    "labExercise": "Esercitazioni in laboratorio",
+    "lecture": "Lezioni",
+    "noStaff": "Nessun docente associato a questo corso",
+    "period": "Periodo",
+    "staff": "Docenti",
+    "title": "Corso",
+    "tutoring": "Tutoraggio",
+    "statistics": "Statistiche",
+    "statisticsSubtitle": "Accedi alle statistiche d'esame"
+  },
+  "degreeScreen": {
+    "cohort": "Coorte",
+    "degreeClass": "Classe di laurea",
+    "info": "Info",
+    "jobOpportunities": "Sbocchi",
+    "title": "Corso di laurea",
+    "tracks": "Piano studi"
+  },
+  "emergenciesScreen": {
+    "call112": "Chiama il 112",
+    "callHint": "Apre l'app Telefono per chiamare",
+    "callNearestSite": "Chiama la sede più vicina",
+    "cardHint": "Apre le indicazioni per questa emergenza",
+    "emergencyList": "Elenco emergenze, {{count}} elementi",
+    "hideOtherSites": "Nascondi altre sedi",
+    "howToBehave": "Come comportarsi",
+    "linkHint": "Apre il link fuori dall'app",
+    "or": "Oppure",
+    "otherSitesCollapsed": "Altre sedi nascoste",
+    "otherSitesExpanded": "Altre sedi visualizzate",
+    "sitesHint": "Apre l'elenco delle sedi da chiamare",
+    "title": "Emergenze",
+    "viewOtherSites": "Visualizza altre sedi",
+    "yourCurrentLocation": "La tua posizione attuale"
+  },
+  "escRequestScreen": {
+    "title": "European Student Card",
+    "firstTitle": "Che cos'è la Carta europea dello studente?",
+    "firstSection": "L'ESC (European Student Card) è un'identificazione digitale che consente agli studenti universitari di tutta Europa di accedere ai servizi e ai benefici offerti dalle istituzioni scolastiche e dalle organizzazioni studentesche in modo semplice e sicuro.",
+    "secondTitle": "Perché dovrei usarla?",
+    "secondSection": "L'utilizzo della Carta Europea dello Studente offre numerosi vantaggi, tra cui:",
+    "secondSectionList": {
+      "first": "Accesso semplificato ai servizi delle università partner in tutta Europa. ",
+      "second": "Riduzione della necessità di documentazione cartacea.",
+      "third": "Partecipazione più facile ai programmi di mobilità internazionale, come Erasmus+.",
+      "fourth": "Accesso a sconti e promozioni riservati agli studenti di vari Paesi europei."
+    },
+    "cardRequest": {
+      "firstSectionNormalText": "Per attivare la Carta per ciascuna delle vostre carriere, abbiamo bisogno di",
+      "sectionBoldText": "autorizzazione a trasmettere i seguenti dati",
+      "secondSectionNormalText": "all'autorità competente dell'UE:",
+      "firstName": "Nome",
+      "lastName": "Cognome",
+      "id": "Matricola",
+      "mail": "Mail istituzionale",
+      "studyProgram": "Programma di studio"
+    },
+    "authorize": "Autorizza",
+    "escModalInfo": "Tutte le impostazioni di gestione e revoca della carta si trovano nel Portale dell'istruzione."
+  },
+  "escModalInfo": {
+    "revoke": "Revoca autorizzazione",
+    "revokeConfirm": "Revocando l’autorizzazione a conservare i tuoi dati all’ESC-Router disattiverai questa card e quelle legate a tue eventuali carriere",
+    "text": "Per ottenere la tua European Student Card (ESC), hai autorizzato la trasmissione dei tuoi dati tramite ESC_router. Puoi revocare questa autorizzazione in qualsiasi momento.",
+    "title": "Dati ESC"
+  },
+  "europeanCardScreen": {
+    "title": "THE EUROPEAN STUDENT CARD",
+    "expiredTitle": "La tua Card è scaduta",
+    "expiredText": "Studente non iscritto all’a.a corrente",
+    "inactive": "La tua Card è sospesa"
+  },
+  "eventPlacesScreen": {
+    "title": "Luoghi evento"
+  },
+  "examCpdModalContent": {
+    "message": "Prima di procedere alla prenotazione di questo appello, è necessario compilare i seguenti questionari:",
+    "title": "Questionario CPD"
+  },
+  "examRequestScreen": {
+    "error": "Compila il campo di testo prima di procedere con la richiesta",
+    "placeholder": "Inserisci qui le motivazioni della richiesta di sostenere l'esame anticipatamente",
+    "title": "Puoi richiedere al titolare del corso di sostenere l'esame senza avere acquisito la frequenza"
+  },
+  "examRescheduleScreen": {
+    "button": "Invia richiesta",
+    "ctaRescheduleSuccess": "Richiesta inviata",
+    "ctaRequest": "Richiedi cambio data appello",
+    "error": "Compilare il campo di testo prima di procedere con la richiesta",
+    "requestDetails": "Inserisci qui le date da suggerire",
+    "requestDetailsTitle": "Quale date consiglieresti al coordinatore?",
+    "responsibilityDeclaration": "Dichiaro di prendere la responsabilità di quanto dichiarato",
+    "requestReason": "Inserisci qui le tue motivazioni della richiesta di cambio data appello",
+    "requestReasonTitle": "Puoi chiedere al titolare del corso di poter cambiare data del tuo appello",
+    "screenTitle": "Cambio data appello"
+  },
+  "examScreen": {
+    "bookedCount": "Studenti prenotati",
+    "bookingEndsAt": "Prenotazione entro il",
+    "ctaBook": "Prenota appello",
+    "ctaBookSuccess": "Appello prenotato",
+    "ctaCancel": "Annulla prenotazione",
+    "ctaCancelSuccess": "Prenotazione annullata",
+    "ctaRequest": "Richiedi",
+    "location": "Luogo",
+    "noClassroom": "Nessun luogo specificato per questo appello",
+    "noLocation": "Aula da definire",
+    "notAvailable": "Prenotazione non disponibile",
+    "notes": "Note",
+    "title": "Appello",
+    "noBookedCount": "Dato non disponibile",
+    "requestReasonTitle": "Motivazioni della richiesta",
+    "requestDetailsTitle": "Dettagli della richiesta"
+  },
+  "examsScreen": {
+    "emptyState": "Non ci sono appelli disponibili",
+    "title": "Appelli",
+    "total": "Sono presenti {{ total }} appelli"
+  },
+  "freeRoomsScreen": {
+    "noFreeRooms": "Nessuna aula libera trovata",
+    "title": "Aule libere",
+    "maxViewLimitMessage": "Raggiunto il limite massimo di visulizzazione"
+  },
+  "grades": {
+    "absent": "Ass",
+    "fail": "Ins",
+    "pass": "Sup"
+  },
+  "guideScreen": {
+    "copiedFieldFeedback": "{{field}} copiato",
+    "title": "Guida"
+  },
+  "guidesScreen": {
+    "title": "Guide",
+    "total": "Sono presenti {{ total }} guide"
+  },
+  "jobOfferScreen": {
+    "application": "Candidatura",
+    "companyMission": "Mission",
+    "contactInformation": "Per informazioni contattare",
+    "contractType": "Tipo di contratto: ",
+    "description": "Compiti",
+    "email": "E-mail: ",
+    "endsAtDate": "Scadenza: ",
+    "freePositions": "Posti disponibili: ",
+    "location": "Sede di lavoro: ",
+    "requirements": "Requisiti",
+    "salary": "Retribuzione: ",
+    "title": "Offerte di lavoro",
+    "url": "Sito web: "
+  },
+  "jobOffersScreen": {
+    "endsAtDate": "Scadenza: ",
+    "title": "Offerte di lavoro"
+  },
+  "josOffersScreen": {
+    "title": "Offerte di lavoro"
+  },
+  "lectureScreen": {
+    "courseFilesCta": "Vai al materiale del corso",
+    "hideEventAlertTitle": "Nascondi Evento",
+    "hideEventAlertMessage": "Stai nascondendo l'evento di: {{ title }} di {{ day }} dalle {{ fromTime }} alle {{ toTime }}",
+    "hideEventButtonTitle": "Nascondi evento dall'agenda"
+  },
+  "libraryScreen": {
+    "title": "Biblioteca"
+  },
+  "loginScreen": {
+    "onboarding": "Onboarding",
+    "authnError": "Errore di autenticazione",
+    "authnErrorDescription": "Le credenziali che hai inserito potrebbero essere errate.",
+    "cta": "Accedi",
+    "forgotYourPassword": "Hai dimenticato la password?",
+    "hidePassword": "Nascondi password",
+    "passwordLabel": "Password",
+    "passwordLabelAccessibility": "Inserisci qui la tua password",
+    "showPassword": "Mostra password",
+    "title": "Accedi con le tue credenziali polito.it",
+    "unsupportedUserType": "Tipo utente non supportato: PoliTO Students è accessibile solamente agli studenti.",
+    "usernameLabel": "Matricola",
+    "usernameLabelAccessibility": "Inserisci qui il tuo username",
+    "fcmUnsupported": "Si è verificato un errore durante l'attivazione delle notifiche push. Questo problema può essere causato dall'assenza dei servizi Google su questo dispositivo. È possibile continuare ad utilizzare l'app ma non si riceveranno notifiche push.",
+    "SSO": "oppure entra con SSO"
+  },
+  "messageScreen": {
+    "backTitle": "Archivio",
+    "sender": "Mittente",
+    "title": "Messaggio",
+    "viewProvisionalGrade": "Vai a valutazioni",
+    "viewProvisionalGradeDescription": "Controlla la tua valutazione provvisoria e prendi una decisione"
+  },
+  "messagesScreen": {
+    "empty": "Non ci sono messaggi",
+    "end": "Fine",
+    "readNext": "Leggi il prossimo",
+    "sentAt": "Inviato il",
+    "title": "Archivio messaggi",
+    "unreadMessages": "Messaggio ({{read}} di {{total}})",
+    "youHaveUnreadMessages": "Hai {{total}} messaggi non letti"
+  },
+  "messagingView": {
+    "activeReplay": "Attivo, (tocca due volte per attivare)",
+    "pickFile": "Scegli un file max 32MB",
+    "pickFileHint": "Dal tuo dispositivo o dal cloud",
+    "pickPhoto": "Scegli un'immagine",
+    "pickPhotoHint": "Dalla tua galleria",
+    "takePhoto": "Acquisisci con la fotocamera",
+    "takePhotoHint": "Scatta una o più foto e genera un file"
+  },
+  "newsScreen": {
+    "createdAt": "Pubblicato il ",
+    "eventStartTime": "Inizio evento",
+    "information": "Informazioni",
+    "logo": "Logo",
+    "title": "News & Eventi"
+  },
+  "notifications": {
+    "events": "Eventi e iniziative",
+    "important": "Importanti",
+    "reservationPresence": "Prenotazione presenza"
+  },
+  "notificationsScreen": {
+    "title": "Notifiche",
+    "perCourseTitle": "Corsi",
+    "globalTitle": "Globali",
+    "globalSubtitle": "Le notifiche importanti sono sempre attive"
+  },
+  "offeringBachelorScreen": {
+    "title": "Lauree triennali"
+  },
+  "offeringMasterScreen": {
+    "title": "Lauree magistrali"
+  },
+  "offeringScreen": {
+    "bachelor": "Laurea triennale",
+    "emptyState": "Nessun corso disponibile",
+    "master": "Laurea magistrale",
+    "title": "Offerta formativa"
+  },
+  "personScreen": {
+    "call": "Chiama",
+    "contacts": "Contatti",
+    "coursesLabel": "Lista dei corsi offerti dal docente",
+    "department": "Dipartimento",
+    "moreInfo": "Maggiori informazioni",
+    "role": "Ruolo",
+    "sentEmail": "Invia e-mail",
+    "totalCourses": "Sono presenti {{total}} corsi"
+  },
+  "placeCategories": {
+    "classrooms": "Aule",
+    "libraries": "Biblioteche",
+    "studyRooms": "Aule studio"
+  },
+  "placeScreen": {
+    "capacity": "{{count}} posto",
+    "capacity_plural": "{{count}} posti",
+    "placeNotFound": "Questo luogo non esiste",
+    "title": "Luogo",
+    "placeDetail": "Dettaglio luogo",
+    "getDirections": "Ottieni indicazioni"
+  },
+  "placesScreen": {
+    "changeFloor": "Cambia piano",
+    "goToMyPosition": "Vai alla mia posizione",
+    "multipleFloors": "I risultati sono su più piani",
+    "noCategoriesFound": "Nessuna categoria trovata",
+    "noPlacesFound": "Nessun posto trovato",
+    "searchCategories": "Cerca categorie",
+    "title": "Luoghi",
+    "viewWholeCampus": "Vedi tutta la sede"
+  },
+  "placesSearchScreen": {
+    "searchPlaceholder": "Prova con \"Aula 1\""
+  },
+  "profileScreen": {
+    "careerStatus": "Stato carriera:",
+    "careerStatusEnum": {
+      "active": "Attiva",
+      "cancelled": "Cancellata",
+      "career_closed": "Chiusa",
+      "closed": "Chiusa",
+      "graduated": "Laureato"
+    },
+    "cohort": "Coorte (a.a. di immatricolazione)",
+    "course": "Corso di laurea",
+    "enrollmentYear": "Anno di immatricolazione {{- enrollmentYear}}",
+    "notifications": "Archivio notifiche",
+    "qrCode": "Codice QR",
+    "qrWarning": "Si raccomanda di non condividere o conservare screenshot: eventuali utilizzi impropri restano sotto la tua responsabilità.",
+    "appInfo": "Info app",
+    "settings": "Impostazioni",
+    "showQr": "Mostra QR",
+    "smartCard": "Smartcard",
+    "smartCardTitle": "SMART CARD",
+    "studentId": "Matricola",
+    "title": "Profilo",
+    "trainingOffer": "Offerta formativa"
+  },
+  "provisionalGradeScreen": {
+    "acceptGradeConfirmMessage": "Richiedendo la registrazione immediata la valutazione verrà inserita in libretto e non potrai più cambiare la tua decisione",
+    "acceptGradeCta": "Richiedi la registrazione immediata",
+    "acceptGradeFeedback": "Valutazione registrata, verrà visualizzata nel libretto",
+    "contactProfessorCta": "Contatta il docente",
+    "rejectGradeConfirmMessage": "Rifiutando la valutazione non potrai più cambiare la tua decisione",
+    "rejectGradeCta": "Rifiuta entro il:<br/><b>{{date}}</b>",
+    "rejectGradeFeedback": "Valutazione rifiutata, verrà registrata nelle prossime ore",
+    "teacherMessage": {
+      "title": "Messaggio del docente",
+      "readMore": " altro",
+      "readLess": " meno"
+    },
+    "title": "Valutazione"
+  },
+  "recordedGradeScreen": {
+    "additionalPoint": "Punteggi aggiuntivi",
+    "recordedGradeTitle": "Valutazione Registrata",
+    "staff": "Docente",
+    "teacher": "Titolare",
+    "textModal": "Avendo sostenuto l’esame entro la prima sessione utile, ti viene riconosciuto un punteggio aggiuntivo di 0.5 che si sommerà al voto di laurea.\nPuoi consultare il totale dei tuoi punteggi on-time su carriera.\nMaggiori informazioni nella Guida Studenti",
+    "titleOnTimePoint": "Punti Esame on-time",
+    "ctaButtonModal": "Accedi alla tua carriera"
+  },
+  "sectionHeader": {
+    "cta": "Vedi tutti",
+    "ctaMoreSuffix": "(altri {{- count}})"
+  },
+  "servicesScreen": {
+    "subTitleOne": "Servizi informativi",
+    "subTitleTwo": "Servizi operativi",
+    "title": "Servizi",
+    "newElement": ", hai Un nuovo elemento da visualizzare",
+    "favoriteActive": "Imposta preferito, Attivo",
+    "favoriteInactive": "Imposta preferito, Non attivo"
+  },
+  "appInfoScreen": {
+    "title": "Info app",
+    "whatsNew": "Novità",
+    "news": "News",
+    "whatsNewEmpty": "Non ci sono novità sull'app",
+    "showAll": "Mostra tutte",
+    "gotIt": "Ho capito!",
+    "daysAgo": "{{count}} giorni fa",
+    "recentCommunications": "Comunicazioni recenti",
+    "recentCommunicationsEmpty": "Non ci sono comunicazioni recenti",
+    "feedback": "Feedback",
+    "reportProblemTitle": "Qualcosa non funziona?",
+    "reportProblemSubtitle": "Segnala un problema nell'app",
+    "suggestionTitle": "Hai un suggerimento?",
+    "suggestionSubtitle": "Dicci come possiamo migliorare",
+    "githubTitle": "Repository GitHub",
+    "githubSubtitle": "Vai alla pagina GitHub di Students App",
+    "version": "Versione: {{version}} ({{build}})",
+    "showAllHint": "Apre l'elenco completo delle novità",
+    "openNewsHint": "Apre il dettaglio della novità",
+    "openCommunicationHint": "Apre il dettaglio della comunicazione",
+    "reportProblemHint": "Apre un ticket per segnalare un problema",
+    "suggestionHint": "Apre un ticket per inviare un suggerimento",
+    "gotItHint": "Chiude questa novità",
+    "whatsNewListLabel": "{{count}} novità",
+    "whatsNewListLoaded": "Elenco novità caricato",
+    "whatsNewLoading": "Caricamento novità",
+    "recentCommunicationsListLabel": "Comunicazioni recenti",
+    "recentCommunicationsLoading": "Caricamento comunicazioni",
+    "recentCommunicationsListLoaded": "Elenco comunicazioni caricato",
+    "recentCommunicationsListCount": "{{count}} comunicazioni",
+    "feedbackListLabel": "Opzioni di feedback"
+  },
+  "settingsScreen": {
+    "appVersion": "Versione {{version}}",
+    "cleanCacheConfirmMessage": "Dovrai nuovamente scaricare i file per poterli visualizzare",
+    "openLanguageMenu": "Doppio click per aprire il menu di selezione lingua",
+    "openThemeMenu": "Doppio click per aprire il menu di selezione tema",
+    "title": "Impostazioni",
+    "securityTitle": "Sicurezza",
+    "authenticatorTitle": "PoliTO Authenticator",
+    "storageTitle": "Archiviazione file",
+    "storageInternal": "Interno app",
+    "storageCustom": "Percorso personalizzato",
+    "storageInternalDescription": "I file vengono salvati nella cartella privata dell'app",
+    "storageCustomDescription": "I file vengono copiati anche nella cartella scelta",
+    "storageChangeConfirmMessage": "Tutti i file dei corsi scaricati in locale verranno rimossi. Dovrai riscaricarli se confermi.",
+    "storageChangeConfirmTitle": "Cambiare posizione di archiviazione?",
+    "storageChanging": "Cambio storage in corso...",
+    "storageCustomSet": "Cartella personalizzata impostata",
+    "storageInternalSet": "Storage interno impostato",
+    "storageMovingFiles": "Spostamento file in corso...",
+    "storageMovedFiles": "{{count}} file spostati"
+  },
+  "ssoScreen": {
+    "ssoButton": "Entra con Single-Sign-On",
+    "ssoLink": "oppure entra con le tue credenziali"
+  },
+  "surveysScreen": {
+    "compiledEmptyState": "Non ci sono questionari compilati",
+    "compiledTitle": "Questionari compilati",
+    "title": "Questionari",
+    "toBeCompiledEmptyState": "Non ci sono questionari da compilare",
+    "toBeCompiledTitle": "Questionari da compilare"
+  },
+  "graduationCodeScreen": {
+    "dateTime": "Data e ora",
+    "entries": "Ingressi utilizzati",
+    "entriesValue": "{{used}}/{{max}} ingressi utilizzati",
+    "instruction": "Mostra questo QR code per ogni partecipante al tuo gruppo compreso te stesso (massimo {{max}} accessi)",
+    "location": "Luogo",
+    "openMap": "Mostra in Luoghi",
+    "pdf": {
+      "admissions": "Ingressi:",
+      "accessInfo": "Informazioni accesso:",
+      "codeId": "ID Codice:",
+      "date": "Data:",
+      "description": "Descrizione:",
+      "event": "Evento:",
+      "footer": "Politecnico di Torino — documento generato automaticamente",
+      "instruction": "Mostra questo QR code all'ingresso dell'evento per ogni partecipante al tuo gruppo compreso te stesso (massimo {{max}} accessi)",
+      "map": "Dove si svolge l'evento:",
+      "maxAdmissions": "Massimo {{max}} partecipanti",
+      "qrTitle": "Il tuo QR Code di ingresso"
+    },
+    "qrCode": "QR code",
+    "share": "Condividi",
+    "shareFailure": "Impossibile condividere il PDF: {{reason}}",
+    "title": "Sessione di laurea",
+    "validUntil": "Valido fino al {{date}} ore {{time}}"
+  },
+  "teachingScreen": {
+    "allCoursesHidden": "Hai nascosto tutti i tuoi corsi",
+    "cpdTitle": "Questionari CPD",
+    "eventTitle": "Pass Eventi con QR Code",
+    "title": "Didattica"
+  },
+  "theme": {
+    "dark": "Scuro",
+    "light": "Chiaro",
+    "system": "Di sistema"
+  },
+  "ticketFaqScreen": {
+    "headerBackTitle": "Nuovo",
+    "noResultFound": "Non hai trovato quello che cerchi?",
+    "title": "FAQ",
+    "writeTicket": "Scrivi ticket",
+    "writeTicketMessage": "Scrivi ticket se non hai trovato quello che cerchi"
+  },
+  "ticketFaqsScreen": {
+    "searchButton": "Attiva per cercare le parole chiave inserite tra le faq",
+    "emptyState": "Nessun risultato trovato",
+    "findFAQ": "Cerca tra le FAQ",
+    "findFAQSubtitle": "Prima di inserire un ticket cerca una risposta tra le FAQ.",
+    "noResultFound": "Non hai trovato quello che cerchi?",
+    "search": "Cerca (inserisci almeno 3 caratteri)",
+    "searchMinLengthHint": "Per favore, inserisci almeno 3 caratteri.",
+    "title": "FAQ",
+    "writeTicket": "Scrivi ticket"
+  },
+  "ticketScreen": {
+    "incomingMessage": "la tua risposta",
+    "outgoingMessage": "Risposta da operatore numero",
+    "yourQuestion": "La tua domanda",
+    "sendFirstMessage": "Fai la tua domanda",
+    "send": "Invia",
+    "headerBackTitle": "Ticket",
+    "new": "Nuovo ticket",
+    "pickFileTitle": "Puoi includere un allegato per messaggio",
+    "reply": "Rispondi",
+    "sendError": "C'è stato un'errore nell'invio del messaggio. Riprova.",
+    "virtualOperator": "OPERATORE VIRTUALE",
+    "feedbackTitle": "Hai parlato con un operatore virtuale",
+    "feedbackDescription": "Questo nuovo servizio nasce per darti un supporto più veloce ed efficace. Se hai bisogno di ulteriore assistenza, il nostro team ti risponderà al più presto!",
+    "feedbackQuestion": "La risposta ti soddisfa?",
+    "ticketNumber": "Numero ticket",
+    "title": "Ticket",
+    "youCanReopenTheTicket": "Puoi riaprire il ticket in qualsiasi momento, inviando una risposta",
+    "resolveQuestion": "Questa risposta ti è stata utile?",
+    "resolveCta": "Sì, risolvi il ticket",
+    "resolveConfirmTitle": "Sei sicuro?",
+    "resolveConfirmMessage": "Confermando la tua scelta il ticket verrà risolto, e non sarà più possibile mandare ulteriori risposte.",
+    "rateBarTitle": "Il ticket è stato risolto",
+    "rateBarSubtitle": "Valuta la gestione del ticket e la qualità dell'assistenza ricevuta. La tua opinione ci aiuterà a offrirti un servizio sempre migliore.",
+    "rateBarCta": "Invia feedback",
+    "infoModalTitle": "Dettagli ticket",
+    "markAsResolved": "Segna come risolto",
+    "infoResolveHint": "Se il problema viene risolto prima di ricevere una risposta, ti consigliamo di segnare il ticket come risolto. In questo modo aiuterai la segreteria a concentrarsi sulle richieste ancora aperte.",
+    "feedbackInfoTitle": "Feedback inviato",
+    "feedbackInfoRatingPrefix": "Hai inviato una valutazione di",
+    "feedbackInfoStars": "{{count}} stella",
+    "feedbackInfoStars_plural": "{{count}} stelle",
+    "feedbackInfoOnDate": "in data",
+    "feedbackInfoAtTime": "alle ore",
+    "feedbackInfoThanks": "Grazie per il tuo feedback!",
+    "autoResolvedSubtitle": "Perfetto, la tua richiesta è stata risolta!",
+    "autoResolvedHint": "Per elaborare una nuova richiesta, apri un nuovo ticket!",
+    "autoResolvedBarTitle": "Il ticket è stato risolto automaticamente",
+    "autoResolvedBarSubtitle": "Il ticket è stato chiuso dopo 15 giorni di inattività. Raccontaci com'è stata la tua esperienza: il tuo feedback ci aiuta a migliorare il servizio.",
+    "duplicateBarTitle": "Richiesta gestita in un altro ticket",
+    "duplicateBarSubtitle": "La tua richiesta è già stata gestita in un altro ticket. Consulta il ticket collegato per leggere la risposta e continuare la conversazione.",
+    "duplicateBarCta": "Vai al ticket",
+    "waitingOperatorBarTitle": "In attesa di un operatore",
+    "waitingOperatorBarSubtitle": "Dal momento che la risposta automatica non ti è stata utile, la tua richiesta è stata inoltrata a un nostro operatore."
+  },
+  "ticketResolvedScreen": {
+    "title": "Ticket risolto",
+    "rateQuestion": "Come valuteresti il nostro servizio?",
+    "rateValue": "{{value}} stelle",
+    "commentLabel": "Commento",
+    "commentPlaceholder": "Scrivi qui il tuo commento",
+    "minCharsHint": "Inserisci almeno {{count}} carattere",
+    "minCharsHint_plural": "Inserisci almeno {{count}} caratteri",
+    "remainingCharsHint": "Manca {{count}} carattere",
+    "remainingCharsHint_plural": "Mancano {{count}} caratteri",
+    "sendFeedback": "Invia feedback"
+  },
+  "tickets": {
+    "status": {
+      "autoresolved": "Auto-risolto",
+      "closed": "Chiuso",
+      "duplicate": "Duplicato",
+      "incoming": "In arrivo",
+      "new": "Nuovo",
+      "open": "Aperto",
+      "pending": "In lavorazione",
+      "resolved": "Risolto",
+      "waitingUser": "In attesa"
+    }
+  },
+  "ticketsScreen": {
+    "addNew": "Nuovo ticket",
+    "emptyState": "Non ci sono ticket",
+    "insertFeedback": "Inserisci feedback",
+    "myTickets": "I miei ticket",
+    "openedOn": "Aperto il {{date}}",
+    "title": "Ticket"
+  },
+  "transcriptGradeScreen": {
+    "title": "Valutazione"
+  },
+  "transcriptGradesScreen": {
+    "autoRegistration": "Registrazione automatica tra:",
+    "emptyState": "Non hai sostenuto nessun esame",
+    "expiredCountdown": "Scaduto",
+    "provisionalEmptyState": "Non ci sono valutazioni provvisorie",
+    "provisionalTitle": "Provvisorie",
+    "recordedTitle": "Registrate",
+    "rejectedSubtitle": "Rifiutato il {{-date}} alle {{-time}}",
+    "rejectionCountdown": "Rifiutabile entro:",
+    "title": "Valutazioni",
+    "total": "Sono presenti {{total}} valutazioni"
+  },
+  "transcriptMetricsScreen": {
+    "acquiredCreditsLabel": "Crediti acquisiti",
+    "attendedCreditsLabel": "Crediti frequentati",
+    "averages": "Medie",
+    "averageLabel": "Media di ammissione all’esame di laurea",
+    "finalAverageLabelDescription": {
+      "description": "E’ la media, pesata in funzione dei crediti relativi ad ogni esame con voto*, depurata dei {{-excludedCreditsNumber}} peggiori crediti",
+      "formula": "(somma (voto * crediti) / somma crediti) * (110/30),\nescludendo i peggiori {{-excludedCreditsNumber}} crediti"
+    },
+    "laude": "*Le lodi non concorrono al calcolo",
+    "masterAdmissionAverage": "Media di ammissione al II liv",
+    "masterAdmissionAverageLabelDescription": {
+      "description": "È la media, pesata in funzione dei crediti relativi ad ogni esame con voto*, depurata degli n peggiori crediti\n(Per conoscere n, consulta la Guida Studenti)",
+      "formula": "somma (voto * crediti) / somma crediti\n(escludendo gli n peggiori crediti)"
+    },
+    "NB": "NB",
+    "NBDescription": "Queste definizioni sono indicative. Per conoscere i dettagli, consulta la Guida Studenti del tuo corso.\nIn tutte le medie sopra riportate sono considerati esclusivamente gli esami con voto.",
+    "onTimeScores": "Punti Esami on-time",
+    "pointTitle": "Punteggi",
+    "pointModal": "Il totale dei punti on-time acquisiti. Il valore non può mai superare il massimo previsto dal corso di laurea.\nMaggiori informazioni nella Guida Studenti",
+    "thisYear": "Questo anno accademico",
+    "title": "Carriera",
+    "weightedAverageLabelDescription": {
+      "description": "E’ la media, pesata in funzione dei crediti relativi ad ogni esame con voto*",
+      "formula": "(somma (voto * crediti) / somma crediti) * (110/30)"
+    },
+    "weightedAverage": "Media pesata dei voti",
+    "weightedAverageDescription": {
+      "description": "E’ la media, pesata in funzione dei crediti relativi ad ogni esame con voto*, espressa in trentesimi",
+      "formula": "somma (voto * crediti) / somma crediti"
+    },
+    "yourCareer": "La tua carriera"
+  },
+  "videoControls": {
+    "changePlaybackRate": "Cambia velocità di riproduzione",
+    "tenSec": "10s",
+    "tenSecForward": "Avanti 10 secondi",
+    "tenSecReverse": "Indietro 10 secondi",
+    "toggleFullscreen": "Entra/esci da schermo intero"
+  },
+  "videoPlayer": {
+    "speedSectionTitle": "Velocità"
+  }
+}
