@@ -243,6 +243,14 @@ export const useGetInterdepartmentalSpace = (spaceId?: string) => {
   };
 };
 
+const useInvalidateSpace = (spaceId: string) => {
+  const queryClient = useQueryClient();
+  return () =>
+    queryClient.invalidateQueries({
+      queryKey: interdepartmentalSpaceQueryKey(spaceId),
+    });
+};
+
 const toCreateSpaceEventRequest = (request: SpaceEventRequest) => ({
   ...request,
   startsAt: new Date(request.startsAt),
@@ -252,7 +260,7 @@ const toCreateSpaceEventRequest = (request: SpaceEventRequest) => ({
 /** POST /bookings/departmental-spaces/events */
 export const useCreateSpaceEvent = (spaceId: string) => {
   const spacesClient = useDepartmentalSpacesClient();
-  const client = useQueryClient();
+  const invalidateSpace = useInvalidateSpace(spaceId);
 
   return useMutation({
     mutationFn: (request: SpaceEventRequest) =>
@@ -261,18 +269,14 @@ export const useCreateSpaceEvent = (spaceId: string) => {
           createSpaceEventRequest: toCreateSpaceEventRequest(request),
         })
         .then(pluckData),
-    onSuccess() {
-      return client.invalidateQueries({
-        queryKey: interdepartmentalSpaceQueryKey(spaceId),
-      });
-    },
+    onSuccess: invalidateSpace,
   });
 };
 
 /** PATCH /bookings/departmental-spaces/events/{eventId} */
 export const useUpdateSpaceEvent = (spaceId: string) => {
   const spacesClient = useDepartmentalSpacesClient();
-  const client = useQueryClient();
+  const invalidateSpace = useInvalidateSpace(spaceId);
 
   return useMutation({
     mutationFn: ({
@@ -288,18 +292,14 @@ export const useUpdateSpaceEvent = (spaceId: string) => {
           createSpaceEventRequest: toCreateSpaceEventRequest(request),
         })
         .then(pluckData),
-    onSuccess() {
-      return client.invalidateQueries({
-        queryKey: interdepartmentalSpaceQueryKey(spaceId),
-      });
-    },
+    onSuccess: invalidateSpace,
   });
 };
 
 /** DELETE /bookings/departmental-spaces/events/{eventId} */
 export const useDeleteSpaceEvent = (spaceId: string) => {
   const spacesClient = useDepartmentalSpacesClient();
-  const client = useQueryClient();
+  const invalidateSpace = useInvalidateSpace(spaceId);
   const { t } = useTranslation();
 
   return useMutation({
@@ -310,9 +310,7 @@ export const useDeleteSpaceEvent = (spaceId: string) => {
         t('bookingScreen.cancelFeedback'),
         1200,
       );
-      return client.invalidateQueries({
-        queryKey: interdepartmentalSpaceQueryKey(spaceId),
-      });
+      return invalidateSpace();
     },
   });
 };
@@ -320,7 +318,7 @@ export const useDeleteSpaceEvent = (spaceId: string) => {
 /** POST /bookings/departmental-spaces/recurrences */
 export const useCreateSpaceRecurrence = (spaceId: string) => {
   const spacesClient = useDepartmentalSpacesClient();
-  const client = useQueryClient();
+  const invalidateSpace = useInvalidateSpace(spaceId);
 
   return useMutation({
     mutationFn: (request: CreateRecurrenceRequest) =>
@@ -330,7 +328,6 @@ export const useCreateSpaceRecurrence = (spaceId: string) => {
             ...request,
             fromDate: toOASTruncable(DateTime.fromISO(request.fromDate)),
             toDate: toOASTruncable(DateTime.fromISO(request.toDate)),
-            recurrenceDays: request.recurrenceDays,
           },
         })
         .then(pluckData)
@@ -340,18 +337,14 @@ export const useCreateSpaceRecurrence = (spaceId: string) => {
             failed_dates: data.failed_dates.map(fromApiDate),
           }),
         ),
-    onSuccess() {
-      return client.invalidateQueries({
-        queryKey: interdepartmentalSpaceQueryKey(spaceId),
-      });
-    },
+    onSuccess: invalidateSpace,
   });
 };
 
 /** PATCH /bookings/departmental-spaces/recurrences/{recurrenceId} */
 export const useUpdateSpaceRecurrence = (spaceId: string) => {
   const spacesClient = useDepartmentalSpacesClient();
-  const client = useQueryClient();
+  const invalidateSpace = useInvalidateSpace(spaceId);
 
   return useMutation({
     mutationFn: ({
@@ -367,18 +360,14 @@ export const useUpdateSpaceRecurrence = (spaceId: string) => {
           updateSpaceRecurrenceRequest: request,
         })
         .then(pluckData),
-    onSuccess() {
-      return client.invalidateQueries({
-        queryKey: interdepartmentalSpaceQueryKey(spaceId),
-      });
-    },
+    onSuccess: invalidateSpace,
   });
 };
 
 /** DELETE /bookings/departmental-spaces/recurrences/{recurrenceId} */
 export const useDeleteSpaceRecurrence = (spaceId: string) => {
   const spacesClient = useDepartmentalSpacesClient();
-  const client = useQueryClient();
+  const invalidateSpace = useInvalidateSpace(spaceId);
   const { t } = useTranslation();
 
   return useMutation({
@@ -391,9 +380,7 @@ export const useDeleteSpaceRecurrence = (spaceId: string) => {
         t('bookingScreen.cancelFeedback'),
         1200,
       );
-      return client.invalidateQueries({
-        queryKey: interdepartmentalSpaceQueryKey(spaceId),
-      });
+      return invalidateSpace();
     },
   });
 };

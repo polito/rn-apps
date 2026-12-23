@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -12,7 +12,6 @@ import {
 import { usePreferencesContext } from '@polito/lib/core';
 import {
   PlacesNavigator,
-  PlacesStackParamList,
   useGetCurrentCampus,
   useGetSites,
 } from '@polito/lib/features/places';
@@ -24,76 +23,72 @@ import {
   useStylesheet,
   useTheme,
 } from '@polito/lib/ui';
-import {
-  BottomTabBarButtonProps,
-  BottomTabNavigationProp,
-  createBottomTabNavigator,
-} from '@react-navigation/bottom-tabs';
-import { NavigatorScreenParams, useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
 import { ProfileNavigator } from '../../screens/Profile/ProfileNavigator';
 import { ServiceNavigator } from '../../screens/Servizi/ServiceNavigator';
-import {
-  TeachingNavigator,
-  TeachingStackParamList,
-} from '../../screens/Teaching/TeachingNavigator';
+import { TeachingNavigator } from '../../screens/Teaching/TeachingNavigator';
+import { type RootParamList } from '../types/navigation';
 import { AppPreferences } from '../types/preferences';
 
-export type RootParamList = {
-  Didattica: NavigatorScreenParams<TeachingStackParamList>;
-  Places: NavigatorScreenParams<PlacesStackParamList>;
-  Services: undefined;
-  Profile: undefined;
-};
 const TabNavigator = createBottomTabNavigator<RootParamList>();
 const androidTabBarHeight = 60;
-
-const TabBarButton = ({
-  children,
-  style,
-  testID,
-  onPress,
-}: BottomTabBarButtonProps & { onPress: () => void }) => (
-  <Pressable onPress={onPress} style={[style, { flex: 1 }]} testID={testID}>
-    {children}
-  </Pressable>
-);
 
 export const RootNavigator = () => {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { bottom } = useSafeAreaInsets();
   const styles = useStylesheet(createStyles);
-  const { updatePreference } = usePreferencesContext<AppPreferences>();
+  const { updatePreference, accessibility } =
+    usePreferencesContext<AppPreferences>();
   const campus = useGetCurrentCampus();
   const { data: sites } = useGetSites();
+  const [tabBarIconSize, setTabBarIconSize] = useState(20);
+
   useEffect(() => {
     if (!campus && sites?.data?.length) {
       updatePreference('campusId', sites?.data[0].id);
     }
   }, [campus, sites?.data, updatePreference]);
 
-  const [isDID, setIsDID] = useState(true);
+  useEffect(() => {
+    if (accessibility?.fontSize && accessibility.fontSize > 125) {
+      setTabBarIconSize(accessibility.fontSize === 150 ? 30 : 40);
+    } else {
+      setTabBarIconSize(20);
+    }
+  }, [accessibility?.fontSize]);
 
-  const teachingNavigation =
-    useNavigation<NativeStackNavigationProp<TeachingStackParamList>>();
-  const bottomNavigation =
-    useNavigation<BottomTabNavigationProp<RootParamList>>();
-  const placesNavigation = useNavigation<BottomTabNavigationProp<any>>();
+  const instantAnimation = {
+    animation: 'timing' as const,
+    config: { duration: 0 },
+  };
+
   const androidTabBarBottom = useMemo(
     () =>
       Platform.select({ android: { height: androidTabBarHeight + bottom } }),
     [bottom],
   );
+  const appTabBarStyle = useMemo(
+    () => [styles.tabBarStyle, androidTabBarBottom],
+    [styles.tabBarStyle, androidTabBarBottom],
+  );
+
   return (
     <TabNavigator.Navigator
       backBehavior="history"
       screenOptions={{
-        tabBarShowLabel: true,
+        tabBarShowLabel:
+          accessibility?.fontSize && accessibility.fontSize > 125
+            ? false
+            : true,
         headerShown: false,
         tabBarHideOnKeyboard: true,
-        tabBarStyle: [styles.tabBarStyle, androidTabBarBottom],
+        tabBarVisibilityAnimationConfig: {
+          show: instantAnimation,
+          hide: instantAnimation,
+        },
+        tabBarStyle: appTabBarStyle,
         tabBarBackground: () => <TranslucentView fallbackOpacity={1} />,
         tabBarItemStyle: styles.tabBarItemStyle,
         tabBarLabelStyle: [styles.tabBarLabelStyle],
@@ -101,115 +96,44 @@ export const RootNavigator = () => {
         tabBarBadgeStyle: styles.tabBarBadgeStyle,
       }}
     >
-      {isDID ? (
-        <TabNavigator.Screen
-          name="Didattica"
-          component={TeachingNavigator}
-          options={{
-            headerShown: false,
-            tabBarLabel: t('teachingScreen.title'),
-            tabBarIcon: ({ color }) => (
-              <Icon icon={faBookOpen} color={color} size={20} />
-            ),
-            tabBarButton: props => (
-              <TabBarButton
-                {...props}
-                onPress={() => {
-                  setIsDID(true);
-                  teachingNavigation.navigate('Roles');
-                }}
-              />
-            ),
-          }}
-        />
-      ) : (
-        <TabNavigator.Screen
-          name="Didattica"
-          component={TeachingNavigator}
-          options={{
-            headerShown: false,
-            tabBarLabel: t('teachingScreen.title'),
-            tabBarIcon: ({ color }) => (
-              <Icon icon={faBookOpen} color={color} size={20} />
-            ),
-            tabBarButton: props => (
-              <TabBarButton
-                {...props}
-                onPress={() => {
-                  setIsDID(true);
-                  bottomNavigation.navigate({
-                    name: 'Didattica',
-                    params: { screen: 'Roles' },
-                    merge: true,
-                  });
-                }}
-              />
-            ),
-          }}
-        />
-      )}
       <TabNavigator.Screen
-        name="Places"
+        name="TeachingTab"
+        component={TeachingNavigator}
         options={{
-          headerShown: false,
+          tabBarLabel: t('teachingScreen.title'),
+          tabBarIcon: ({ color }) => (
+            <Icon icon={faBookOpen} color={color} size={tabBarIconSize} />
+          ),
+        }}
+      />
+      <TabNavigator.Screen
+        name="PlacesTab"
+        options={{
           tabBarLabel: t('other.places'),
           tabBarIcon: ({ color }) => (
-            <Icon icon={faCompass} color={color} size={20} />
-          ),
-          tabBarButton: props => (
-            <TabBarButton
-              {...props}
-              onPress={() => {
-                setIsDID(false);
-                placesNavigation.navigate({
-                  name: 'Places',
-                  params: { screen: 'Places1' },
-                  merge: true,
-                });
-              }}
-            />
+            <Icon icon={faCompass} color={color} size={tabBarIconSize} />
           ),
         }}
       >
         {() => <PlacesNavigator unreadMessagesModal={View} />}
       </TabNavigator.Screen>
       <TabNavigator.Screen
-        name="Services"
+        name="ServicesTab"
         component={ServiceNavigator}
         options={{
-          headerShown: false,
           tabBarLabel: t('other.services'),
           tabBarIcon: ({ color }) => (
-            <Icon icon={faCircleInfo} color={color} size={20} />
-          ),
-          tabBarButton: props => (
-            <TabBarButton
-              {...props}
-              onPress={() => {
-                setIsDID(false);
-                bottomNavigation.navigate('Services');
-              }}
-            />
+            <Icon icon={faCircleInfo} color={color} size={tabBarIconSize} />
           ),
         }}
       />
       <TabNavigator.Screen
-        name="Profile"
+        name="ProfileTab"
         component={ProfileNavigator}
         options={{
-          headerShown: false,
           tabBarLabel: t('other.profile'),
           tabBarIcon: ({ color }) => (
-            <Icon icon={faUser} color={color} size={20} />
-          ),
-          tabBarButton: props => (
-            <TabBarButton
-              {...props}
-              onPress={() => {
-                setIsDID(false);
-                bottomNavigation.navigate('Profile');
-              }}
-            />
+            <Icon icon={faUser} color={color} size={tabBarIconSize} />
           ),
         }}
       />
@@ -229,10 +153,8 @@ const createStyles = ({
       ...tabBarStyle,
       position: 'absolute',
       borderTopColor: colors.divider,
-      justifyContent: 'space-around',
     },
     tabBarItemStyle: {
-      flex: 1,
       paddingVertical: 3,
     },
     // Theme-independent hardcoded color
@@ -246,6 +168,6 @@ const createStyles = ({
       fontSize: fontSizes.sm,
     },
     tabBarLabelStyle: {
-      textAlign: 'center',
+      width: 'auto',
     },
   });
