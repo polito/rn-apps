@@ -1,5 +1,4 @@
-// TODO(map-api): Import this model from @polito/map-client when available.
-import { PlaceCategory } from '@polito/api-client';
+import { PlaceCategory } from '@polito/places-api-client';
 
 import { useGetPlaceCategories } from '../queries/placesHooks';
 
