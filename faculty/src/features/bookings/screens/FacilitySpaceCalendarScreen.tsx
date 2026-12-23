@@ -123,30 +123,34 @@ export const FacilitySpaceCalendarScreen = () => {
             ellipsizeTitle={false}
             separator={false}
           />
-          <OverviewList
-            style={styles.spacesList}
-            loading={isLoading}
-            dividers
-            emptyStateText={t('common.notFound')}
-          >
-            {filteredRooms.map(space => (
-              <ListItem
-                key={space.id}
-                title={space.name}
-                titleStyle={styles.listTitle}
-                subtitle={t('bookingsScreen.seats', {
-                  count: space.numSeats,
-                })}
-                subtitleStyle={styles.listSubtitle}
-                subtitleProps={{ numberOfLines: 1 }}
-                containerStyle={styles.listItem}
-                onPress={() => setSelectedSpaceId(space.id)}
-                trailingItem={
-                  <RadioIndicator selected={space.id === currentSpaceId} />
-                }
-              />
-            ))}
-          </OverviewList>
+          <View accessibilityRole="radiogroup">
+            <OverviewList
+              style={styles.spacesList}
+              loading={isLoading}
+              dividers
+              emptyStateText={t('common.notFound')}
+            >
+              {filteredRooms.map(space => (
+                <ListItem
+                  key={space.id}
+                  title={space.name}
+                  titleStyle={styles.listTitle}
+                  subtitle={t('bookingsScreen.seats', {
+                    count: space.numSeats,
+                  })}
+                  subtitleStyle={styles.listSubtitle}
+                  subtitleProps={{ numberOfLines: 1 }}
+                  containerStyle={styles.listItem}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: space.id === currentSpaceId }}
+                  onPress={() => setSelectedSpaceId(space.id)}
+                  trailingItem={
+                    <RadioIndicator selected={space.id === currentSpaceId} />
+                  }
+                />
+              ))}
+            </OverviewList>
+          </View>
         </Section>
       </ScrollView>
 
@@ -189,6 +193,7 @@ const createStyles = ({
     },
     filtersList: {
       marginBottom: 0,
+      elevation: 0,
     },
     section: {
       marginBottom: 0,
@@ -208,11 +213,14 @@ const createStyles = ({
     },
     spacesList: {
       marginBottom: 0,
+      elevation: 0,
     },
+    // Android ignores semibold/medium weights on the Regular font family,
+    // so the matching families are used.
     listTitle: {
       flex: 0,
       overflow: 'hidden',
-      fontFamily: fontFamilies.body,
+      fontFamily: fontFamilies.heading,
       fontSize: fontSizes.sm,
       fontWeight: fontWeights.semibold,
       lineHeight: 20,
@@ -221,7 +229,7 @@ const createStyles = ({
     },
     listSubtitle: {
       overflow: 'hidden',
-      fontFamily: fontFamilies.body,
+      fontFamily: fontFamilies.title,
       fontSize: fontSizes.xs,
       fontWeight: fontWeights.medium,
       lineHeight: 16,

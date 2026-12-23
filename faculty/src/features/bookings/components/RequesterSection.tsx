@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { faUser } from '@fortawesome/free-solid-svg-icons';
+import { useGetPerson } from '@polito/lib/features/people';
 import {
   Icon,
   ListItem,
@@ -28,14 +29,25 @@ interface Props {
   onEmailChange: (value: string) => void;
 }
 
-/** Who an existing event is booked for: name and ID, read-only. */
+/**
+ * Who an existing event is booked for, read-only: name and email. Events only
+ * carry the ID, so the email comes from the people API; the ID is the fallback.
+ */
 export const RequesterInfoSection = ({
   requester,
+  separator = false,
 }: {
   requester: { name: string; id?: string };
+  /** Line above the section title. */
+  separator?: boolean;
 }) => {
   const { t } = useTranslation();
   const { colors, fontSizes } = useTheme();
+  // The people API uses the same ID as a number, e.g. 002154 → 2154.
+  const { data: person, isLoading } = useGetPerson(
+    Number(requester.id) || undefined,
+  );
+  const subtitle = person?.email ?? (isLoading ? undefined : requester.id);
   const styles = useStylesheet(createStyles);
 
   return (
@@ -44,7 +56,7 @@ export const RequesterInfoSection = ({
         title={t('bookingsScreen.requester')}
         titleStyle={styles.sectionTitle}
         ellipsizeTitle={false}
-        separator={false}
+        separator={separator}
       />
       <OverviewList indented style={styles.list}>
         <ListItem
@@ -57,8 +69,8 @@ export const RequesterInfoSection = ({
           }
           title={requester.name}
           titleStyle={styles.listTitle}
-          subtitle={requester.id}
-          subtitleStyle={styles.requesterId}
+          subtitle={subtitle}
+          subtitleStyle={styles.requesterSubtitle}
           containerStyle={styles.listItem}
         />
       </OverviewList>
@@ -159,7 +171,7 @@ const createStyles = ({
       lineHeight: 20,
       color: colors.title,
     },
-    requesterId: {
+    requesterSubtitle: {
       fontFamily: fontFamilies.body,
       fontSize: fontSizes.xs,
       fontWeight: fontWeights.medium,

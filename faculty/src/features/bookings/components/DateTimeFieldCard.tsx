@@ -14,7 +14,7 @@ import {
 
 const ICON_SIZE = 22;
 const CHEVRON_SIZE = 14;
-const CARD_HEIGHT = 72;
+const CARD_MIN_HEIGHT = 72;
 
 interface Props {
   icon: IconDefinition;
@@ -28,7 +28,12 @@ export const DateTimeFieldCard = ({ icon, label, value, onPress }: Props) => {
   const styles = useStylesheet(createStyles);
 
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={styles.card}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${value}`}
+      onPress={onPress}
+      style={styles.card}
+    >
       <Icon
         icon={icon}
         size={ICON_SIZE}
@@ -61,7 +66,7 @@ const createStyles = ({
   StyleSheet.create({
     card: {
       flex: 1,
-      height: CARD_HEIGHT,
+      minHeight: CARD_MIN_HEIGHT,
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing[3],

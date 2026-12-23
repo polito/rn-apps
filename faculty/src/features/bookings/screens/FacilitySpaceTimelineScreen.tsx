@@ -10,11 +10,17 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { faPlus } from '@fortawesome/free-solid-svg-icons';
-import { IS_ANDROID, IS_IOS, useScreenTitle } from '@polito/lib/core';
+import {
+  IS_ANDROID,
+  IS_IOS,
+  useOfflineDisabled,
+  useScreenTitle,
+} from '@polito/lib/core';
 import {
   ActivityIndicator,
   CtaButton,
   ErrorCard,
+  OverviewList,
   RefreshControl,
   Text,
   Theme,
@@ -63,6 +69,7 @@ import {
   HOUR_HEIGHT,
   HOUR_MARKERS,
   HOUR_SLOTS,
+  MINIMAL_EVENT_HEIGHT,
   TIMELINE_HEIGHT,
   formatTime,
   isStartMarker,
@@ -92,6 +99,7 @@ export const FacilitySpaceTimelineScreen = () => {
     queries: spaceQueries,
   } = useGetInterdepartmentalSpace(spaceId);
   const { data: spaceTypes } = useGetInterdepartmentalSpaceTypes();
+  const isOffline = useOfflineDisabled();
   const daysScrollRef = useRef<ScrollView>(null);
   const { width: windowWidth } = useWindowDimensions();
 
@@ -107,7 +115,7 @@ export const FacilitySpaceTimelineScreen = () => {
 
   const initialDate = useMemo(() => toSelectableDay(today), [today]);
 
-  // Full Mon–Fri weeks so weekly snap lands on calendar weeks.
+  // Full Mon–Fri weeks so each page is one calendar week.
   const days = useMemo(() => {
     const rangeStart = toMonday(today.minus({ days: DAYS_BEFORE }));
     const rangeEnd = toMonday(today.plus({ days: DAYS_AFTER })).plus({
@@ -161,9 +169,10 @@ export const FacilitySpaceTimelineScreen = () => {
 
   useScreenTitle(space?.name, false);
 
+  // Also runs when the width changes, so rotating keeps the selected week.
   useLayoutEffect(() => {
-    scrollToDate(initialDate);
-  }, [initialDate, scrollToDate]);
+    scrollToDate(selectedDate);
+  }, [selectedDate, scrollToDate]);
 
   const [showDatePicker, setShowDatePicker] = useState(false);
   const firstDay = days[0];
@@ -175,9 +184,8 @@ export const FacilitySpaceTimelineScreen = () => {
       if (day < firstDay) day = firstDay;
       if (day > lastDay) day = lastDay;
       setSelectedDate(day);
-      scrollToDate(day);
     },
-    [firstDay, lastDay, scrollToDate],
+    [firstDay, lastDay],
   );
 
   const openDatePicker = useCallback(() => {
@@ -217,6 +225,7 @@ export const FacilitySpaceTimelineScreen = () => {
           value={selectedDate.toJSDate()}
           mode="date"
           display="spinner"
+          themeVariant={theme.dark ? 'dark' : 'light'}
           minimumDate={firstDay.toJSDate()}
           maximumDate={lastDay.toJSDate()}
           onChange={handleDateChange}
@@ -233,81 +242,94 @@ export const FacilitySpaceTimelineScreen = () => {
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl queries={spaceQueries} manual />}
         >
-          {!space && spaceQueries.some(query => query.isError) && (
-            <ErrorCard text={t('common.somethingWentWrong')} />
-          )}
-          <View
-            style={[styles.timeline, { height: TIMELINE_HEIGHT }]}
-            onLayout={event => setTimelineWidth(event.nativeEvent.layout.width)}
-          >
-            {HOUR_SLOTS.map(slot => (
-              <View
-                key={slot.key}
-                style={[styles.hourRow, { height: slot.height }]}
-              >
-                <View style={styles.hourLabelSpacer} />
-                <View style={styles.hourFrame} />
-              </View>
-            ))}
-
-            {HOUR_MARKERS.map(marker => {
-              if (isStartMarker(marker)) return null;
-
-              const top = topForMinutes(toMinutes(marker.hour, marker.minute));
-              return (
+          {space ? (
+            <View
+              style={[styles.timeline, { height: TIMELINE_HEIGHT }]}
+              onLayout={event =>
+                setTimelineWidth(event.nativeEvent.layout.width)
+              }
+            >
+              {HOUR_SLOTS.map(slot => (
                 <View
-                  key={formatTime(marker.hour, marker.minute)}
-                  style={[styles.hourMarker, { top: top - 8 }]}
+                  key={slot.key}
+                  style={[styles.hourRow, { height: slot.height }]}
                 >
-                  <Text style={styles.hourLabel}>
-                    {formatTime(marker.hour, marker.minute)}
-                  </Text>
-                  <View style={styles.hourLine} />
+                  <View style={styles.hourLabelSpacer} />
+                  <View style={styles.hourFrame} />
                 </View>
-              );
-            })}
+              ))}
 
-            {eventsForDay.map(event => {
-              const start = toMinutes(event.startHour, event.startMinute);
-              const end = toMinutes(event.endHour, event.endMinute);
-              const height = ((end - start) / 60) * HOUR_HEIGHT;
-              const { column, columns } = eventColumns.get(event.id) ?? {
-                column: 0,
-                columns: 1,
-              };
-              const eventsWidth = timelineWidth - EVENT_LEFT - spacing[4];
-              const columnWidth =
-                (eventsWidth - EVENT_COLUMN_GAP * (columns - 1)) / columns;
-              const horizontalPosition =
-                timelineWidth > 0
-                  ? {
-                      left:
-                        EVENT_LEFT + column * (columnWidth + EVENT_COLUMN_GAP),
-                      width: columnWidth,
+              {HOUR_MARKERS.map(marker => {
+                if (isStartMarker(marker)) return null;
+
+                const top = topForMinutes(
+                  toMinutes(marker.hour, marker.minute),
+                );
+                return (
+                  <View
+                    key={formatTime(marker.hour, marker.minute)}
+                    style={[styles.hourMarker, { top: top - 8 }]}
+                  >
+                    <Text style={styles.hourLabel}>
+                      {formatTime(marker.hour, marker.minute)}
+                    </Text>
+                    <View style={styles.hourLine} />
+                  </View>
+                );
+              })}
+
+              {eventsForDay.map(event => {
+                const start = toMinutes(event.startHour, event.startMinute);
+                const end = toMinutes(event.endHour, event.endMinute);
+                const height = ((end - start) / 60) * HOUR_HEIGHT;
+                const { column, columns } = eventColumns.get(event.id) ?? {
+                  column: 0,
+                  columns: 1,
+                };
+                const eventsWidth = timelineWidth - EVENT_LEFT - spacing[4];
+                const columnWidth =
+                  (eventsWidth - EVENT_COLUMN_GAP * (columns - 1)) / columns;
+                const horizontalPosition =
+                  timelineWidth > 0
+                    ? {
+                        left:
+                          EVENT_LEFT +
+                          column * (columnWidth + EVENT_COLUMN_GAP),
+                        width: columnWidth,
+                      }
+                    : { left: EVENT_LEFT, right: spacing[4] };
+
+                return (
+                  <TimelineEventCard
+                    key={event.id}
+                    event={event}
+                    position={{
+                      ...horizontalPosition,
+                      top: topForMinutes(start),
+                      height,
+                    }}
+                    compact={height < COMPACT_EVENT_HEIGHT}
+                    minimal={height < MINIMAL_EVENT_HEIGHT}
+                    narrow={columns > 1}
+                    numSeats={space?.numSeats}
+                    onPress={
+                      event.canManage
+                        ? () => openEventDetails(event.id)
+                        : undefined
                     }
-                  : { left: EVENT_LEFT, right: spacing[4] };
-
-              return (
-                <TimelineEventCard
-                  key={event.id}
-                  event={event}
-                  position={{
-                    ...horizontalPosition,
-                    top: topForMinutes(start),
-                    height,
-                  }}
-                  compact={height < COMPACT_EVENT_HEIGHT}
-                  narrow={columns > 1}
-                  numSeats={space?.numSeats}
-                  onPress={
-                    event.canManage
-                      ? () => openEventDetails(event.id)
-                      : undefined
-                  }
-                />
-              );
-            })}
-          </View>
+                  />
+                );
+              })}
+            </View>
+          ) : spaceQueries.some(query => query.isError) ? (
+            <ErrorCard text={t('common.somethingWentWrong')} />
+          ) : (
+            <OverviewList
+              emptyStateText={t(
+                isOffline ? 'common.cacheMiss' : 'common.notFound',
+              )}
+            />
+          )}
         </ScrollView>
       )}
 
@@ -329,6 +351,7 @@ export const FacilitySpaceTimelineScreen = () => {
                   date: selectedDate.toISODate() ?? undefined,
                 })
               }
+              disabled={selectedDate < today}
               absolute={false}
               containerStyle={{ paddingBottom: bottom + spacing[4] }}
             />
@@ -368,14 +391,6 @@ const createStyles = ({
     daysContainer: {
       flexGrow: 0,
       flexShrink: 0,
-      ...Platform.select({
-        android: {
-          backgroundColor: dark ? colors.background : colors.surface,
-          borderBottomWidth: StyleSheet.hairlineWidth,
-          borderBottomColor: dark ? colors.translucentSurface : colors.divider,
-        },
-        default: {},
-      }),
     },
     timelineScroll: {
       flex: 1,

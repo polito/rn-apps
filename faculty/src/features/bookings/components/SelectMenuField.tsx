@@ -65,6 +65,7 @@ export const SelectMenuField = ({
     >
       <ListItem
         isAction
+        accessibilityRole="button"
         accessibilityLabel={`${title}: ${displayValue}`}
         inverted={inverted}
         leadingItem={
@@ -127,9 +128,11 @@ const createStyles = ({
       lineHeight: 16,
       color: colors.prose,
     },
+    // Android ignores semibold/medium weights on the Regular font family,
+    // so the matching families are used.
     filterLabel: {
       overflow: 'hidden',
-      fontFamily: fontFamilies.body,
+      fontFamily: fontFamilies.title,
       fontSize: fontSizes.xs,
       fontWeight: fontWeights.medium,
       lineHeight: 16,
@@ -137,8 +140,6 @@ const createStyles = ({
     },
     trailingValue: {
       paddingHorizontal: spacing[3.5],
-      paddingTop: spacing[1],
-      paddingBottom: spacing[3.5],
       fontFamily: fontFamilies.body,
       fontSize: fontSizes['2xl'],
       fontWeight: fontWeights.semibold,
@@ -148,7 +149,7 @@ const createStyles = ({
     },
     filterValue: {
       flex: 0,
-      fontFamily: fontFamilies.body,
+      fontFamily: fontFamilies.heading,
       fontSize: fontSizes.sm,
       fontWeight: fontWeights.semibold,
       lineHeight: 20,

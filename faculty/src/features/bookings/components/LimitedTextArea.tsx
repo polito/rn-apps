@@ -39,7 +39,7 @@ export const LimitedTextArea = ({
   helperText,
   multiline = true,
   keyboardType,
-  autoCapitalize,
+  autoCapitalize = multiline ? 'sentences' : 'none',
   autoComplete,
 }: Props) => {
   const { t } = useTranslation();

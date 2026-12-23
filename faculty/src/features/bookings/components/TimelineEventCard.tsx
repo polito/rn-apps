@@ -19,6 +19,8 @@ interface Props {
   position: Pick<ViewStyle, 'top' | 'height' | 'left' | 'right' | 'width'>;
   /** Short card (under 1h30): smaller text. */
   compact: boolean;
+  /** Very short card (under 45 min): only the type and time. */
+  minimal: boolean;
   /** Shares its time with other cards: text wraps instead of truncating. */
   narrow: boolean;
   /** Total seats of the space, for the "booked/total" label. */
@@ -31,6 +33,7 @@ export const TimelineEventCard = ({
   event,
   position,
   compact,
+  minimal,
   narrow,
   numSeats,
   onPress,
@@ -41,10 +44,13 @@ export const TimelineEventCard = ({
 
   const start = formatTime(event.startHour, event.startMinute);
   const end = formatTime(event.endHour, event.endMinute);
+  const showSeats = !event.isLesson && !!numSeats;
+  const seats = event.seats ?? numSeats;
   const accessibilityLabel = [
     event.category,
     `${t('common.fromTime')} ${start} ${t('common.toTime')} ${end}`,
     event.person,
+    showSeats && `${seats}/${t('bookingsScreen.seats', { count: numSeats })}`,
     event.description,
   ]
     .filter(Boolean)
@@ -59,24 +65,31 @@ export const TimelineEventCard = ({
       backgroundColor: event.backgroundColor,
     },
   ];
-  const lines = narrow ? undefined : 1;
+  const wrapText = narrow && !minimal;
+  const lines = wrapText ? undefined : 1;
 
-  const content = (
+  const heading = (
+    <View style={[styles.eventHeading, wrapText && styles.eventHeadingWrap]}>
+      <Text
+        style={[styles.eventCategory, compact && styles.eventCategoryCompact]}
+        numberOfLines={lines}
+      >
+        {event.category}
+      </Text>
+      <Text
+        style={[styles.eventTime, compact && styles.eventSmallTextCompact]}
+        numberOfLines={lines}
+      >
+        {`${start}-${end}`}
+      </Text>
+    </View>
+  );
+
+  const content = minimal ? (
+    heading
+  ) : (
     <>
-      <View style={[styles.eventHeading, narrow && styles.eventHeadingWrap]}>
-        <Text
-          style={[styles.eventCategory, compact && styles.eventCategoryCompact]}
-          numberOfLines={lines}
-        >
-          {event.category}
-        </Text>
-        <Text
-          style={[styles.eventTime, compact && styles.eventSmallTextCompact]}
-          numberOfLines={lines}
-        >
-          {`${start}-${end}`}
-        </Text>
-      </View>
+      {heading}
       <Text
         style={[
           styles.eventPerson,
@@ -94,7 +107,7 @@ export const TimelineEventCard = ({
             size={compact ? 12 : 14}
             color={palettes.gray[800]}
           />
-          {!!numSeats && (
+          {showSeats && (
             <Text
               style={[
                 styles.eventSeats,
@@ -102,7 +115,7 @@ export const TimelineEventCard = ({
               ]}
               numberOfLines={1}
             >
-              {`${event.seats ?? numSeats}/${numSeats}`}
+              {`${seats}/${numSeats}`}
             </Text>
           )}
         </View>

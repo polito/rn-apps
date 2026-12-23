@@ -243,7 +243,23 @@ export const NewFacilityBookingScreen = () => {
     eventTypeId === '' ||
     (recurringEvent && numberOfEvents === 0);
 
+  const startsInThePast = () => {
+    if (isEditing) return false;
+    const startDay = WEEK_DAYS[inAppZone(selectedDate).weekday - 1];
+    // A series may start today without having an event today.
+    if (recurringEvent && !recurrenceDays.includes(startDay)) return false;
+    return new Date(toUtcDateTime(selectedDate, startTime)) < new Date();
+  };
+
   const handleConfirmBooking = async () => {
+    if (startsInThePast()) {
+      Alert.alert(
+        t('bookingsScreen.pastStartTitle'),
+        t('bookingsScreen.pastStartMessage'),
+      );
+      return;
+    }
+
     const requestedById = editingSlot
       ? stripIdPrefix(editingSlot.requestedBy?.id ?? '') || currentUserId
       : stripIdPrefix(requesterStudentId) || currentUserId;
@@ -345,6 +361,8 @@ export const NewFacilityBookingScreen = () => {
     mode: 'date',
     value: selectedDate,
     onPick: pickStartDate,
+    // Only new bookings show this picker: they cannot start in the past.
+    minimumDate: buildTime(0, 0),
   } as const;
   const endDatePicker = {
     mode: 'date',

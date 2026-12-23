@@ -5,6 +5,8 @@ export const EVENT_LEFT = 48;
 export const EVENT_COLUMN_GAP = 4;
 /** Cards shorter than this (under 1h30) use smaller text to fit more. */
 export const COMPACT_EVENT_HEIGHT = 1.5 * HOUR_HEIGHT;
+/** Cards shorter than this (under 45 min) only fit the type and time. */
+export const MINIMAL_EVENT_HEIGHT = 0.75 * HOUR_HEIGHT;
 
 const START_HOUR = 8;
 const START_MINUTE = 30;

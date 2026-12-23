@@ -80,6 +80,8 @@
     "deleteRecurringEventMessage": "Which events do you want to delete?",
     "thisEventOnly": "This event only",
     "entireSeries": "Entire series",
+    "pastStartTitle": "The start time has passed",
+    "pastStartMessage": "Choose a later date or time.",
     "recurrencePartialTitle": "Some events were not created",
     "recurrencePartialMessage": "The space is already booked on: {{dates}}",
     "surname": "Surname",

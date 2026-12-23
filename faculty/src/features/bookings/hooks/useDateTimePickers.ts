@@ -3,6 +3,9 @@ import { useState } from 'react';
 import { APP_TIMEZONE, IS_ANDROID } from '@polito/lib/core';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 
+/** Bookings start and end on the hour or half hour. */
+export const TIME_PICKER_MINUTE_INTERVAL = 30;
+
 export interface PickerOptions {
   mode: 'date' | 'time';
   value: Date;
@@ -28,6 +31,8 @@ export const useDateTimePickers = <Key extends string>() => {
         value,
         minimumDate,
         is24Hour: true,
+        minuteInterval:
+          mode === 'time' ? TIME_PICKER_MINUTE_INTERVAL : undefined,
         timeZoneName: APP_TIMEZONE.name,
         onChange: (event, date) => {
           if (event.type === 'set' && date) onPick(date);

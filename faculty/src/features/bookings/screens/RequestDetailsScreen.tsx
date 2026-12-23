@@ -20,7 +20,6 @@ import {
   OverviewList,
   RefreshControl,
   ScreenDateTime,
-  ScreenTitle,
   Section,
   SectionHeader,
   Text,
@@ -202,7 +201,10 @@ export const RequestDetailsScreen = () => {
         refreshControl={<RefreshControl queries={spaceQueries} manual />}
       >
         <View style={styles.headerBlock}>
-          <ScreenTitle title={eventTypeLabel} />
+          {/* lib's ScreenTitle always draws a line above the title. */}
+          <Text variant="title" role="heading" style={styles.screenTitle}>
+            {eventTypeLabel}
+          </Text>
           <View style={styles.metaRow}>
             <ScreenDateTime date={dateTime.date} time={dateTime.time} />
           </View>
@@ -222,6 +224,7 @@ export const RequestDetailsScreen = () => {
         )}
 
         <RequesterInfoSection
+          separator
           requester={{ name: slot.personName, id: slot.requestedBy?.id }}
         />
 
@@ -379,6 +382,9 @@ const createStyles = ({
     headerBlock: {
       paddingHorizontal: spacing[4],
       gap: spacing[2],
+    },
+    screenTitle: {
+      fontFamily: fontFamilies.heading,
     },
     metaRow: {
       flexDirection: 'row',
