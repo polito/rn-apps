@@ -34,7 +34,7 @@
     "@gorhom/bottom-sheet": "^5.2.6",
     "@native-html/table-plugin": "^5.3.1",
     "@openspacelabs/react-native-zoomable-view": "^2.1.6",
-    "@polito/auth-api-client": "0.0.1-ALPHA.1",
+    "@polito/auth-api-client": "^1.0.0",
     "@polito/lib": "1.0.0",
     "@polito/student-api-client": "^2.3.10",
     "@react-native-async-storage/async-storage": "^2.2.0",
