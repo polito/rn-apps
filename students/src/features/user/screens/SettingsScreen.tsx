@@ -52,9 +52,6 @@ import { useDownloadsContext } from '~/core/contexts/DownloadsContext';
 import { getFileDatabase } from '~/core/database/FileDatabase';
 import { AppPreferences } from '~/core/types/preferences';
 
-import i18next from 'i18next';
-import { Settings } from 'luxon';
-
 import { version } from '../../../../package.json';
 import { useConfirmationDialog } from '../../../core/hooks/useConfirmationDialog';
 import { useUpdateDevicePreferences } from '../../../core/queries/studentHooks';
@@ -262,18 +259,14 @@ const LanguageListItem = () => {
         const lang = event as 'it' | 'en';
         const previousLang = language;
 
-        const applyLanguage = (l: 'it' | 'en') => {
-          updatePreference('language', l);
-          i18next.changeLanguage(l).then(() => (Settings.defaultLocale = l));
-        };
-
-        // The language is applied right away so that the queries refetched
-        // after a successful update already use it, and restored if the
-        // server rejects the change, keeping the app and server in sync
-        applyLanguage(lang);
+        // Applied optimistically so the UI reflects the choice right away;
+        // UiProvider reacts to the preference change to update i18next and
+        // luxon. Restored if the server rejects the update, keeping the app
+        // and server in sync.
+        updatePreference('language', lang);
         mutate(
           { updatePreferencesRequest: { language: lang } },
-          { onError: () => applyLanguage(previousLang) },
+          { onError: () => updatePreference('language', previousLang) },
         );
       }}
     >
