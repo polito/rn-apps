@@ -4,6 +4,7 @@ export interface Theme {
   dark: boolean;
   colors: Colors;
   palettes: Palettes;
+  eventTags: EventTags;
   shapes: {
     sm: number;
     md: number;
@@ -99,6 +100,9 @@ export interface Colors {
   lectureCardSecondary: string;
   errorCardText: string;
   errorCardBorder: string;
+  infoMessageBorder: string;
+  infoMessageBackground: string;
+  infoMessageText: string;
   translucentSurface: string;
   white: string;
   yellow: string;
@@ -140,4 +144,28 @@ export interface Palette {
   700: string;
   800: string;
   900: string;
+}
+
+/** Colours of one event type tag: a light fill and the text/border on it. */
+export interface EventTagColors {
+  background: string;
+  foreground: string;
+}
+
+/** Event type tag colours from the AgendaItem designs. */
+export interface EventTags {
+  green: EventTagColors;
+  violet: EventTagColors;
+  lime: EventTagColors;
+  indigo: EventTagColors;
+  orange: EventTagColors;
+  slate: EventTagColors;
+  navy: EventTagColors;
+  rose: EventTagColors;
+  mango: EventTagColors;
+  cyan: EventTagColors;
+  emerald: EventTagColors;
+  pink: EventTagColors;
+  teal: EventTagColors;
+  yellow: EventTagColors;
 }

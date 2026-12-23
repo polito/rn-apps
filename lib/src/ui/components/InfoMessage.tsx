@@ -18,12 +18,15 @@ export type InfoMessageVariant = 'warning' | 'info' | 'error';
 type Props = ViewProps & {
   variant?: InfoMessageVariant;
   icon?: IconDefinition;
+  /** Overrides the icon colour (defaults to the variant's text colour). */
+  iconColor?: string;
 };
 
 export const InfoMessage = ({
   children,
   variant = 'info',
   icon,
+  iconColor,
   style,
   ...rest
 }: PropsWithChildren<Props>) => {
@@ -55,7 +58,11 @@ export const InfoMessage = ({
       {...rest}
     >
       <View style={styles.iconWrapper}>
-        <Icon icon={icon ?? defaultIcon} color={textColor} size={16} />
+        <Icon
+          icon={icon ?? defaultIcon}
+          color={iconColor ?? textColor}
+          size={16}
+        />
       </View>
       <View style={styles.body}>
         {typeof children === 'string' ? (
