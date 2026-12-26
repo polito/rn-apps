@@ -38,6 +38,7 @@ import { useDownloadsContext } from '../contexts/DownloadsContext';
 import { useInitFirebaseMessaging } from '../hooks/messaging';
 import { useModalManager } from '../hooks/useModalManager';
 import { useNotifications } from '../hooks/useNotifications';
+import { useSyncCoursesAppearance } from '../hooks/useSyncCoursesAppearance';
 import { useGetMessages, useGetStudent } from '../queries/studentHooks';
 import { OnboardingModal } from '../screens/OnboardingModal';
 import { RootParamList } from '../types/navigation';
@@ -70,6 +71,7 @@ export const RootNavigator = ({
   const profileMessages = useGetMessages();
 
   useInitFirebaseMessaging();
+  useSyncCoursesAppearance();
 
   useEffect(() => {
     if (username && !hasSyncedFiles.current) {

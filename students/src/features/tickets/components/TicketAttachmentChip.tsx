@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, TouchableOpacity } from 'react-native';
-import { open } from 'react-native-file-viewer';
+import { open } from 'react-native-file-viewer-turbo';
 
 import {
   type Theme,

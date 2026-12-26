@@ -49,7 +49,7 @@ export const migrateCourseFilesCacheToDocumentsDirectory = async (
       }
     }
     await deleteAsync(courseCachesPath);
-  } catch (_) {
+  } catch {
     // Empty cache, don't transfer
   }
 };

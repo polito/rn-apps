@@ -1,15 +1,16 @@
-import { ReactElement } from 'react';
+import { ReactElement, useState } from 'react';
 import { Image, StyleSheet, TouchableHighlightProps } from 'react-native';
 
 import { faUser } from '@fortawesome/free-regular-svg-icons';
-import { Person } from '@polito/api-client';
+import { PersonOverview } from '@polito/student-api-client';
 
+import { useGetPersonPicture } from '../../features/people/queries/peopleHooks';
 import { useTheme } from '../hooks/useTheme';
 import { Icon } from './Icon';
 import { ListItem } from './ListItem';
 
 interface Props {
-  person: Person | undefined;
+  person: Pick<PersonOverview, 'id' | 'firstName' | 'lastName'> | undefined;
   subtitle?: string | ReactElement;
   navigateEnabled?: boolean;
 }
@@ -20,12 +21,18 @@ export const PersonListItem = ({
   navigateEnabled = true,
 }: TouchableHighlightProps & Props) => {
   const { fontSizes } = useTheme();
+  const { data: picture } = useGetPersonPicture(person?.id);
+  const [pictureFailed, setPictureFailed] = useState(false);
 
   return (
     <ListItem
       leadingItem={
-        person?.picture ? (
-          <Image source={{ uri: person.picture }} style={styles.picture} />
+        picture && !pictureFailed ? (
+          <Image
+            source={{ uri: picture }}
+            style={styles.picture}
+            onError={() => setPictureFailed(true)}
+          />
         ) : (
           <Icon icon={faUser} size={fontSizes['2xl']} />
         )

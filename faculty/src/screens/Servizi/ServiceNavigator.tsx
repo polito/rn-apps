@@ -4,6 +4,15 @@ import { Platform, TouchableOpacity } from 'react-native';
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import {
+  EmergencyDetails,
+  EmergencyScreen,
+} from '@polito/lib/features/emergencies';
+import {
+  NewsItemScreen,
+  NewsScreen,
+  NewsStackParamList,
+} from '@polito/lib/features/news';
+import {
   ContactsScreen as LibContactsScreen,
   PersonScreen,
   UsefulContactScreen,
@@ -22,8 +31,6 @@ import { BookStructureRoomScreen } from './BookStructureRoomScreen';
 import { BookingScreen } from './BookingScreen';
 import { ContactScreen } from './ContactScreen';
 import { DigitalSignatureScreen } from './DigitalSignatureScreen';
-import { EmergencyDetails } from './EmergencyDetails';
-import { EmergencyScreen } from './EmergencyScreen';
 import { IssueDetails } from './IssueDetails';
 import { IssueReport } from './IssueReport';
 import { IssueReportForm } from './IssueReportForm';
@@ -34,7 +41,7 @@ import { SingleBooking1 } from './SingleBooking1';
 import { SingleBooking2 } from './SingleBooking2';
 import { SupportScreen } from './SupportScreen';
 
-export type ProfileStackParamList = {
+export type ProfileStackParamList = NewsStackParamList & {
   Servizi: undefined;
   Contatto: undefined;
   Contacts: undefined;
@@ -54,7 +61,7 @@ export type ProfileStackParamList = {
   Booking2: undefined;
   SignatureScreen: undefined;
   Emergency: undefined;
-  EmergencyDetails: undefined;
+  EmergencyDetails: { id: string };
   IssueReport: undefined;
   IssueDetails: undefined;
   IssueReportForm: undefined;
@@ -138,6 +145,27 @@ export const ServiceNavigator = () => {
         options={{
           headerLeft: () => <CustomBackButton2 />,
           headerShown: true,
+        }}
+      />
+
+      <Stack.Screen
+        name="News"
+        component={NewsScreen}
+        options={{
+          headerTitle: t('newsScreen.title'),
+          headerShown: true,
+          headerBackButtonDisplayMode: 'minimal',
+        }}
+      />
+
+      <Stack.Screen
+        name="NewsItem"
+        component={NewsItemScreen}
+        getId={({ params: { id } }) => id.toString()}
+        options={{
+          headerTitle: t('newsScreen.title'),
+          headerShown: true,
+          headerBackButtonDisplayMode: 'minimal',
         }}
       />
 
@@ -262,6 +290,8 @@ export const ServiceNavigator = () => {
         name="Emergency"
         component={EmergencyScreen}
         options={{
+          headerTitle: t('emergenciesScreen.title'),
+          headerTitleAlign: 'center',
           headerLeft: () => <CustomBackButton2 />,
           headerShown: true,
         }}
@@ -271,6 +301,7 @@ export const ServiceNavigator = () => {
         name="EmergencyDetails"
         component={EmergencyDetails}
         options={{
+          headerTitleAlign: 'center',
           headerLeft: () => <CustomBackButton2 />,
           headerShown: true,
         }}

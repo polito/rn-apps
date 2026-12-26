@@ -1,7 +1,7 @@
 import { useTheme } from '@polito/lib/ui';
-import { Symbol } from '@polito/student-api-client';
+import { StudentCareerState } from '@polito/student-api-client';
 
-export const useSymbolColor = (symbol?: Symbol) => {
+export const useSymbolColor = (symbol?: StudentCareerState) => {
   const { dark, palettes } = useTheme();
 
   if (!symbol?.color) {

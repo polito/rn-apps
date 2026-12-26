@@ -10,6 +10,7 @@ import {
   faChevronRight,
   faCircle,
   faFile,
+  faFont,
   faIcons,
   faVideoCamera,
 } from '@fortawesome/free-solid-svg-icons';
@@ -17,6 +18,7 @@ import { useFeedbackContext, usePreferencesContext } from '@polito/lib/core';
 import { courseColors, courseIcons } from '@polito/lib/features/courses';
 import {
   BottomBarSpacer,
+  BottomModal,
   Icon,
   ListItem,
   OverviewList,
@@ -24,6 +26,7 @@ import {
   Section,
   SectionHeader,
   SwitchListItem,
+  useBottomModal,
   useTheme,
 } from '@polito/lib/ui';
 import { useFocusEffect } from '@react-navigation/native';
@@ -46,6 +49,7 @@ import { formatFileSize } from '~/utils/files';
 
 import { useConfirmationDialog } from '../../../core/hooks/useConfirmationDialog';
 import { TeachingStackParamList } from '../../teaching/components/TeachingNavigator';
+import { CourseShortNameBottomModal } from '../components/CourseShortNameBottomModal';
 import { CourseContext, useCourseContext } from '../contexts/CourseContext';
 
 const CleanCourseFilesListItem = () => {
@@ -189,6 +193,11 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
   };
 
   const selectedColor = coursePrefs?.color || defaultPrefs.color;
+  const {
+    open: showBottomModal,
+    close: closeBottomModal,
+    modal: bottomModal,
+  } = useBottomModal();
 
   return (
     <CourseContext.Provider value={courseId}>
@@ -240,6 +249,34 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
                     />
                   }
                 />
+                <ListItem
+                  title={t('coursePreferencesScreen.shortName')}
+                  subtitle={
+                    coursePrefs?.shortName ||
+                    t('coursePreferencesScreen.shortNameSubtitle')
+                  }
+                  isAction
+                  onPress={() =>
+                    showBottomModal(
+                      <CourseShortNameBottomModal
+                        initialValue={coursePrefs?.shortName}
+                        onClose={closeBottomModal}
+                        onConfirm={shortName => {
+                          updatePreference('courses', {
+                            ...coursesPrefs,
+                            [uniqueShortcode]: {
+                              ...defaultPrefs,
+                              ...coursePrefs,
+                              shortName,
+                            },
+                          });
+                          closeBottomModal();
+                        }}
+                      />,
+                    )
+                  }
+                  leadingItem={<Icon icon={faFont} size={fontSizes['2xl']} />}
+                />
                 <SwitchListItem
                   title={t('coursePreferencesScreen.showInExtracts')}
                   subtitle={t('coursePreferencesScreen.showInExtractsSubtitle')}
@@ -274,12 +311,12 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
                   title={t('common.notice_plural')}
                   subtitle={t('coursePreferencesScreen.noticesSubtitle')}
                   disabled={!courseQuery.data}
-                  value={courseQuery.data?.notifications.notices}
+                  value={courseQuery.data?.notifications?.notices}
                   leadingItem={<Icon icon={faBell} size={fontSizes['2xl']} />}
                   onChange={() => {
                     updateCoursePreferences({
                       notifications: {
-                        notices: !courseQuery.data?.notifications.notices,
+                        notices: !courseQuery.data?.notifications?.notices,
                       },
                     });
                   }}
@@ -289,12 +326,12 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
                   title={t('common.file_plural')}
                   subtitle={t('coursePreferencesScreen.filesSubtitle')}
                   disabled={!courseQuery.data}
-                  value={courseQuery.data?.notifications.files}
+                  value={courseQuery.data?.notifications?.files}
                   leadingItem={<Icon icon={faFile} size={fontSizes['2xl']} />}
                   onChange={() => {
                     updateCoursePreferences({
                       notifications: {
-                        files: !courseQuery.data?.notifications.files,
+                        files: !courseQuery.data?.notifications?.files,
                       },
                     });
                   }}
@@ -304,14 +341,14 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
                   title={t('common.lecture_plural')}
                   subtitle={t('coursePreferencesScreen.lecturesSubtitle')}
                   disabled={!courseQuery.data}
-                  value={courseQuery.data?.notifications.lectures}
+                  value={courseQuery.data?.notifications?.lectures}
                   leadingItem={
                     <Icon icon={faVideoCamera} size={fontSizes['2xl']} />
                   }
                   onChange={() => {
                     updateCoursePreferences({
                       notifications: {
-                        lectures: !courseQuery.data?.notifications.lectures,
+                        lectures: !courseQuery.data?.notifications?.lectures,
                       },
                     });
                   }}
@@ -373,6 +410,7 @@ export const CoursePreferencesScreen = ({ navigation, route }: Props) => {
           <BottomBarSpacer />
         </SafeAreaView>
       </ScrollView>
+      <BottomModal dismissable {...bottomModal} />
     </CourseContext.Provider>
   );
 };

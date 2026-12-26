@@ -6,7 +6,6 @@ export const toPersonOverview = (person: Person): PersonOverview => ({
   id: person.id,
   firstName: person.firstName,
   lastName: person.lastName,
-  picture: person.picture,
   role: person.role,
 });
 

@@ -100,6 +100,9 @@ export const getBookingSlotStatus = (
   const isBooked = item.isBooked;
   const isFull = item.bookedPlaces === item.places;
   const canBeBooked = item.canBeBooked;
+  if (isPastSlot(item)) {
+    return 'bookingScreen.bookingStatus.concluded';
+  }
   if (isBooked) {
     return 'bookingScreen.bookingStatus.booked';
   }

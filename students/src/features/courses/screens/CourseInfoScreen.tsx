@@ -35,7 +35,7 @@ import {
   useStylesheet,
   useTheme,
 } from '@polito/lib/ui';
-import { Person } from '@polito/student-api-client';
+import { CourseStaffRole, Person } from '@polito/student-api-client';
 import { MenuAction } from '@react-native-menu/menu';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -152,7 +152,7 @@ export const CourseInfoScreen = () => {
       staffData.push({
         ...staffQuery.data,
         courseRole:
-          courseQuery.data.staff[index].role === 'Titolare'
+          courseQuery.data.staff[index].role === CourseStaffRole.Teacher
             ? 'roleHolder'
             : 'roleCollaborator',
       });
