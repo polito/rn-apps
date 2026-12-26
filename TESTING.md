@@ -32,7 +32,7 @@ Inside each app `jest.setup.ts` starts by importing `lib/src/testing/jest.setup.
 - **Imported mocks**: libraries that ship their own jest mock (netinfo, localize, permissions, device info, async storage, safe area). We just wire them up.
 - **Manual mocks**: libraries that don't ship a mock. These are minimal and only cover what the app calls during our tests.
 - **lib mocks**:
-  `Grid` from lib (layout issue) and `initSentry` / `Sentry` from `@polito/lib/core`, so `App.tsx` runs without Sentry.
+  `Grid` (layout issue) and `setTimeoutAccessibilityInfoHelper` from `@polito/lib/core` (its timer can fire after the test environment is torn down).
 - **Hooks**: before each test we reset the keychain mock and AsyncStorage. Students also sets `lastInstalledVersion` to the current app version (to avoid migrations). The MSW server starts once per file with `onUnhandledRequest: 'error'` and handlers are reset after each test.
 
 ### Maintaining manual mocks
@@ -51,7 +51,7 @@ We keep `onUnhandledRequest: 'error'` to stop any request without a handler and 
 
 ```ts
 mockRoute('/v2/courses'); // spec example
-mockRoute<Course>('/courses/{courseId}', {
+mockRoute<CourseV2>('/v2/courses/{courseId}', {
   body: { data: WEB_APPS_II_DETAIL },
 });
 mockRoute('/exams', { body: { data: [] } }); // empty state
@@ -60,7 +60,7 @@ mockRoute('/student/tickets', {
   status: 500,
   body: { message: 'Tickets unavailable' },
 }); // error with a custom message
-mockRoute('/courses/{courseId}', { params: { courseId: 1 } }); // one id only
+mockRoute('/v2/courses/{courseId}', { params: { courseId: 1 } }); // one id only
 ```
 
 - `path` is written like in the OpenAPI spec. `{params}` match any value unless you pass them in `options.params`.

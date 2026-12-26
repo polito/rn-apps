@@ -11,7 +11,6 @@ module.exports = {
   testEnvironmentOptions: {
     customExportConditions: ['require', 'react-native', 'node'],
   },
-  resolver: require.resolve('react-native-worklets/jest/resolver'),
   setupFiles: [
     require.resolve('@react-native-documents/picker/jest/build/jest/setup.js'),
   ],

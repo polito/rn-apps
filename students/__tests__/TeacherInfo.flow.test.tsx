@@ -1,6 +1,6 @@
 import { __seedCredentials } from '@polito/lib/testing/mocks/keychain';
 import { mockRoute } from '@polito/lib/testing/utils/mockRoute';
-import { Exam } from '@polito/student-api-client';
+import { CourseStaffRole, CourseV2, Exam } from '@polito/student-api-client';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import App from '~/App';
@@ -36,11 +36,13 @@ describe('Teacher info flow: course staff', () => {
   beforeEach(() => {
     __seedCredentials({ username: 's123456', password: 'fake-password' });
     server.use(
-      mockRoute<typeof WEB_APPS_II_DETAIL>('/courses/{courseId}', {
+      mockRoute<CourseV2>('/v2/courses/{courseId}', {
         body: {
           data: {
             ...WEB_APPS_II_DETAIL,
-            staff: [{ id: 2893, role: 'Titolare' }] as any,
+            staff: [
+              { id: 2893, role: CourseStaffRole.Teacher, name: 'Test Teacher' },
+            ],
           },
         },
       }),

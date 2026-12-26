@@ -101,11 +101,21 @@ jest.mock('@sentry/react-native', () => ({
   TouchEventBoundary: ({ children }: { children: React.ReactNode }) => children,
 }));
 
-jest.mock('react-native-bootsplash', () => ({
-  hide: jest.fn(async () => {}),
-  show: jest.fn(async () => {}),
-  isVisible: jest.fn(async () => false),
-  useHideAnimation: jest.fn(() => ({ container: {}, logo: {} })),
+jest.mock('expo-splash-screen', () => ({
+  preventAutoHideAsync: async () => true,
+  hideAsync: async () => {},
+}));
+
+jest.mock('@react-native-community/geolocation', () => ({
+  getCurrentPosition: jest.fn(),
+  watchPosition: jest.fn(() => 0),
+  clearWatch: jest.fn(),
+  requestAuthorization: jest.fn(),
+  setRNConfiguration: jest.fn(),
+}));
+
+jest.mock('react-native-webview', () => ({
+  WebView: () => null,
 }));
 
 jest.mock('react-native-override-color-scheme', () => ({

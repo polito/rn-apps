@@ -52,7 +52,7 @@ jest.mock('expo-file-system', () => ({
   },
 }));
 
-jest.mock('react-native-file-viewer', () => ({
+jest.mock('react-native-file-viewer-turbo', () => ({
   open: jest.fn(async () => {}),
 }));
 
@@ -70,14 +70,6 @@ jest.mock('@react-native-clipboard/clipboard', () => ({
   getString: jest.fn(async () => ''),
   setString: jest.fn(() => {}),
   hasString: jest.fn(async () => false),
-}));
-
-jest.mock('@react-native-community/geolocation', () => ({
-  getCurrentPosition: jest.fn(),
-  watchPosition: jest.fn(() => 0),
-  clearWatch: jest.fn(),
-  requestAuthorization: jest.fn(),
-  setRNConfiguration: jest.fn(),
 }));
 
 jest.mock('react-native-blob-util', () => ({

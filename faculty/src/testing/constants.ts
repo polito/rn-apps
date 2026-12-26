@@ -49,6 +49,7 @@ export const TEST_API_COURSE: CourseOverview = {
   category: 'I',
   enrollmentRole: 'teacher',
   year: '2025',
+  style: null,
   previousEditions: [],
   cfu: 10,
   modules: null,

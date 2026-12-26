@@ -1,6 +1,6 @@
 import { __seedCredentials } from '@polito/lib/testing/mocks/keychain';
 import { mockRoute } from '@polito/lib/testing/utils/mockRoute';
-import { Course } from '@polito/student-api-client';
+import { CourseV2 } from '@polito/student-api-client';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import App from '~/App';
@@ -15,7 +15,7 @@ describe('Module course flow: expand and navigate into a sub-module', () => {
   beforeEach(() => {
     __seedCredentials({ username: 's123456', password: 'fake-password' });
     server.use(
-      mockRoute<Course>('/courses/{courseId}', {
+      mockRoute<CourseV2>('/v2/courses/{courseId}', {
         body: { data: PROGRAMMING_MODULE_A_DETAIL },
       }),
       mockRoute('/courses/{courseId}/nextLecture', { body: { data: [] } }),
@@ -64,7 +64,7 @@ describe('Tab navigation: Info, Notices, Files', () => {
   beforeEach(() => {
     __seedCredentials({ username: 's123456', password: 'fake-password' });
     server.use(
-      mockRoute<Course>('/courses/{courseId}', {
+      mockRoute<CourseV2>('/v2/courses/{courseId}', {
         body: { data: WEB_APPS_II_DETAIL },
       }),
       mockRoute('/courses/{courseId}/nextLecture', { body: { data: [] } }),

@@ -1,8 +1,9 @@
+import { AuthProfile } from '@polito/auth-api-client';
 import {
   Exam as ApiExam,
-  AuthProfile,
-  Course,
-  CourseNotices,
+  CourseNotice,
+  CourseNoticeStatus,
+  CourseV2,
   ExamGrade,
   ExamStatusEnum,
   Lecture,
@@ -60,7 +61,6 @@ export const TEST_TEACHER: Person = {
   id: 2893,
   firstName: 'Test',
   lastName: 'Teacher',
-  picture: null,
   role: 'professor',
   email: 'teacher@polito.it',
   phoneNumbers: [],
@@ -69,7 +69,7 @@ export const TEST_TEACHER: Person = {
   courses: [],
 };
 
-export const WEB_APPS_II_DETAIL: Course = {
+export const WEB_APPS_II_DETAIL: CourseV2 = {
   id: 252121,
   name: 'Web Applications II',
   shortcode: '01TXSOV',
@@ -80,6 +80,7 @@ export const WEB_APPS_II_DETAIL: Course = {
   category: 'I',
   enrollmentRole: 'student',
   year: '2025',
+  style: null,
   cfu: 6,
   staff: [],
   links: [],
@@ -89,7 +90,7 @@ export const WEB_APPS_II_DETAIL: Course = {
   notifications: { notices: false, files: false, lectures: false },
 };
 
-export const PROGRAMMING_MODULE_A_DETAIL: Course = {
+export const PROGRAMMING_MODULE_A_DETAIL: CourseV2 = {
   id: 251008,
   name: 'Programming Module A',
   shortcode: '01NYHOV',
@@ -100,6 +101,7 @@ export const PROGRAMMING_MODULE_A_DETAIL: Course = {
   category: 'I',
   enrollmentRole: 'student',
   year: '2025',
+  style: null,
   cfu: 10,
   staff: [],
   links: [],
@@ -181,11 +183,12 @@ export const PROVISIONAL_GRADE_CONFIRMABLE: ProvisionalGrade = {
   rejectingExpiresAt: new Date('2028-06-20'),
 };
 
-export const TEST_COURSE_NOTICE: CourseNotices = {
+export const TEST_COURSE_NOTICE: CourseNotice = {
   id: 332559,
   publishedAt: new Date('2024-09-22T14:00:00Z'),
-  expiresAt: null,
+  visibleUntil: null,
   content: '<p>Exam postponed to next week.</p>',
+  status: CourseNoticeStatus.Visible,
 };
 
 export const TEST_NEWS_OVERVIEW: NewsItemOverview = {

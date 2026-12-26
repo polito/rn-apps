@@ -18,7 +18,7 @@ const BASE = 'https://app.didattica.polito.it/api';
 
 /**
  * Creates an MSW handler for an API route. `path` is written like in the
- * OpenAPI spec, e.g. '/courses/{courseId}'.
+ * OpenAPI spec, e.g. '/v2/courses/{courseId}'.
  *
  * Response body when `body` is not passed:
  * - 400 and up: `{ code, message }`, like the real API
@@ -27,8 +27,8 @@ const BASE = 'https://app.didattica.polito.it/api';
  *
  * @example
  * mockRoute('/v2/courses'); // spec example
- * mockRoute<Course>('/courses/{courseId}', { body: { data: MY_COURSE } });
- * mockRoute('/courses/{courseId}', { params: { courseId: 1 } }); // one id only
+ * mockRoute<CourseV2>('/v2/courses/{courseId}', { body: { data: MY_COURSE } });
+ * mockRoute('/v2/courses/{courseId}', { params: { courseId: 1 } }); // one id only
  * mockRoute('/student/tickets', { status: 500 }); // error
  * mockRoute('/student/tickets', { status: 500, body: { message: 'Oops' } });
  */
@@ -39,8 +39,8 @@ export function mockRoute<T = unknown>(
   const method = options.method ?? 'get';
   const status = options.status ?? 200;
 
-  // '/courses/{courseId}' becomes '/courses/1' if params has courseId,
-  // otherwise '/courses/:courseId', which matches any id
+  // '/v2/courses/{courseId}' becomes '/v2/courses/1' if params has courseId,
+  // otherwise '/v2/courses/:courseId', which matches any id
   let url = BASE + path;
   for (const [key, value] of Object.entries(options.params ?? {})) {
     url = url.replace(`{${key}}`, String(value));

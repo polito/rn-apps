@@ -11,7 +11,6 @@ module.exports = {
   testEnvironmentOptions: {
     customExportConditions: ['require', 'react-native', 'node'],
   },
-  resolver: require.resolve('react-native-worklets/jest/resolver'),
   setupFilesAfterEnv: [rnmapboxJestSetup, './jest.setup.ts'],
   clearMocks: true,
   testTimeout: 20000,
