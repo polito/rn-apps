@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Pressable,
-  SafeAreaView,
-  SectionList,
-  TouchableHighlight,
-  View,
-} from 'react-native';
+import { Pressable, SafeAreaView, SectionList, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -23,6 +17,7 @@ import {
   Row,
   SectionHeader,
   Text,
+  usePressableFeedback,
   useTheme,
 } from '@polito/lib/ui';
 import { BookingSubtopic } from '@polito/student-api-client';
@@ -50,6 +45,7 @@ export const BookingTopicScreen = ({ navigation }: Props) => {
 
   const [sections, setSections] = useState<TopicSection[]>([]);
   const { colors, fontWeights, spacing, shapes } = useTheme();
+  const pressableFeedback = usePressableFeedback();
 
   useEffect(() => {
     if (topicsQuery.data) {
@@ -157,10 +153,10 @@ export const BookingTopicScreen = ({ navigation }: Props) => {
             const isFirstItem = index === 0;
             const isLastItem = index === section.data.length - 1;
             return section?.isExpanded ? (
-              <TouchableHighlight
-                underlayColor={colors.touchableHighlight}
+              <Pressable
+                android_ripple={pressableFeedback.androidRipple}
                 onPress={() => onSelectTopic(subtopic.id, subtopic.title)}
-                style={{
+                style={pressableFeedback.style({
                   marginHorizontal: spacing[4],
                   marginBottom: isLastItem ? spacing[2] : 0,
                   backgroundColor: colors.background,
@@ -169,7 +165,9 @@ export const BookingTopicScreen = ({ navigation }: Props) => {
                   borderTopRightRadius: isFirstItem ? shapes.lg : 0,
                   borderBottomRightRadius: isLastItem ? shapes.lg : 0,
                   borderBottomLeftRadius: isLastItem ? shapes.lg : 0,
-                }}
+                  // Clips the Android ripple to the rounded corners
+                  overflow: 'hidden',
+                })}
               >
                 <Row
                   justify="space-between"
@@ -182,7 +180,7 @@ export const BookingTopicScreen = ({ navigation }: Props) => {
                   </Text>
                   <Icon icon={faChevronRight} color={colors.secondaryText} />
                 </Row>
-              </TouchableHighlight>
+              </Pressable>
             ) : null;
           }}
         />
