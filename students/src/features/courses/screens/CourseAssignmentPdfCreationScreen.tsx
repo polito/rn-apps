@@ -4,8 +4,8 @@ import {
   FlatList,
   Image,
   Platform,
+  Pressable,
   StyleSheet,
-  TouchableHighlight,
   View,
   useWindowDimensions,
 } from 'react-native';
@@ -30,6 +30,7 @@ import {
   Theme,
   displayTabBar,
   hideTabBar,
+  usePressableFeedback,
   useStylesheet,
   useTheme,
 } from '@polito/lib/ui';
@@ -258,12 +259,13 @@ const Action = ({
   onPress,
 }: ActionProps) => {
   const styles = useStylesheet(createStyles);
-  const { colors, palettes, fontSizes } = useTheme();
+  const { palettes, fontSizes } = useTheme();
+  const pressableFeedback = usePressableFeedback();
   return (
-    <TouchableHighlight
+    <Pressable
       onPress={onPress}
-      style={styles.actionHighlight}
-      underlayColor={colors.touchableHighlight}
+      style={pressableFeedback.style(styles.actionHighlight)}
+      android_ripple={pressableFeedback.androidRipple}
       disabled={disabled}
     >
       <View style={styles.action}>
@@ -279,7 +281,7 @@ const Action = ({
         )}
         <Text>{label}</Text>
       </View>
-    </TouchableHighlight>
+    </Pressable>
   );
 };
 

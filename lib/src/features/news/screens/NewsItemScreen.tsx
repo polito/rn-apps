@@ -1,10 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import {
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  TouchableHighlight,
-} from 'react-native';
+import { Pressable, SafeAreaView, ScrollView, StyleSheet } from 'react-native';
 
 import {
   faCalendarAlt,
@@ -32,6 +27,7 @@ import {
   Section,
   Text,
   Theme,
+  usePressableFeedback,
   useStylesheet,
   useTheme,
 } from '../../../ui';
@@ -42,7 +38,8 @@ type Props = NativeStackScreenProps<NewsStackParamList, 'NewsItem'>;
 
 export const NewsItemScreen = ({ route }: Props) => {
   const { id } = route?.params || {};
-  const { palettes, spacing, colors } = useTheme();
+  const { palettes, spacing } = useTheme();
+  const pressableFeedback = usePressableFeedback();
   const { t } = useTranslation();
   const useNewsItemQuery = useGetNewsItem(id);
   const { data: newsItem, isLoading } = useNewsItemQuery;
@@ -135,13 +132,13 @@ export const NewsItemScreen = ({ route }: Props) => {
                   </Row>
                 )}
                 {links?.map((link, index) => (
-                  <TouchableHighlight
-                    underlayColor={colors.touchableHighlight}
+                  <Pressable
+                    android_ripple={pressableFeedback.androidRipple}
                     onPress={() => openInAppLink(link.url)}
                     key={index}
                     accessible
                     accessibilityRole="link"
-                    style={styles.infoRow}
+                    style={pressableFeedback.style(styles.infoRow)}
                   >
                     <Row align="center">
                       <Icon
@@ -153,7 +150,7 @@ export const NewsItemScreen = ({ route }: Props) => {
                         {link.description}
                       </Text>
                     </Row>
-                  </TouchableHighlight>
+                  </Pressable>
                 ))}
               </Col>
             </Card>
